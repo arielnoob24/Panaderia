@@ -148,6 +148,9 @@ $$;
 -- Un token propio sigue valiendo si la cuenta está activa y la contraseña
 -- vigente no cambió después de emitirlo (cambiar o recuperar la contraseña
 -- cierra las otras sesiones). La API lo pregunta en cada petición.
+-- Tolerancia de 5 segundos: el iat del JWT va en segundos enteros y la API
+-- lo firma justo después de guardar la contraseña, así que el token recién
+-- emitido puede quedar unos milisegundos "antes" que CRE_FechaCambio.
 CREATE FUNCTION FN_SESION_VALIDA(p_auth UUID, p_emitido TIMESTAMPTZ)
 RETURNS BOOLEAN
 LANGUAGE sql STABLE SET search_path = public AS $$
@@ -157,7 +160,7 @@ LANGUAGE sql STABLE SET search_path = public AS $$
           JOIN CREDENCIALES c ON c.USU_Codigo = u.USU_Codigo AND c.CRE_Vigente
          WHERE u.USU_CodigoAuth = p_auth
            AND u.USU_Activo
-           AND date_trunc('second', c.CRE_FechaCambio) <= p_emitido);
+           AND c.CRE_FechaCambio <= p_emitido + INTERVAL '5 seconds');
 $$;
 
 -- Transición, 1/2: una cuenta creada desde el sitio React (FN_USUARIOS_GUARDAR)

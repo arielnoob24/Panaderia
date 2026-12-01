@@ -1,0 +1,15 @@
+{
+  "name": "pruebas-locales-supabase",
+  "private": true,
+  "type": "module",
+  "description": "Prueba la migracion 20261201120000 y su reversa contra Supabase local en Docker (nunca contra la base real).",
+  "scripts": {
+    "levantar": "supabase start -x studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit",
+    "probar": "node fase1.mjs",
+    "apagar": "supabase stop"
+  },
+  "devDependencies": {
+    "bcryptjs": "3.0.2",
+    "supabase": "2.122.0"
+  }
+}
