@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { decodeJwt, jwtVerify } from "jose";
+import { decodeJwt, jwtVerify, SignJWT } from "jose";
+import bcrypt from "bcryptjs";
 
 // 1. Conexion a la base. Supabase pone estas dos variables solo,
 //    en su servidor: la clave secreta nunca esta en tu pagina.
@@ -115,6 +116,93 @@ async function quienLlama(req: Request) {
   return data.user;
 }
 
+// ---- Entrar con la cuenta propia (POST /auth/login) ---------------------
+// Largo de la contrasena en bytes (bcrypt solo mira los 72 primeros):
+// - al entrar, de 6 a 72: Supabase Auth admite claves de 6, y puede haber
+//   cuentas viejas de 6 o 7 caracteres; no se les cierra la puerta.
+// - al crear o cambiar la clave (registro, /auth/clave, recuperar), de 8 a
+//   72, como pide el sitio.
+const bytesDe = (clave: string) => new TextEncoder().encode(clave).length;
+const CLAVE_MIN_ENTRAR = 6, CLAVE_MIN_NUEVA = 8, CLAVE_MAX = 72;
+
+// Clave mala, correo que no existe y clave de largo imposible dan esto mismo,
+// para no decir que cuentas existen. Es el texto del sitio React.
+const NO_ENTRA = "El correo o la contraseña no son correctos. Revisa mayúsculas y minúsculas, o pulsa Mostrar para ver lo que escribiste.";
+// Un hash de algo al azar, solo para gastar lo mismo cuando no hay cuenta.
+const HASH_DE_RELLENO = "$2b$10$XZfZZGsXf9gFgVUjbkUaHeVYeWm9MEuRAau6glA9/dj8JaJ3.uygO";
+
+// bcrypt, sincrono: es solo CPU, y asi el tiempo medido es el de CPU.
+function compararClave(clave: string, hash: string) {
+  const inicio = performance.now();
+  const bien = bcrypt.compareSync(clave, hash);
+  console.log(`auth bcrypt ${Math.round(performance.now() - inicio)} ms`);
+  return bien;
+}
+
+// El token propio: 1 hora. sub es el uuid de Auth, para que las fn_admin_*
+// sigan igual; usu es el codigo de USUARIOS.
+async function emitirToken(codigoAuth: string, codigo: string, roles: string[]) {
+  const ahora = Math.floor(Date.now() / 1000);
+  const token = await new SignJWT({ usu: codigo, roles })
+    .setProtectedHeader({ alg: "HS256", typ: "JWT" })
+    .setIssuer(EMISOR).setAudience(AUDIENCIA).setSubject(codigoAuth)
+    .setIssuedAt(ahora).setExpirationTime(ahora + 3600)
+    .sign(SECRETO_API);
+  return { token, expira: ahora + 3600, roles };
+}
+
+// Anota el intento en ACCESOS y devuelve lo que quedo: TG_ACCESOS_BLOQUEO
+// cambia un acceso bueno a BLO si la cuenta lleva 5 fallos en 15 minutos.
+async function anotarAcceso(codigo: string, motivo: "CLA" | "NVE" | "INA" | null) {
+  const { data, error } = await base.from("accesos")
+    .insert({ usu_codigo: codigo, acc_exitoso: motivo === null, acc_motivo: motivo })
+    .select("acc_exitoso, acc_motivo").single();
+  if (error) throw error;
+  return data as { acc_exitoso: boolean; acc_motivo: string | null };
+}
+
+// deno-lint-ignore no-explicit-any
+async function entrar(h: HeadersInit, cuerpo: any) {
+  // USUARIOS guarda el correo en minusculas (CK_USUARIOS_Correo) y
+  // FN_CREDENCIAL_DE tambien lo baja; aqui se normaliza igual.
+  const correo = typeof cuerpo?.correo === "string" ? cuerpo.correo.trim().toLowerCase() : "";
+  const clave = typeof cuerpo?.clave === "string" ? cuerpo.clave : "";
+  if (!correo || correo.length > 254 || !clave) return responder(h, 400, { error: "Escribe tu correo y tu contraseña." });
+  if (SECRETO_API.length === 0) return responder(h, 500, { error: "Algo falló en el servidor." });
+
+  const { data: fila, error } = await base.rpc("fn_credencial_de", { p_correo: correo }).maybeSingle();
+  if (error) return responder(h, 500, { error: "Algo falló en el servidor." });
+  // deno-lint-ignore no-explicit-any
+  const f = fila as any;
+  // Siempre se corre bcrypt una vez, haya cuenta o no, para tardar lo mismo.
+  const n = bytesDe(clave);
+  const largoBien = n >= CLAVE_MIN_ENTRAR && n <= CLAVE_MAX;
+  const bien = compararClave(largoBien ? clave : "x", f && largoBien ? f.hash : HASH_DE_RELLENO) && !!f && largoBien;
+  try {
+    if (!bien) {
+      if (f) await anotarAcceso(f.codigo, "CLA");
+      return responder(h, 401, { error: NO_ENTRA });
+    }
+    // Con la clave bien ya se puede decir lo demas.
+    if (!f.activo) {
+      await anotarAcceso(f.codigo, "INA");
+      return responder(h, 403, { error: "Esta cuenta está desactivada." });
+    }
+    const { data: auth } = await base.auth.admin.getUserById(f.codigo_auth);
+    if (!auth.user?.email_confirmed_at) {
+      await anotarAcceso(f.codigo, "NVE");
+      return responder(h, 403, { error: "Verifica tu correo antes de entrar." });
+    }
+    const acceso = await anotarAcceso(f.codigo, null);
+    if (acceso.acc_motivo === "BLO") {
+      return responder(h, 429, { error: "Demasiados intentos. Espera 15 minutos y vuelve a probar." });
+    }
+  } catch {
+    return responder(h, 500, { error: "Algo falló en el servidor." });
+  }
+  return responder(h, 200, await emitirToken(f.codigo_auth, f.codigo, f.roles));
+}
+
 // Las mismas reglas que la pagina (servicios/cuenta.js): la API no se fia de
 // lo que le llega. El telefono llega con los 9 digitos tras el +593.
 // deno-lint-ignore no-explicit-any
@@ -185,6 +273,11 @@ Deno.serve(async (req) => {
       // El navegador puede reusar la respuesta un minuto sin volver a pedirla.
       headers: { ...h, "Cache-Control": "public, max-age=60" },
     });
+  }
+
+  // RUTA: POST /auth/login -> el token propio
+  if (req.method === "POST" && ruta === "/auth/login") {
+    return entrar(h, await req.json().catch(() => null));
   }
 
   // RUTAS de /cuenta: todas piden sesion.
