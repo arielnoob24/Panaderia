@@ -191,32 +191,37 @@ Los formularios conservan la validación y sanitización del Reto 2, ahora con *
 
 ## 10. Estado y traspaso
 
-> Para quien continúe (Efraín). Todo lo necesario está aquí; no hace falta preguntar a Ariel nada de lo que este documento ya decide.
+> Para quien continúe. Todo lo necesario está aquí; no hace falta preguntar nada de lo que este documento ya decide.
+> Al día el 3 de diciembre de 2026: la Fase 3 (pendiente d) está hecha y probada en local.
 
 ### 10.1 Qué está hecho
 
-Todo en la rama **`angular`** de `origin`, que sale de `b7f859f` (el mismo commit que `main` en GitHub y que la Edge Function desplegada, v16).
+Todo en la rama **`angular`** de `arielnoob24/Panaderia`, que sale de `b7f859f` (el mismo commit que `main` en GitHub y que la Edge Function desplegada, v16).
+
+- Para Ariel ese repo es `origin`.
+- En la máquina de Efraín es **`upstream`**: su `origin` es el fork `voidholic/Panaderia`, que no tiene `angular`. Allí se pushea con `git push upstream angular`.
 
 | Fase | Qué | Commit | Verificación |
 | --- | --- | --- | --- |
 | 1 | Migración `supabase/migrations/20261201120000_usuarios_roles_y_credenciales.sql`: `USUARIOS_ROLES`, `CREDENCIALES`, `FN_CREDENCIALES_GUARDAR`, `FN_CREDENCIAL_DE`, `FN_SESION_VALIDA` (con tolerancia de 5 s) y los triggers de transición. Su reversa en `supabase/reversas/` (fuera de `migrations/` a propósito, para que nunca se aplique sola). | `a4c9d24` y el commit de traspaso que trae este documento | **18 de 18** pruebas en Supabase local (Docker): las 17 originales y la de la tolerancia. La reversa deja el esquema `public` idéntico byte a byte (`pg_dump --schema-only`) y Supabase Auth sigue funcionando. |
-| 2 (paso 2 del plan) | Proyecto Angular 22.3.0 en `angular/`: standalone, sin zone.js, `OnPush`, TypeScript estricto, tienda y `/admin` con lazy loading, 404, `environment.ts`/`environment.prod.ts` y `HttpClient` con fetch. `StorageService`: `sessionStorage` cifrado con AES-GCM y clave no extraíble en IndexedDB. | `a4c9d24` | `ng test`: **19 de 19**. `ng build`: sin errores ni avisos. |
+| 2 (paso 2 del plan) | Proyecto Angular 22.3.0 en `angular/`: standalone, sin zone.js, `OnPush`, TypeScript estricto, tienda y `/admin` con lazy loading, 404, `environment.ts`/`environment.prod.ts` y `HttpClient` con fetch. `StorageService`: `sessionStorage` cifrado con AES-GCM y clave no extraíble en IndexedDB. | `a4c9d24` | `ng test`: **19 de 19**. `ng build`: sin errores ni avisos. Repetido el 3 de diciembre con Node 26.3.0 (Angular 22 lo admite; el CI usa 24.15.0). |
+| 3 (pendiente d) | `/auth/*` y `quienLlama` por `iss` en `supabase/functions/api/index.ts`, sobre la v16. Dependencias exactas en `deno.json`: `jose` 6.2.18 y `bcryptjs` 3.0.2. Detalle en 10.4 (d). | `ee18303` (runtime local), `2291eec` (`quienLlama`), `509fcef` (login), `3f7314d` (registro), `7b255fb` (clave y recuperar) y el commit de este traspaso (pruebas en el repo) | En Supabase local: **60 de 60** (`npm run probar-fase3`) y la Fase 1 sigue en **18 de 18**. Cubren las 10 pruebas de 10.4 (tabla en 10.4). Peor caso de CPU de bcrypt en una petición: 133 ms. |
 
-Las pruebas de la Fase 1 están en `supabase/pruebas-locales/` (`fase1.mjs`), para poder repetirlas.
+Las pruebas están en `supabase/pruebas-locales/` para poder repetirlas: `fase1.mjs` y `fase3.mjs` (con sus secciones en `fase3/`).
 
 ### 10.2 Qué NO se ha tocado en producción
 
 - **La base:** la migración no está aplicada. Producción sigue con sus 20 migraciones, la última `20261102215300_agregar_tres_leches`.
-- **`index.ts`:** la Edge Function `api` sigue en la v16. No hay `/auth/*`.
+- **`index.ts`:** la Edge Function `api` desplegada sigue en la v16, sin `/auth/*`. El `/auth/*` está solo en la rama `angular` y se probó solo en local.
 - **Los secrets:** `JWT_SECRET_API` todavía no existe.
 - **El despliegue:** el sitio React en GitHub Pages y Netlify y el backend de Render siguen igual. La rama `angular` no publica nada (ver 10.6).
 
 ### 10.3 Cómo continuar
 
-**Requisitos:** Git, Node 24 (el CI usa 24.15.0) y, para la base local, Docker Desktop.
+**Requisitos:** Git, Node 24 (el CI usa 24.15.0; también funciona con Node 26) y, para la base local, Docker Desktop.
 
 ```sh
-git fetch origin
+git fetch origin              # en la máquina de Efraín: git fetch upstream
 git switch angular            # o: git worktree add ../Panaderia-angular angular
 ```
 
@@ -237,33 +242,54 @@ En desarrollo, `environment.ts` apunta a la API desplegada. Para probar `/auth/*
 ```sh
 cd supabase/pruebas-locales
 npm ci
-npm run levantar              # supabase start sin los servicios que no hacen falta
-npm run probar                # 18 pruebas; volcados y resultados en salida/ (ignorada)
+
+# La primera vez: el secreto de prueba, solo local (cualquier .env está ignorado por git).
+node -e "require('fs').writeFileSync('.env','JWT_SECRET_API='+require('crypto').randomBytes(48).toString('base64')+'\n')"
+
+npm run levantar-funciones    # supabase start con edge-runtime y mailpit (la Fase 3 los necesita)
+npm run probar                # Fase 1: 18 pruebas; deja la base con bd/ y la migración
+npm run funciones             # en OTRA terminal: sirve supabase/functions/api con el .env
+npm run probar-fase3          # Fase 3: 60 pruebas
 npm run apagar                # supabase stop
 ```
 
-- El script **se niega a correr** si la API no es `http://127.0.0.1:...` o si no está el contenedor `supabase_db_et_pruebas_locales`. Borra y recrea el esquema `public` y las cuentas de la base **local**.
-- Para la Fase 3 hace falta además el runtime de funciones, y **todavía no está preparado**: es la primera subtarea de (d).
-  - `levantar` excluye `edge-runtime`.
-  - `supabase/pruebas-locales/` no tiene carpeta `functions/`.
-  - Lo más simple es que esa carpeta tome `../functions/api` (copia o enlace) y que se levante sin excluir `edge-runtime`. Luego:
+- `npm run levantar` (sin edge-runtime ni mailpit) sigue sirviendo para repetir solo la Fase 1.
+- Los dos scripts **se niegan a correr** si la API (o mailpit) no es de `127.0.0.1`, o si faltan los contenedores de esta carpeta.
+  - `fase1.mjs` borra y recrea el esquema `public` y las cuentas de la base **local**.
+  - `fase3.mjs` además exige que Auth pida confirmar el correo, que exista el `.env` y que la función responda. Crea cuentas nuevas en cada corrida y no borra nada.
+- **La función se sirve desde el repo, sin copia ni enlace.** En `supabase/pruebas-locales/supabase/config.toml`, `[functions.api]` apunta a `../../functions/api/index.ts` y a su `deno.json`, y el CLI monta esa ruta. Se eligió así porque en Windows los enlaces simbólicos piden permisos.
+- **Ese config es solo de pruebas.** El de la raíz (`supabase/config.toml`) es el del proyecto real y no se toca para probar. Lo que cambia el de pruebas:
+  - `enable_confirmations = true`, como en producción, para que crear la cuenta mande el código;
+  - plantillas `confirmation` y `recovery` con `{{ .Token }}` (`supabase/templates/codigo.html`). La plantilla por defecto del CLI solo trae un enlace, y las pruebas leen el código de 6 cifras de mailpit (`http://127.0.0.1:54324`).
+  - Cambiar este config pide reiniciar: `npm run apagar` y `npm run levantar-funciones`.
 
-    ```sh
-    npx supabase functions serve api --env-file <archivo .env> --no-verify-jwt
-    ```
+**Trampas conocidas del entorno local:**
 
-  - Ese `.env` lleva un `JWT_SECRET_API` **de prueba**, solo local. Cualquier `.env` está ignorado por git.
+- **`exit 137` al relanzar `npm run funciones`.** Si se detiene y se vuelve a lanzar enseguida, el contenedor `supabase_edge_runtime_et_pruebas_locales` puede caerse con `EdgeRuntimeContainerCrashedError ... exit 137`, porque el anterior todavía se está borrando. Se esperan unos segundos y se lanza otra vez.
+- **Windows.** Detener la tarea de `npm run funciones` (desde otra herramienta o con Ctrl+C a medias) puede no cortar el proceso del CLI. El contenedor sigue arriba y sirve con recarga en caliente, también los cambios de `deno.json`. Se ve con `docker ps`.
+- **Registros.**
+  - El de la función (`console.log`, por ejemplo `auth bcrypt N ms`) se lee con `docker logs supabase_edge_runtime_et_pruebas_locales`.
+  - GoTrue escribe en **stderr**: hay que leerlo con `2>&1`.
+- **CORS y Kong.** En local, Kong (el gateway del CLI) tiene el plugin `cors` en `/functions/v1/`: responde el `OPTIONS` él mismo y cambia `Access-Control-Allow-Origin` por `*`. Por eso la sección E de `fase3.mjs` le habla directo a edge-runtime (`:8081`, dentro de la red de Docker) con el `curl` del contenedor de la base. En producción hay que comprobar el CORS de verdad en (e).
 
 ### 10.4 Pendientes, en orden
 
 | # | Qué | Quién | Por qué espera |
 | --- | --- | --- | --- |
 | a | **Respaldo de la base** con `supabase db dump`, desde una red que no bloquee los puertos 5432/6543. Los archivos van **fuera del repo**. | Ariel | La red de Ariel bloquea esos puertos. Sin respaldo no se aplica nada (paso c). |
-| b | **Poner `JWT_SECRET_API`** en los secrets de Supabase, sin pasarlo por chats ni por el repo. | Ariel | Es un secreto. Lo necesita la Fase 3 en producción (no para probar en local). |
+| b | **Poner `JWT_SECRET_API`** en los secrets de Supabase, sin pasarlo por chats ni por el repo. | Ariel | Es un secreto. Lo necesita la Fase 3 en producción (no para probar en local). Sin él, la función desplegada no rompe el sitio React, pero `/auth/login`, `/auth/verificar`, `/auth/clave` y recuperar responden 500 y ningún token propio vale. |
 | c | **Aplicar la migración en producción** y verificarla con consultas de solo lectura. | Ariel, o Efraín con su aprobación | Solo después de (a). |
-| d | **Fase 3:** `/auth/*` en `supabase/functions/api/index.ts`, probado en local. | Efraín | Es lo siguiente en el código. No depende de (a), (b) ni (c): se hace y se prueba en Supabase local. |
-| e | **Desplegar la función** `api`. | Efraín, con aprobación de Ariel | Solo después de (c), de las pruebas de (d) y de una regresión del sitio React. |
-| f | **Pasos 3 a 10 del plan** (sección 6). El paso 2 está hecho. | Efraín | El paso 6 (AuthService, interceptor y guards) usa `/auth/*`, así que va después de (d). Los pasos 3 a 5 se pueden adelantar. |
+| d | ✅ **Fase 3:** `/auth/*` en `supabase/functions/api/index.ts`, probado en local. | Efraín | **Hecho el 3 de diciembre de 2026** (ver 10.1 y "(d) Lo que quedó"). Quedan dos casos borde, anotados abajo y sin implementar. |
+| e | **Desplegar la función** `api`. | Efraín, con aprobación de Ariel | Solo después de (a), (b) y (c), y de una regresión del sitio React. Tiene dos verificaciones obligatorias (abajo). |
+| f | **Pasos 3 a 10 del plan** (sección 6). El paso 2 está hecho. | Efraín | El paso 6 (AuthService, interceptor y guards) ya puede usar `/auth/*` contra Supabase local. Los pasos 3 a 5 se pueden adelantar. |
+
+**Lo que sigue para Ariel, en orden.** Nada de esto lo puede hacer Efraín sin él:
+
+1. **(a)** Sacar el respaldo con los comandos de abajo, desde una red que no bloquee 5432/6543, y guardarlo **fuera del repo**.
+2. **(b)** Poner `JWT_SECRET_API` con el comando de abajo. Lo genera y lo sube sin mostrarlo.
+3. **(c)** `db push --dry-run`: tiene que listar **solo** `20261201120000`. Después, `db push` y las consultas de verificación.
+
+Luego avisa a Efraín para (e).
 
 **(a) Respaldo** (desde la raíz del repo; `RESP` es una carpeta fuera del repo):
 
@@ -314,7 +340,7 @@ SELECT count(*) FROM auditorias WHERE aud_antes::text ~ '\$2[aby]\$' OR aud_desp
 
 Si hay que deshacerla: `supabase/reversas/20261201120000_usuarios_roles_y_credenciales.sql` y después `npx supabase migration repair --status reverted 20261201120000 --linked`.
 
-**(d) Fase 3: diseño acordado** (sobre `index.ts` v16 de esta rama):
+**(d) Fase 3: diseño acordado** (sobre `index.ts` v16 de esta rama; lo que se ajustó al hacerlo está en "(d) Lo que quedó", más abajo):
 
 - **`quienLlama`:** lee `iss` sin verificar (`decodeJwt` de `jose`), solo para elegir el camino.
   - `iss = el-tradicional-api` → `jwtVerify` con `JWT_SECRET_API`, `algorithms: ["HS256"]`, `issuer: "el-tradicional-api"` y `audience: "el-tradicional"`. Si falla → **401, sin caer nunca al camino de Supabase**. Si pasa → `rpc('fn_sesion_valida', { p_auth: sub, p_emitido: iat })`; si da falso → 401.
@@ -341,7 +367,7 @@ Si hay que deshacerla: `supabase/reversas/20261201120000_usuarios_roles_y_creden
   - `POST /auth/recuperar { correo }` → `resetPasswordForEmail`. Responde **siempre 202** con el mismo texto, exista o no el correo.
   - `POST /auth/recuperar/verificar { correo, codigo, claveNueva }` → `verifyOtp` (tipo `recovery`), luego los pasos 4 a 6 de `PUT /auth/clave`.
   - **Orden:** primero Supabase y después nuestro hash. Si falla nuestra escritura, la vigente queda `AUT` con la misma contraseña y nadie se queda fuera.
-- **`supabase/config.toml`:** agregar `[functions.api]` con `verify_jwt = false`, como está desplegada, para que la gateway no rechace el token propio.
+- **`supabase/config.toml`:** `[functions.api]` con `verify_jwt = false`, como está desplegada, para que la gateway no rechace el token propio. Ya estaba en el repo; no hubo que agregarlo.
 - **CORS:** ya admite `http://localhost:4200` (regla `LOCAL`) y `https://arielnoob24.github.io` (`PUBLICADA`). No hay que tocarlo.
 
 **Pruebas que tiene que pasar la Fase 3** (en Supabase local, extendiendo `supabase/pruebas-locales/`):
@@ -357,15 +383,87 @@ Si hay que deshacerla: `supabase/reversas/20261201120000_usuarios_roles_y_creden
 9. Ninguna respuesta ni fila de `AUDITORIAS` lleva un hash.
 10. CORS desde `http://localhost:4200` y desde Pages. Cada petición con bcrypt queda por debajo de 2 s de CPU.
 
-**(e) Despliegue**, solo después de (c) y de que pasen (d) y la regresión del sitio React (`npm run probar` en `frontend/`: entrar, comprar, la cuenta y el panel con una cuenta de prueba):
+**(d) Lo que quedó** (ajustes al diseño, acordados al hacerlo):
+
+- **Token propio:** `quienLlamaPropio` lo verifica y llama a `FN_SESION_VALIDA`. Después carga la cuenta con `auth.admin.getUserById(sub)`, para que `/cuenta`, `/pedidos` y `/admin/*` sigan igual (usan `id`, `email` y `user_metadata`). Un token propio que no vale nunca consulta a Supabase Auth (pruebas A3 a A10).
+- **Largo de la clave, en bytes** (bcrypt solo mira los 72 primeros):
+  - al entrar, de **6** a 72, porque Supabase admite claves de 6 y puede haber cuentas viejas de 6 o 7 caracteres;
+  - al crearla o cambiarla, de **8** a 72, con las reglas del formulario del sitio: una minúscula, una mayúscula y un número (`fallaClaveNueva`).
+- **`POST /auth/login`:**
+  - Clave mala, correo inexistente y largo imposible dan el mismo 401 con el texto del sitio React. En los tres se corre bcrypt una vez (con un hash de relleno si no hay cuenta), para que el tiempo tampoco los distinga.
+  - En `ACCESOS` solo se anotan cuentas que existen: CLA si la clave es mala.
+  - Si la clave es buena: INA → 403; NVE (correo sin confirmar en Auth) → 403; BLO → 429 (lo decide `TG_ACCESOS_BLOQUEO`).
+  - El correo se pasa a minúsculas, igual que en `FN_CREDENCIAL_DE`.
+- **`POST /auth/registro`:**
+  - Recibe `{ correo, clave, nombres, apellidos, celular }`, con el celular en formato `09XXXXXXXX`.
+  - Guarda en `user_metadata` las claves que usa el sitio React (`nombre`, `telefono`, `direccion`) más `nombres` y `apellidos`, para que la cuenta sirva en los dos sitios.
+  - Con un correo ya registrado responde 409 con los mismos dos textos del sitio React (`SesionProvider.jsx`, `crear`). Si la cuenta existe pero sin verificar, Supabase reenvía el código y la respuesta es 202, como hoy.
+- **`signUp` y `verifyOtp` usan un cliente nuevo en cada petición** (`authPublica`, con la clave anónima y sin guardar la sesión). Si usaran `base`, la sesión de esa persona quedaría en el cliente compartido y las consultas siguientes saldrían con su token en vez de la clave de servicio.
+- **`PUT /auth/clave`:**
+  - Solo acepta token propio; con el de Supabase responde 401.
+  - Si la clave actual no es correcta → 400 y CLA.
+  - Si la nueva es igual a la actual → 400 con el texto del sitio.
+  - Si falla `FN_CREDENCIALES_GUARDAR`, responde igual 200 y lo anota en el registro. La vigente ya es la `AUT` con la clave nueva (prueba D8).
+- **`POST /auth/recuperar`:**
+  - Responde siempre 202 con el mismo texto. Solo un correo con formato inválido da 400.
+  - El envío sigue después de responder (`EdgeRuntime.waitUntil`), así que tampoco el tiempo dice si la cuenta existe.
+  - En `/recuperar/verificar`, «distinta de la actual» se comprueba **después** del código bueno: antes le diría a cualquiera si una clave es la de una cuenta. Una cuenta desactivada responde 403 y no cambia nada.
+- **Sesiones de Supabase al cambiar la clave:** en el GoTrue local, `updateUserById` con `password` ya cierra todas las sesiones de Supabase de la cuenta (pruebas D4 y D12). No se agregó código para eso; hay que comprobarlo en producción en (e).
+- **CPU de bcrypt:** se mide en la función y se escribe en el registro (`auth bcrypt N ms` y `auth bcrypt-hash N ms`), no en una cabecera. Peor caso en local: 76 ms comparar + 57 ms hashear.
+
+**Cómo quedan cubiertas las 10 pruebas** (`npm run probar-fase3`, 60 de 60):
+
+| # | Prueba de la lista | Pruebas de `fase3.mjs` |
+| --- | --- | --- |
+| 1 | Token propio válido → 200 en `/cuenta` y `/admin/*` según rol | A1, A2, B1, C6 |
+| 2 | Firma alterada, `alg: none`, RS256, otro `aud` o vencido → 401, sin consultar a Supabase Auth | A3 a A9 (también otro secreto y sin `sub`), contando en el registro de GoTrue las llamadas a `/user` y `/admin/users` |
+| 3 | El token de Supabase sigue en todas las rutas de hoy | A12 (`/cuenta`, `/productos`, `/pedidos`, `/admin/yo`, `/admin/pedidos`, `/admin/productos`), A13 |
+| 4 | Login con hash `AUT` y `API`; clave mala = correo inexistente; `ACCESOS`; INA; BLO | B1 a B13 (también NVE, correo en mayúsculas, claves de 6 y de más de 72 bytes, y bcrypt una vez por login) |
+| 5 | Cuenta desactivada después del login → 401 | A10 |
+| 6 | `PUT /auth/clave` → token viejo 401, nuevo 200; Supabase con la clave nueva sí y con la vieja no | D1 a D9 (el cambio va 6 s después del login, por la tolerancia de 5 s; D8 es la escritura propia que falla) |
+| 7 | Registro + verificar → fila, rol Cliente, credencial vigente, token; correo repetido o código malo dan error | C1 a C13 |
+| 8 | Recuperar: 202 igual exista o no; código malo → 400; el bueno cambia la clave y cierra las otras sesiones | D10 a D14 |
+| 9 | Ninguna respuesta ni fila de `AUDITORIAS` lleva un hash | F2 (las 73 respuestas de la corrida) |
+| 10 | CORS desde `localhost:4200` y Pages; bcrypt por debajo de 2 s de CPU | E1 a E5 (preflight y respuestas de las 6 rutas `/auth/*`, directo a edge-runtime); F1 |
+
+**Casos borde pendientes** (anotados, sin implementar; se cubren juntos):
+
+1. **`/auth/verificar`:** si `verifyOtp` pasa pero `FN_USUARIOS_GUARDAR` (o `FN_CREDENCIAL_DE`) falla, la cuenta queda verificada en Auth sin fila en `USUARIOS` ni credencial. Así responde cada ruta:
+   - `/auth/verificar` → 500;
+   - un reintento con el mismo código → `CODIGO_MAL` (ya se usó);
+   - `/auth/login` → el 401 genérico;
+   - `/auth/registro` → 409.
+2. **`/auth/recuperar/verificar`:** si la cuenta existe en Auth pero no en `USUARIOS`, el código queda usado y responde 500 sin cambiar la clave. La persona pide otro código y le vuelve a pasar lo mismo.
+
+**Propuesta:** completar la cuenta en `/auth/login`, como hace hoy el sitio React con `traerCuenta` (`POST /cuenta` al entrar si falta la fila).
+- Si `FN_CREDENCIAL_DE` no encuentra el correo, se busca la cuenta en Auth.
+- Si está verificada y la clave coincide con `auth.users.encrypted_password` (con una función `SECURITY DEFINER` solo para `service_role`), se llama a `FN_USUARIOS_GUARDAR` con `user_metadata` (el trigger copia el hash `AUT`) y se sigue como un login normal.
+- Si la clave no coincide, la respuesta es el mismo 401 de siempre.
+- En recuperar se usa lo mismo antes de cambiar la clave.
+
+La alternativa mínima es que el 500 de `/auth/verificar` diga «Tu correo quedó verificado: entra con tu correo y contraseña».
+
+**(e) Despliegue**, solo después de (a), (b) y (c), y de la regresión del sitio React (`npm run probar` en `frontend/`: entrar, comprar, la cuenta y el panel con una cuenta de prueba):
 
 ```sh
 npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuzljtu
 ```
 
+**Verificaciones obligatorias después de desplegar**, con una cuenta de prueba:
+
+1. **Cierre de las sesiones de Supabase al cambiar la clave.** En local, `updateUserById` las cierra; en producción hay que comprobarlo:
+   1. entrar con la cuenta de prueba (sitio React o `/auth/v1/token`) y guardar el access token y el refresh token;
+   2. cambiar la clave con `PUT /auth/clave`;
+   3. `GET /auth/v1/user` con el access viejo tiene que dar **403**, y el refresh, **400**.
+
+   Si producción **no** las cierra, se implementa el respaldo: después de `updateUserById`, entrar con la clave nueva en un cliente temporal (`authPublica`) y hacer `signOut({ scope: "global" })`. En local ese respaldo cierra todo: logout 204, access 403 `session_not_found` y refresh 400 `refresh_token_not_found`.
+2. **CORS de verdad.** En producción la gateway no tiene el plugin `cors` del Kong local. Hay que comprobar desde `http://localhost:4200` y desde Pages que el `OPTIONS` y las respuestas de `/auth/*` traen su propio origen, como en las pruebas E1 a E5.
+
 ### 10.5 Lo que NO debe hacerse
 
 - No mezclar `angular` con `main` (ni merge, ni rebase, ni PR fusionado) hasta que Ariel lo apruebe. Un push a `main` publica en Pages.
+- No cambiar `supabase/config.toml` de la raíz para probar: lo de las pruebas va en `supabase/pruebas-locales/supabase/config.toml`.
+- No usar el `JWT_SECRET_API` de producción en local: el `.env` de `pruebas-locales` lleva uno de prueba.
 - No desplegar `index.ts` ni aplicar la migración sin el respaldo de (a).
 - No tocar los cambios sin commitear de la otra sesión en `main`: el ORM de `GET /productos` (`supabase/functions/api/orm.ts` y su `index.ts`) y la migración `20261124120000`.
 - No subir respaldos, `.env`, secretos, volcados ni `node_modules`. Commitear por nombre de archivo, nunca con `git commit -a` ni `git add .`.
@@ -381,7 +479,7 @@ npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuz
 
 Los jobs `empaquetar` y `deploy` (GitHub Pages) llevan `if: github.event_name == 'push' && github.ref == 'refs/heads/main'`, así que **en `angular` no publican nada**.
 
-Ningún job aplica migraciones ni despliega funciones de Supabase. El CI todavía no construye `angular/`.
+Ningún job aplica migraciones ni despliega funciones de Supabase. El CI todavía no construye `angular/` ni corre `supabase/pruebas-locales/` (necesitan Docker): esas pruebas se corren a mano antes de cada push.
 
 Fuera de GitHub Actions:
 
@@ -399,9 +497,10 @@ Fuera de GitHub Actions:
 ```text
 Lee MIGRACION_ANGULAR.md entero, en especial la sección 10 (Estado y traspaso), y .claude/CLAUDE.md.
 Trabajo en la rama angular (git switch angular). No toques main ni la base de producción.
-Retoma desde el pendiente (d), la Fase 3: implementa /auth/* en supabase/functions/api/index.ts
-según el diseño de 10.4, y pruébalo SOLO contra Supabase local (supabase/pruebas-locales),
-con las 10 pruebas de la lista. No despliegues, no apliques migraciones en producción y no pidas ni
-escribas secretos reales. Trabaja paso a paso: explica cada cambio y espera mi confirmación
+La Fase 3 (d) está hecha y probada en local. Antes de cambiar nada, corre en supabase/pruebas-locales
+npm run probar (18) y npm run probar-fase3 (60), como dice 10.3. Retoma desde el pendiente que te
+indique: (f) los pasos 3 a 10 del plan de Angular contra Supabase local, los dos casos borde de 10.4,
+o (e) solo si Ariel ya hizo (a), (b) y (c). No despliegues, no apliques migraciones en producción y no
+pidas ni escribas secretos reales. Trabaja paso a paso: explica cada cambio y espera mi confirmación
 antes del siguiente. Commitea solo tus archivos, por nombre, en la rama angular.
 ```
