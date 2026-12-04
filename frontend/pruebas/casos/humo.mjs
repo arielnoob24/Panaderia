@@ -36,8 +36,13 @@ export default async function humo(t) {
   // lleva a #/cuenta.
   await crearCuenta(p, t.REACT);
   t.ok(await hashDe(p) === '#/cuenta', `crear y verificar la cuenta deja ${await hashDe(p)} y no #/cuenta`);
-  const cuenta = JSON.parse(await p.evaluate(() => localStorage.getItem('eltradicional-cuenta')) || '{}');
-  t.ok(cuenta.correo === 'ana@correo.com' && Boolean(await p.evaluate(() => localStorage.getItem('sb-ugscqizansixnsuzljtu-auth-token'))), 'la cuenta no quedo con la sesion de Supabase abierta');
+  // La cuenta y la sesion de supabase-js se guardan despues de pintar #/cuenta:
+  // en el runner del CI, mas lento, a veces aun no estan. Se espera a las dos.
+  const leer = () => p.evaluate(() => ({ cuenta: localStorage.getItem('eltradicional-cuenta'), sesion: localStorage.getItem('sb-ugscqizansixnsuzljtu-auth-token') }));
+  await esperaQue(async () => { const g = await leer(); return Boolean(g.sesion) && JSON.parse(g.cuenta || '{}').correo === 'ana@correo.com'; });
+  const guardado = await leer();
+  const cuenta = JSON.parse(guardado.cuenta || '{}');
+  t.ok(cuenta.correo === 'ana@correo.com' && Boolean(guardado.sesion), `la cuenta no quedo con la sesion de Supabase abierta (cuenta=${Boolean(guardado.cuenta)} sesion=${Boolean(guardado.sesion)})`);
   t.ok(!JSON.stringify(cuenta).includes('Clave123'), 'la contrasena se guardo en claro');
   // Lo de la canasta sigue ahi despues de crear la cuenta, y esta guardado.
   // #/cuenta va sin cabecera: el boton de la canasta se lee desde la portada.

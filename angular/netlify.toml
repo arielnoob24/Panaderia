@@ -1,0 +1,19 @@
+# ---- El sitio Angular en Netlify (el-tradicional-angular) ------------------
+# Es un sitio aparte del de React: en Netlify su "Base directory" es angular/,
+# y Netlify lee este archivo (no el netlify.toml de la raiz, que es el de
+# frontend/). Construye con ng build y publica lo que arma Angular.
+
+[build]
+  command = "npm run build"
+  # Relativo a la base (angular/).
+  publish = "dist/el-tradicional/browser"
+
+[build.environment]
+  NODE_VERSION = "24.15.0"
+
+# Angular decide las rutas en el navegador (/admin, la 404 de '**'): toda
+# ruta que no sea un archivo devuelve index.html con 200.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
