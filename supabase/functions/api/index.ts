@@ -11,10 +11,11 @@ const base = createClient(
 
 // 2. Quien puede llamar a la API (CORS): la pagina publicada (GitHub Pages y
 //    Netlify, con las vistas previas de rama de Netlify, como
-//    efra--el-tradicional-panaderia.netlify.app) y la de tu computador en
-//    cualquier puerto (npm run dev, npm run preview, las pruebas).
+//    efra--el-tradicional-panaderia.netlify.app), el sitio Angular en Netlify
+//    (el-tradicional-angular.netlify.app) y la de tu computador en
+//    cualquier puerto (npm run dev, npm run preview, ng serve, las pruebas).
 const PUBLICADA = "https://arielnoob24.github.io";
-const NETLIFY = /^https:\/\/([a-z0-9-]+--)?el-tradicional-panaderia\.netlify\.app$/;
+const NETLIFY = /^https:\/\/([a-z0-9-]+--)?el-tradicional-(panaderia|angular)\.netlify\.app$/;
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 
 function cabeceras(req: Request) {

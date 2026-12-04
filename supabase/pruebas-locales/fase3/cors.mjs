@@ -13,7 +13,9 @@ import { CT_DB, prueba } from './comun.mjs';
 const RUNTIME = 'http://supabase_edge_runtime_et_pruebas_locales:8081/api';
 const ANGULAR = 'http://localhost:4200';
 const PAGES = 'https://arielnoob24.github.io';
+const NG_NETLIFY = 'https://el-tradicional-angular.netlify.app';
 const OTRO = 'https://otro.example';
+const PARECIDO = 'https://el-tradicional-angular.netlify.app.otro.example';
 const RUTAS_AUTH = ['/auth/login', '/auth/registro', '/auth/verificar', '/auth/clave', '/auth/recuperar', '/auth/recuperar/verificar'];
 
 // Las cabeceras de una peticion directa a la funcion (sin Kong).
@@ -67,4 +69,19 @@ export async function correr() {
     prueba(id, `Respuestas de las 6 rutas /auth/* (400, 401 y 202) desde ${origen} llevan Access-Control-Allow-Origin: ${origen}`,
       malas.length === 0, malas.length ? `fallan: ${malas.join(' · ')}` : '6 de 6 rutas');
   }
+
+  // El sitio Angular publicado en Netlify: preflight y respuestas con su
+  // origen; uno que solo empieza igual no se copia.
+  const malas = [];
+  for (const ruta of [...RUTAS_AUTH, '/cuenta', '/productos']) {
+    const r = directo('OPTIONS', ruta, NG_NETLIFY);
+    if (!preflightBueno(r, NG_NETLIFY)) malas.push(`OPTIONS ${ruta}=${r.estado} ${r.cab['access-control-allow-origin']}`);
+  }
+  for (const [metodo, ruta, cuerpo, esperado] of casos) {
+    const r = directo(metodo, ruta, NG_NETLIFY, cuerpo);
+    if (r.estado !== esperado || r.cab['access-control-allow-origin'] !== NG_NETLIFY) malas.push(`${metodo} ${ruta}=${r.estado} ${r.cab['access-control-allow-origin']}`);
+  }
+  const parecido = directo('OPTIONS', '/auth/login', PARECIDO).cab['access-control-allow-origin'];
+  prueba('E6', `Desde ${NG_NETLIFY}: preflight de las 8 rutas y respuestas de las 6 /auth/* con su origen; ${PARECIDO} recibe el de Pages`,
+    malas.length === 0 && parecido === PAGES, malas.length ? `fallan: ${malas.join(' · ')}` : `14 de 14 · parecido → ${parecido}`);
 }
