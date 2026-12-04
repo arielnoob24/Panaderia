@@ -176,6 +176,11 @@ function SesionProvider({ children }) {
   const meter = useCallback(async (usuario, extra) => {
     const r = await traerCuenta(usuario, extra);
     if (!r.cuenta) return { aviso: r.error };
+    // La copia local se escribe aqui, al momento: quien llama suele cambiar de
+    // pagina enseguida (verificar y entrar llevan a cuenta.html con una carga
+    // real), y el efecto que la guarda corre despues de pintar, cuando la
+    // pagina ya puede estar yendose. Alli, lo leido al arrancar no se escribe.
+    guardarCuenta(r.cuenta);
     despachar({ tipo: 'dentro', cuenta: r.cuenta });
     return { hecho: 'dentro', nombre: r.cuenta.nombre, direccion: r.cuenta.direccion };
   }, []);

@@ -517,7 +517,12 @@ Los jobs `empaquetar` y `deploy` (GitHub Pages) llevan `if: github.event_name ==
 
 Ningún job aplica migraciones ni despliega funciones de Supabase. El CI todavía no construye `angular/` ni corre `supabase/pruebas-locales/` (necesitan Docker): esas pruebas se corren a mano antes de cada push.
 
-**La prueba de humo fallaba a veces en el CI** (ee18303 y los tres intentos de e2d0849; en local pasaba siempre), siempre en "la cuenta no quedó con la sesión de Supabase abierta": leía `localStorage` una sola vez, y en el runner la cuenta y la sesión de supabase-js a veces se guardaban un instante después. Desde `605f477` la prueba espera a las dos (`esperaQue`) y el mensaje dice cuál faltó. El sitio no cambió.
+**La prueba de humo fallaba a veces en el CI** (ee18303, los tres intentos de e2d0849 y el primero de a6d1846; en local pasaba siempre), siempre en "la cuenta no quedó con la sesión de Supabase abierta".
+
+- **Primer intento (`605f477`), solo en la prueba:** pensamos que la prueba leía `localStorage` antes de tiempo, así que ahora espera a la cuenta y a la sesión (`esperaQue`, hasta 3 s) y el mensaje dice cuál faltó. **No lo arregló**: en a6d1846 volvió a fallar con `cuenta=false sesion=true`. La sesión de supabase-js sí estaba; la copia de la cuenta (`eltradicional-cuenta`) no se escribía nunca.
+- **La causa, en el sitio:** al verificar el código, `meter()` (`frontend/src/estado/SesionProvider.jsx`) despachaba `dentro`, y la copia la escribía un `useEffect` que corre después de pintar. Pero `Verificar.jsx` navega enseguida a `cuenta.html` con una carga real (`window.location.assign`). Si el hilo principal va lento, la página se va antes de que corra el efecto. En `cuenta.html` la cuenta se lee de la API al arrancar, y eso a propósito no se reescribe. Resultado: la persona entra bien, pero el navegador se queda sin la copia local (la que sirve sin red y para ofrecer "entrar" en vez de "crear").
+- **Reproducido en local** con un caso temporal (no está en el repo) que retrasa 300 ms el planificador de React (`MessageChannel`) solo al escribir el código: **4 de 4 sin la copia**; sin el retraso, 4 de 4 con ella.
+- **Arreglo:** `meter()` escribe la copia al momento (`guardarCuenta`) antes de despachar, sin esperar al efecto. Sirve igual para verificar y para entrar. Con el mismo retraso: **4 de 4 con la copia**; `humo` y los 43 casos en verde. La espera de `605f477` en la prueba se queda, porque si algo falla, el mensaje dice qué faltó.
 
 Fuera de GitHub Actions (desde el 4 de diciembre todos publican la rama `main` del fork `voidholic/Panaderia`):
 
