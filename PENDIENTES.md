@@ -2,6 +2,11 @@
 
 > Material de referencia del proyecto, no texto para entregar en un informe.
 
+> **La migración a Angular** (login propio, sitio Angular en Netlify, lo que
+> se desplegó el 4 de diciembre de 2026 y lo que falta) se sigue en
+> [`MIGRACION_ANGULAR.md`](MIGRACION_ANGULAR.md), sección 10. Este archivo es
+> lo de la integración Netlify + Render + Supabase.
+
 **Estado: integración hecha.** Las tres capas están conectadas: el sitio en
 Netlify (https://el-tradicional-panaderia.netlify.app) le pide todo al
 backend Express en Render (https://el-tradicional-api.onrender.com), que lee
@@ -77,6 +82,12 @@ bajar el certificado de Supabase (*Database Settings → SSL Configuration*) y
 pasarlo como archivo secreto, pero para la presentación basta lo primero.
 
 ### 1.4 Pendiente: comprobar que el esquema de Prisma coincide con la base real
+
+**Sigue pendiente (4 de diciembre de 2026), sin correr.** Ojo: desde ese día
+la base real tiene también la migración `20261201120000` (`USUARIOS_ROLES`,
+`CREDENCIALES` y sus funciones, ver `MIGRACION_ANGULAR.md` 10.4 c), que
+`bd/BD_EL_TRADICIONAL.sql` y `schema.prisma` no traen: el `migrate diff` las
+va a mostrar como diferencia esperada.
 
 En su máquina, sin escribir nada en la base. Prisma 7 **no lee `.env`
 solo**: el archivo se le pasa a Node con `--env-file`. `backend/.env` (con
@@ -167,7 +178,8 @@ Hecho en el sitio publicado, con Chrome y la base real:
 El 403 (cuenta de cliente que intenta escribir) lo cubren las pruebas del
 backend; en vivo no se repitió para no pedir otra contraseña.
 
-**Pendiente (Ariel): borrar el producto de prueba.** PRO031 ("Producto de
+**Pendiente: borrar el producto de prueba** (sigue sin hacer el 4 de
+diciembre de 2026). PRO031 ("Producto de
 prueba (borrar) v2") quedó retirado y se ve como agotado en la tienda. En el
 editor SQL de Supabase (sus tamaños se borran solos, `ON DELETE CASCADE`):
 
@@ -206,15 +218,21 @@ curl -s -X DELETE $API/productos/<codigo> -H "Authorization: Bearer $T"
 curl -s -o /dev/null -w "%{http_code}\n" -X POST $API/productos -H "Content-Type: application/json" -d '{}'   # 401
 ```
 
-### 2.4 Subir a la página y cambiar la rama de Netlify
+### 2.4 ✅ Subir a la página y cambiar la rama de Netlify y Render
 
-Cuando Efraín diga "súbelo a la página": sección 7 de la skill `publicar`
-(`main` avanza en línea recta y se pushea a `upstream` y a `origin`). Después,
-en Netlify (*Project configuration → Build & deploy → Branches and deploy
-contexts*), la rama de producción pasa de `efra` a **`main`**, y en Render
-(`el-tradicional-api` → *Settings → Build & Deploy → Branch*) también, de
-`efra` a **`main`**. Hoy los dos siguen `efra` porque `main` todavía no
-tiene `frontend/` ni `backend/`.
+Hecho el 4 de diciembre de 2026:
+
+- `main` avanzó en línea recta (`--ff-only`, de `b7f859f` a `605f477`) en
+  `upstream` (`arielnoob24/Panaderia`) y en `origin` (`voidholic/Panaderia`),
+  y `efra` del fork quedó en el mismo commit. El CI de `main` pasó entero
+  (`validate`, `backend`, `empaquetar`, `deploy`) y Pages sirve la tienda con
+  sus 30 productos.
+- **Netlify** (`el-tradicional-panaderia`): la rama de producción pasó de
+  `efra` a **`main`** (misma base `frontend`, `npm run build`, `dist`). Primer
+  deploy de `main`: `605f477`, *ready*; la tienda pinta 30 productos desde Render.
+- **Render** (`el-tradicional-api`): la rama pasó a **`main`** desde el panel;
+  el deploy dice "in branch main" y está *live*. `/api/salud` → 200
+  `{"estado":"bien"}` y `/api/productos` → 200.
 
 ### 2.5 Render gratis se duerme: qué hacer
 
@@ -254,7 +272,7 @@ sitio en cualquier momento, no solo en la presentación.
 ## Hecho y verificado (para no repetirlo)
 
 - `frontend/` y `backend/` separados; CI, `ci-local.sh`, skills y README al día.
-- Netlify conectado a `voidholic/Panaderia` (rama `efra`), con las variables
+- Netlify conectado a `voidholic/Panaderia` (rama `main` desde el 4 de diciembre de 2026), con las variables
   `VITE_...` y sin el sello de Netlify (tapaba la canasta en el teléfono).
 - Firebase `el-tradicional-panaderia` (Spark) con la colección `avisos` y sus
   reglas (`firebase/firestore.rules`).

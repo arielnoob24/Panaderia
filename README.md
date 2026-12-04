@@ -10,6 +10,11 @@ Proyecto final de Desarrollo en Plataformas.
 le pide todo a la API Express en Render, que trabaja sobre la base PostgreSQL
 de Supabase. Lo único que queda está en [`PENDIENTES.md`](PENDIENTES.md).
 
+**Migración a Angular** (desde el 4 de diciembre de 2026 en `main`): el sitio
+Angular nuevo está publicado en Netlify y la Edge Function `api` ya trae el
+login propio (`/auth/*`). El estado y los pasos que faltan están en
+[`MIGRACION_ANGULAR.md`](MIGRACION_ANGULAR.md), sección 10.
+
 ## Enlaces
 
 ### El sitio
@@ -25,6 +30,17 @@ de Supabase. Lo único que queda está en [`PENDIENTES.md`](PENDIENTES.md).
 | Mis pedidos | https://el-tradicional-panaderia.netlify.app/mis-pedidos.html | Resumen con SQLite y descargas CSV y `.sqlite` (pide sesión) |
 | Panel de administración | https://el-tradicional-panaderia.netlify.app/admin.html | Pide una cuenta con rol de administración |
 | Mapa del sitio (XML) | https://el-tradicional-panaderia.netlify.app/sitemap.xml | |
+| **Sitio Angular (Netlify)** | https://el-tradicional-angular.netlify.app | La migración en curso (`angular/`): portada, `/admin` y la 404; las secciones llegan en los pasos 3 a 10 |
+
+### La Edge Function de Supabase
+
+| Qué | Dirección |
+|---|---|
+| Catálogo | https://ugscqizansixnsuzljtu.supabase.co/functions/v1/api/productos |
+| Login propio (token de la API) | `POST` https://ugscqizansixnsuzljtu.supabase.co/functions/v1/api/auth/login |
+
+Las rutas `/auth/*` (login, registro, verificar, clave y recuperar) están en
+[`MIGRACION_ANGULAR.md`](MIGRACION_ANGULAR.md), 10.4.
 
 ### La API Express (Render)
 
@@ -48,7 +64,9 @@ despierta solo al abrirse).
 | Qué | Dirección |
 |---|---|
 | Repositorio original (publica en Pages) | https://github.com/arielnoob24/Panaderia |
-| Fork de trabajo (rama `efra`) | https://github.com/voidholic/Panaderia/tree/efra |
+| Fork (Netlify y Render publican su `main`) | https://github.com/voidholic/Panaderia |
+| Rama de la migración a Angular | https://github.com/arielnoob24/Panaderia/tree/angular |
+| Sitio Angular | [`angular/`](angular/) · [`angular/netlify.toml`](angular/netlify.toml) |
 | CI: Validar y publicar sitio | https://github.com/arielnoob24/Panaderia/actions |
 | Frontend | [`frontend/`](frontend/) |
 | Backend | [`backend/`](backend/) · [`backend/README.md`](backend/README.md) |

@@ -192,7 +192,7 @@ Los formularios conservan la validación y sanitización del Reto 2, ahora con *
 ## 10. Estado y traspaso
 
 > Para quien continúe. Todo lo necesario está aquí; no hace falta preguntar nada de lo que este documento ya decide.
-> Al día el 3 de diciembre de 2026: la Fase 3 (pendiente d) está hecha y probada en local.
+> Al día el 4 de diciembre de 2026: (a), (b), (c), (d) y (e) hechos. La migración y la función `api` con `/auth/*` están en producción, `main` llegó hasta `angular` y el sitio Angular está publicado en Netlify. Falta (f): los pasos 3 a 10 del plan, y los dos casos borde.
 
 ### 10.1 Qué está hecho
 
@@ -209,12 +209,21 @@ Todo en la rama **`angular`** de `arielnoob24/Panaderia`, que sale de `b7f859f` 
 
 Las pruebas están en `supabase/pruebas-locales/` para poder repetirlas: `fase1.mjs` y `fase3.mjs` (con sus secciones en `fase3/`).
 
-### 10.2 Qué NO se ha tocado en producción
+Después, el 4 de diciembre: `e2d0849` (CORS para el sitio Angular en Netlify, prueba E6: **61 de 61**) y `605f477` (`angular/netlify.toml` y la espera de la prueba de humo, ver 10.6).
 
-- **La base:** la migración no está aplicada. Producción sigue con sus 20 migraciones, la última `20261102215300_agregar_tres_leches`.
-- **`index.ts`:** la Edge Function `api` desplegada sigue en la v16, sin `/auth/*`. El `/auth/*` está solo en la rama `angular` y se probó solo en local.
-- **Los secrets:** `JWT_SECRET_API` todavía no existe.
-- **El despliegue:** el sitio React en GitHub Pages y Netlify y el backend de Render siguen igual. La rama `angular` no publica nada (ver 10.6).
+### 10.2 Qué hay en producción (4 de diciembre de 2026)
+
+Lo decidió y aprobó Efraín, responsable del proyecto, con acceso al equipo de Supabase de Ariel. El detalle de cada paso y sus resultados está en 10.4.
+
+| Qué | Dónde | Estado |
+| --- | --- | --- |
+| Base | Supabase `ugscqizansixnsuzljtu` | 21 migraciones; la última, `20261201120000_usuarios_roles_y_credenciales` |
+| Secret | `JWT_SECRET_API` | Puesto (48 bytes al azar, nunca mostrado) |
+| Edge Function `api` | https://ugscqizansixnsuzljtu.supabase.co/functions/v1/api | **v18**, `verify_jwt: false`, con `/auth/*` |
+| Sitio React (Pages) | https://arielnoob24.github.io/Panaderia/ | `main` = `605f477` |
+| Sitio React (Netlify) | https://el-tradicional-panaderia.netlify.app | rama `main` del fork |
+| API Express (Render) | https://el-tradicional-api.onrender.com | rama `main` del fork |
+| **Sitio Angular (Netlify)** | https://el-tradicional-angular.netlify.app | rama `main` del fork, base `angular/` |
 
 ### 10.3 Cómo continuar
 
@@ -249,7 +258,7 @@ node -e "require('fs').writeFileSync('.env','JWT_SECRET_API='+require('crypto').
 npm run levantar-funciones    # supabase start con edge-runtime y mailpit (la Fase 3 los necesita)
 npm run probar                # Fase 1: 18 pruebas; deja la base con bd/ y la migración
 npm run funciones             # en OTRA terminal: sirve supabase/functions/api con el .env
-npm run probar-fase3          # Fase 3: 60 pruebas
+npm run probar-fase3          # Fase 3: 61 pruebas
 npm run apagar                # supabase stop
 ```
 
@@ -276,20 +285,47 @@ npm run apagar                # supabase stop
 
 | # | Qué | Quién | Por qué espera |
 | --- | --- | --- | --- |
-| a | **Respaldo de la base** con `supabase db dump`, desde una red que no bloquee los puertos 5432/6543. Los archivos van **fuera del repo**. | Ariel | La red de Ariel bloquea esos puertos. Sin respaldo no se aplica nada (paso c). |
-| b | **Poner `JWT_SECRET_API`** en los secrets de Supabase, sin pasarlo por chats ni por el repo. | Ariel | Es un secreto. Lo necesita la Fase 3 en producción (no para probar en local). Sin él, la función desplegada no rompe el sitio React, pero `/auth/login`, `/auth/verificar`, `/auth/clave` y recuperar responden 500 y ningún token propio vale. |
-| c | **Aplicar la migración en producción** y verificarla con consultas de solo lectura. | Ariel, o Efraín con su aprobación | Solo después de (a). |
+| a | ✅ **Respaldo de la base** con `supabase db dump`. Los archivos van **fuera del repo**. | Efraín | **Hecho el 3 de diciembre de 2026** (23:03–23:04, hora de Ecuador). Ver "(a) a (e): lo que se hizo", abajo. |
+| b | ✅ **Poner `JWT_SECRET_API`** en los secrets de Supabase, sin pasarlo por chats ni por el repo. | Efraín | **Hecho el 3 de diciembre de 2026.** |
+| c | ✅ **Aplicar la migración en producción** y verificarla con consultas de solo lectura. | Efraín | **Hecho el 3 de diciembre de 2026**, después de (a). Las verificaciones cuadran. |
 | d | ✅ **Fase 3:** `/auth/*` en `supabase/functions/api/index.ts`, probado en local. | Efraín | **Hecho el 3 de diciembre de 2026** (ver 10.1 y "(d) Lo que quedó"). Quedan dos casos borde, anotados abajo y sin implementar. |
-| e | **Desplegar la función** `api`. | Efraín, con aprobación de Ariel | Solo después de (a), (b) y (c), y de una regresión del sitio React. Tiene dos verificaciones obligatorias (abajo). |
+| e | ✅ **Desplegar la función** `api`. | Efraín | **Hecho el 4 de diciembre de 2026** (v18), después de (a), (b), (c) y de la regresión del sitio React. Las dos verificaciones obligatorias pasan. |
 | f | **Pasos 3 a 10 del plan** (sección 6). El paso 2 está hecho. | Efraín | El paso 6 (AuthService, interceptor y guards) ya puede usar `/auth/*` contra Supabase local. Los pasos 3 a 5 se pueden adelantar. |
 
-**Lo que sigue para Ariel, en orden.** Nada de esto lo puede hacer Efraín sin él:
+**(a) a (e): lo que se hizo** (3 y 4 de diciembre de 2026, desde la red de Efraín, que llega a 5432/6543, con el CLI 2.122.0 de `supabase/pruebas-locales/node_modules`, desde la raíz del worktree de `angular`):
 
-1. **(a)** Sacar el respaldo con los comandos de abajo, desde una red que no bloquee 5432/6543, y guardarlo **fuera del repo**.
-2. **(b)** Poner `JWT_SECRET_API` con el comando de abajo. Lo genera y lo sube sin mostrarlo.
-3. **(c)** `db push --dry-run`: tiene que listar **solo** `20261201120000`. Después, `db push` y las consultas de verificación.
+| Paso | Comando | Resultado |
+| --- | --- | --- |
+| Acceso | `supabase login` y `supabase link --project-ref ugscqizansixnsuzljtu` (los escribió Efraín en su terminal) | `ElTradicional`, `ACTIVE_HEALTHY`, Postgres 17.11; `secrets list` y `functions list` responden. Los `db dump`, `db push` y `db query` no pidieron la contraseña: el CLI usa un rol de acceso temporal |
+| (a) | Los 4 `db dump` de abajo, a `C:\Users\Efrain\respaldos-el-tradicional\2026-12-03\` (fuera del repo) | `roles.sql` 479 B (el rol `api_render` y los `statement_timeout`), `esquema.sql` 268 895 B, `datos.sql` 440 086 B (86 `COPY`, con `usuarios`, `productos` y `pedidos`), `auth-datos.sql` 46 057 B (con `auth.users`) |
+| (b) | `secrets set JWT_SECRET_API=...` con 48 bytes de `crypto.randomBytes` en base64, generados con node en la misma línea y sin imprimirse | `secrets list` muestra `JWT_SECRET_API` (2026-12-04T04:05:27Z) |
+| (c) | `db push --linked --dry-run` | Lista **solo** `20261201120000_usuarios_roles_y_credenciales.sql`; las otras 20 coinciden |
+| (c) | `db push --linked` | Aplicada, salida 0 |
+| (c) | Las consultas de verificación de abajo, en una sola consulta con `SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY` (`db query --linked -f`; esta versión del CLI no tiene `--read-only`) | Última migración `20261201120000`; usuarios **4** = roles asignados **4**; `sin_rol_principal` **0**; vigentes **4** = usuarios con hash bcrypt en `auth.users` **4**; trigger `tg_auth_users_credencial`; privilegios de `anon`/`authenticated` **0**; hashes en `AUDITORIAS` **0** |
+| (e) | Regresión del sitio React: `npm ci`, `npm run build` y `npm run probar` en `frontend/` | **43 de 43** |
+| (e) | `functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuzljtu`, desde la raíz (usa `supabase/config.toml`) | **v18**, `verify_jwt: false`. Antes estaba en la v16; no se sabe de dónde salió la v17 (no fue de esta sesión) |
 
-Luego avisa a Efraín para (e).
+**(e) Verificaciones en producción**, con una cuenta de prueba nueva de Efraín (`+prueba2` en su correo, `USU0000006`; su clave se generó al azar y no está en ningún archivo del repo):
+
+| Verificación | Esperado | Resultado |
+| --- | --- | --- |
+| `/productos` | 200, igual que la v16 | 200, idéntico byte a byte a la respuesta de la v16 (6833 B) |
+| Tienda en Pages y en Netlify (Chrome) | Carga los productos | 30 precios en cada una, 0 errores. Pages usa la Edge Function, Netlify usa Render |
+| `POST /auth/registro` | 202 | 202 (el código llegó al correo) |
+| `POST /auth/verificar` | 201 con token propio | 201; `iss el-tradicional-api`, `aud el-tradicional`, `roles ["Cliente"]`, 3600 s |
+| `POST /auth/login` con el correo en mayúsculas | 200 | 200 |
+| Clave mala y correo inexistente | El mismo 401 | 401 y 401, el mismo cuerpo |
+| `GET /cuenta` con el token propio; con la firma alterada | 200 / 401 | 200 con el correo / 401 |
+| Fila en la base (solo lectura) | Rol Cliente, credencial vigente | `ROL003`, activa; `API` vigente, dos `AUT` en el historial |
+| **Cierre de sesiones de Supabase** al cambiar la clave con `PUT /auth/clave` | Access viejo 403, refresh 400 | **403 `session_not_found`** y **400 `refresh_token_not_found`**. Producción las cierra: **no hizo falta** el respaldo con `signOut` global |
+| Token propio viejo / nuevo después del cambio; Supabase con la clave nueva / la vieja | 401 / 200; 200 / 400 | 401 / 200; 200 / 400 |
+| **CORS real**: `OPTIONS /auth/login` y respuestas (login 400, recuperar 202, clave 401, productos 200) desde `https://arielnoob24.github.io`, `https://el-tradicional-angular.netlify.app` y `http://localhost:4200` | Cada una con su origen, `Vary: Origin` | Las 3, con su origen. `https://otro.example` recibe el de Pages, nunca `*` |
+
+**Después de (e)**, el mismo día:
+
+- `main` avanzó con `--ff-only` hasta `angular` (`b7f859f..605f477`) en `upstream` y en `origin`, y `efra` del fork quedó igual. CI de `main` en verde, con el `deploy` de Pages.
+- Netlify (`el-tradicional-panaderia`) y Render (`el-tradicional-api`) publican `main` (ver `PENDIENTES.md` 2.4).
+- **Sitio Angular:** `el-tradicional-angular` en el Netlify de Efraín (gratis), conectado a `voidholic/Panaderia` rama `main`, base `angular/`, con `angular/netlify.toml` (`npm run build`, publica `dist/el-tradicional/browser`, `/* → /index.html 200`). Comprobado en Chrome: `/` pinta "El Tradicional"; `/admin` pinta "Panel"; una ruta que no existe pinta la 404 de Angular ("No encontramos esta página"); 0 errores de consola. Ojo: por la redirección, un archivo que no existe (`/no-existe.js`) también devuelve `index.html` con 200.
 
 **(a) Respaldo** (desde la raíz del repo; `RESP` es una carpeta fuera del repo):
 
@@ -368,7 +404,7 @@ Si hay que deshacerla: `supabase/reversas/20261201120000_usuarios_roles_y_creden
   - `POST /auth/recuperar/verificar { correo, codigo, claveNueva }` → `verifyOtp` (tipo `recovery`), luego los pasos 4 a 6 de `PUT /auth/clave`.
   - **Orden:** primero Supabase y después nuestro hash. Si falla nuestra escritura, la vigente queda `AUT` con la misma contraseña y nadie se queda fuera.
 - **`supabase/config.toml`:** `[functions.api]` con `verify_jwt = false`, como está desplegada, para que la gateway no rechace el token propio. Ya estaba en el repo; no hubo que agregarlo.
-- **CORS:** ya admite `http://localhost:4200` (regla `LOCAL`) y `https://arielnoob24.github.io` (`PUBLICADA`). No hay que tocarlo.
+- **CORS:** ya admite `http://localhost:4200` (regla `LOCAL`) y `https://arielnoob24.github.io` (`PUBLICADA`). El 4 de diciembre se agregó `https://el-tradicional-angular.netlify.app` (y sus vistas previas) a la regla `NETLIFY` (`e2d0849`, prueba E6).
 
 **Pruebas que tiene que pasar la Fase 3** (en Supabase local, extendiendo `supabase/pruebas-locales/`):
 
@@ -408,10 +444,10 @@ Si hay que deshacerla: `supabase/reversas/20261201120000_usuarios_roles_y_creden
   - Responde siempre 202 con el mismo texto. Solo un correo con formato inválido da 400.
   - El envío sigue después de responder (`EdgeRuntime.waitUntil`), así que tampoco el tiempo dice si la cuenta existe.
   - En `/recuperar/verificar`, «distinta de la actual» se comprueba **después** del código bueno: antes le diría a cualquiera si una clave es la de una cuenta. Una cuenta desactivada responde 403 y no cambia nada.
-- **Sesiones de Supabase al cambiar la clave:** en el GoTrue local, `updateUserById` con `password` ya cierra todas las sesiones de Supabase de la cuenta (pruebas D4 y D12). No se agregó código para eso; hay que comprobarlo en producción en (e).
+- **Sesiones de Supabase al cambiar la clave:** en el GoTrue local, `updateUserById` con `password` ya cierra todas las sesiones de Supabase de la cuenta (pruebas D4 y D12). No se agregó código para eso. Comprobado en producción el 4 de diciembre (e): también las cierra (403 y 400).
 - **CPU de bcrypt:** se mide en la función y se escribe en el registro (`auth bcrypt N ms` y `auth bcrypt-hash N ms`), no en una cabecera. Peor caso en local: 76 ms comparar + 57 ms hashear.
 
-**Cómo quedan cubiertas las 10 pruebas** (`npm run probar-fase3`, 60 de 60):
+**Cómo quedan cubiertas las 10 pruebas** (`npm run probar-fase3`, 60 de 60 al cerrar (d); 61 de 61 desde `e2d0849`, con E6):
 
 | # | Prueba de la lista | Pruebas de `fase3.mjs` |
 | --- | --- | --- |
@@ -424,7 +460,7 @@ Si hay que deshacerla: `supabase/reversas/20261201120000_usuarios_roles_y_creden
 | 7 | Registro + verificar → fila, rol Cliente, credencial vigente, token; correo repetido o código malo dan error | C1 a C13 |
 | 8 | Recuperar: 202 igual exista o no; código malo → 400; el bueno cambia la clave y cierra las otras sesiones | D10 a D14 |
 | 9 | Ninguna respuesta ni fila de `AUDITORIAS` lleva un hash | F2 (las 73 respuestas de la corrida) |
-| 10 | CORS desde `localhost:4200` y Pages; bcrypt por debajo de 2 s de CPU | E1 a E5 (preflight y respuestas de las 6 rutas `/auth/*`, directo a edge-runtime); F1 |
+| 10 | CORS desde `localhost:4200` y Pages; bcrypt por debajo de 2 s de CPU | E1 a E6 (preflight y respuestas de las 6 rutas `/auth/*`, directo a edge-runtime; E6 es el sitio Angular en Netlify); F1 |
 
 **Casos borde pendientes** (anotados, sin implementar; se cubren juntos):
 
@@ -443,7 +479,7 @@ Si hay que deshacerla: `supabase/reversas/20261201120000_usuarios_roles_y_creden
 
 La alternativa mínima es que el 500 de `/auth/verificar` diga «Tu correo quedó verificado: entra con tu correo y contraseña».
 
-**(e) Despliegue**, solo después de (a), (b) y (c), y de la regresión del sitio React (`npm run probar` en `frontend/`: entrar, comprar, la cuenta y el panel con una cuenta de prueba):
+**(e) Despliegue** (hecho el 4 de diciembre de 2026; resultados arriba, en "(a) a (e): lo que se hizo"), solo después de (a), (b) y (c), y de la regresión del sitio React (`npm run probar` en `frontend/`: entrar, comprar, la cuenta y el panel con una cuenta de prueba):
 
 ```sh
 npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuzljtu
@@ -457,14 +493,14 @@ npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuz
    3. `GET /auth/v1/user` con el access viejo tiene que dar **403**, y el refresh, **400**.
 
    Si producción **no** las cierra, se implementa el respaldo: después de `updateUserById`, entrar con la clave nueva en un cliente temporal (`authPublica`) y hacer `signOut({ scope: "global" })`. En local ese respaldo cierra todo: logout 204, access 403 `session_not_found` y refresh 400 `refresh_token_not_found`.
-2. **CORS de verdad.** En producción la gateway no tiene el plugin `cors` del Kong local. Hay que comprobar desde `http://localhost:4200` y desde Pages que el `OPTIONS` y las respuestas de `/auth/*` traen su propio origen, como en las pruebas E1 a E5.
+2. **CORS de verdad.** En producción la gateway no tiene el plugin `cors` del Kong local. Hay que comprobar desde `http://localhost:4200` y desde Pages que el `OPTIONS` y las respuestas de `/auth/*` traen su propio origen, como en las pruebas E1 a E5. Hecho el 4 de diciembre, también desde el sitio Angular en Netlify.
 
 ### 10.5 Lo que NO debe hacerse
 
-- No mezclar `angular` con `main` (ni merge, ni rebase, ni PR fusionado) hasta que Ariel lo apruebe. Un push a `main` publica en Pages.
+- `main` solo avanza en línea recta hasta `angular` (`--ff-only`, sin merge, rebase ni `--force`) y solo cuando Efraín lo decide. Un push a `main` publica en Pages, y desde el 4 de diciembre también en Netlify (los dos sitios) y Render.
 - No cambiar `supabase/config.toml` de la raíz para probar: lo de las pruebas va en `supabase/pruebas-locales/supabase/config.toml`.
 - No usar el `JWT_SECRET_API` de producción en local: el `.env` de `pruebas-locales` lleva uno de prueba.
-- No desplegar `index.ts` ni aplicar la migración sin el respaldo de (a).
+- No desplegar `index.ts` ni aplicar otra migración sin un respaldo nuevo como el de (a), y sin repetir antes las pruebas locales (`probar` y `probar-fase3`) y la regresión del sitio React.
 - No tocar los cambios sin commitear de la otra sesión en `main`: el ORM de `GET /productos` (`supabase/functions/api/orm.ts` y su `index.ts`) y la migración `20261124120000`.
 - No subir respaldos, `.env`, secretos, volcados ni `node_modules`. Commitear por nombre de archivo, nunca con `git commit -a` ni `git add .`.
 - No cambiar los algoritmos (bcrypt, HS256, AES-GCM) sin consultar (sección 9).
@@ -481,10 +517,14 @@ Los jobs `empaquetar` y `deploy` (GitHub Pages) llevan `if: github.event_name ==
 
 Ningún job aplica migraciones ni despliega funciones de Supabase. El CI todavía no construye `angular/` ni corre `supabase/pruebas-locales/` (necesitan Docker): esas pruebas se corren a mano antes de cada push.
 
-Fuera de GitHub Actions:
+**La prueba de humo fallaba a veces en el CI** (ee18303 y los tres intentos de e2d0849; en local pasaba siempre), siempre en "la cuenta no quedó con la sesión de Supabase abierta": leía `localStorage` una sola vez, y en el runner la cuenta y la sesión de supabase-js a veces se guardaban un instante después. Desde `605f477` la prueba espera a las dos (`esperaQue`) y el mensaje dice cuál faltó. El sitio no cambió.
 
-- **Render** (`render.yaml`, `autoDeploy: true`, cuenta de Efra) despliega la rama que tenga configurada en su panel. `render.yaml` no fija ninguna. Hay que confirmar en el panel que no sea `angular`. Aun si lo fuera, el backend (`backend/`) no cambia en esta rama.
-- **Netlify** (`netlify.toml`) publica `frontend/`. Si Netlify tiene activadas las "branch deploys", podría crear una vista previa de `angular`, pero sería del sitio React, que esta rama no cambia.
+Fuera de GitHub Actions (desde el 4 de diciembre todos publican la rama `main` del fork `voidholic/Panaderia`):
+
+- **Render** (`render.yaml`, `autoDeploy: true`, cuenta de Efraín): `el-tradicional-api`, rama `main`.
+- **Netlify, sitio React** (`netlify.toml` de la raíz, base `frontend/`): `el-tradicional-panaderia`, rama `main`.
+- **Netlify, sitio Angular** (`angular/netlify.toml`, base `angular/`): `el-tradicional-angular`, rama `main`. Netlify lee el `netlify.toml` del directorio base, así que los dos sitios no se pisan.
+- La rama `angular` no publica nada; para publicar, `main` avanza hasta ella con `--ff-only`.
 
 ### 10.7 Preguntas abiertas
 
@@ -497,10 +537,10 @@ Fuera de GitHub Actions:
 ```text
 Lee MIGRACION_ANGULAR.md entero, en especial la sección 10 (Estado y traspaso), y .claude/CLAUDE.md.
 Trabajo en la rama angular (git switch angular). No toques main ni la base de producción.
-La Fase 3 (d) está hecha y probada en local. Antes de cambiar nada, corre en supabase/pruebas-locales
-npm run probar (18) y npm run probar-fase3 (60), como dice 10.3. Retoma desde el pendiente que te
-indique: (f) los pasos 3 a 10 del plan de Angular contra Supabase local, los dos casos borde de 10.4,
-o (e) solo si Ariel ya hizo (a), (b) y (c). No despliegues, no apliques migraciones en producción y no
+(a) a (e) están hechos y en producción desde el 4 de diciembre (10.2 y 10.4). Antes de cambiar nada,
+corre en supabase/pruebas-locales npm run probar (18) y npm run probar-fase3 (61), como dice 10.3.
+Retoma desde el pendiente que te indique: (f) los pasos 3 a 10 del plan de Angular contra Supabase
+local, o los dos casos borde de 10.4. No despliegues, no apliques migraciones en producción y no
 pidas ni escribas secretos reales. Trabaja paso a paso: explica cada cambio y espera mi confirmación
 antes del siguiente. Commitea solo tus archivos, por nombre, en la rama angular.
 ```
