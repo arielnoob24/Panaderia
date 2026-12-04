@@ -9,7 +9,7 @@
 > `.claude/CLAUDE.md`. Las secciones 1 a 14 describen el sitio **como está
 > hoy** (React); la 15 es la historia corta de cómo se llegó aquí.
 
-Última actualización: 27 de octubre de 2026.
+Última actualización: 24 de noviembre de 2026.
 
 ---
 
@@ -32,19 +32,26 @@ una **página HTML real** (sección 4).
 
 | Regla | Por qué |
 |---|---|
-| Sitio **estático**: GitHub Pages sirve lo que construye Vite (`dist/`); sin servidor propio | GitHub Pages solo sirve archivos |
+| **Tres capas desplegadas** (desde el 24 de noviembre de 2026): el sitio (`frontend/`) es estático y lo sirven GitHub Pages y Netlify (lo que construye Vite, `frontend/dist/`); la API es un **backend Express + Prisma propio** (`backend/`) en Render, sobre la base de Supabase que ya existe; los datos, en esa base. Hasta que Ariel configure `DATABASE_URL`, el sitio sigue hablando con la Edge Function, y el paso a Express es solo una variable `VITE_…` | Antes la regla era "sin servidor propio", porque GitHub Pages solo sirve archivos. Se cambió porque el temario del proyecto final de Desarrollo en Plataformas exige un backend Node.js + Express modular con middlewares (sección 5) y un ORM con modelos, migraciones y relaciones (sección 8), y eso no cabe en una Edge Function |
 | **Solo servicios gratis**, nada que pida tarjeta (ni SMS, ni WhatsApp Business, ni Firebase Blaze) | Proyecto de clase sin presupuesto |
 | Dependencias **con versión exacta** (sin `^`), solo las que diga este plan | Que un `npm ci` de hoy y uno de dentro de un mes construyan lo mismo |
 | Se abre **por HTTP** (Pages, `npm run dev`, `npm run preview`); con doble clic no | Decidido al elegir React: un sitio publicado se abre por HTTP |
 | El CI rechaza las palabras de cafetería, café y cóctel, **también en comentarios** | Es una panadería; lo revisa `ci-cd.yml` |
-| Se trabaja directo en **`main`**, que es lo que sirve GitHub Pages: se commitea y pushea sin preguntar (desde el 21 de octubre de 2026; `mejoras` ya no se usa) | Cada push publica, así que el CI local va siempre antes |
+| Se trabaja en la rama **`efra`** y se pushea sin preguntar a `origin`, el fork `voidholic/Panaderia` (desde el 17 de noviembre de 2026; antes era `main`, y `mejoras` ya no se usa). `main` se sube a `upstream`, `arielnoob24/Panaderia`, que es lo que sirve GitHub Pages, solo cuando el usuario lo pide | El fork no corre CI ni publica, así que el CI local va siempre antes de subir a `upstream` |
 | Lo guardado en el navegador **no cambia de formato** sin plan (claves de la sección 8) | Quien ya usó el sitio conserva su canasta, su cuenta y sus pedidos |
 | Los informes de clase admiten **máximo 5% de texto de IA** | Pasarse cuesta la mitad de la nota; lo que escribe Claude es referencia |
 | La base de datos (`bd/`) cumple las **reglas del modelo** de la sección 8 | Las pusieron el usuario y el profesor |
 
 ## 3. Cómo está repartido
 
+Desde el 24 de noviembre de 2026 el repo tiene dos partes: **`frontend/`** (el
+sitio, todo lo de abajo hasta `pruebas/`) y **`backend/`** (la API Express +
+Prisma). En la raíz quedan `bd/`, `supabase/`, `.github/`, `.claude/` y un
+`package.json` sin dependencias, que pasa `npm run dev|build|preview|probar|paginas`
+a `frontend/` (y `npm run instalar` hace su `npm ci`).
+
 ```
+frontend/
 index.html              la pagina: <div id="raiz">, metadatos, JSON-LD y el <noscript>
 package.json            versiones exactas; scripts dev, build, preview y probar
 vite.config.js          base './' y el plugin que copia hero-1200.jpg sin huella (og:image)
@@ -71,9 +78,10 @@ assets/
 data/
   productos.json        el catalogo: nombre, precio, foto, categoria y tamanos
 pruebas/
-  probar.mjs            corre los casos en Edge (o Chrome) contra dist/
+  probar.mjs            corre los casos en Chrome (o Edge) contra dist/
   arranque.mjs          servidor, navegador y ayudas comunes
   casos/                un caso por archivo
+backend/                la API Express + Prisma (Fase 4 del proyecto final)
 bd/
   BD_EL_TRADICIONAL.sql la base de datos en PostgreSQL (seccion 8)
 .github/workflows/      el CI: valida, prueba y publica dist/
@@ -178,7 +186,11 @@ código; `comun/paginas.js` las traduce al archivo:
   que llevaba se reparte: la nota de que el teléfono y las redes son de
   ejemplo va en `#/contacto`, junto a los contactos; "Tu pedido se guardó…"
   va en el pie del panel de la canasta, bajo "Ir a pagar"
-  (`pedido/GuardadoCanasta.jsx`); abierto/cerrado ya lo dice la
+  (`pedido/GuardadoCanasta.jsx`). Ese pie es un `<footer>` del panel
+  (dentro de su `<section>`, no de la página: desde el 24 de noviembre de
+  2026, por el temario de HTML5); lo prohibido es el **pie general** del
+  sitio, un `<footer>` fuera de `article`/`aside`/`nav`/`section` o
+  `.site-footer` (`sin-pie`, `aspecto`, `principios`). Abierto/cerrado ya lo dice la
   cabecera de periódico de la portada y Contacto. La ayuda constante (WCAG
   3.2.6) es "Contáctanos" en el menú, en el mismo sitio en todas las vistas.
   Nosotros, Contacto, la tienda y la cuenta ya no llevan franja de espigas
@@ -513,7 +525,7 @@ POST y PUT `/cuenta` escriben con `FN_USUARIOS_GUARDAR`, que fija
   en `USUARIOS`: van en el `user_metadata` de Auth.
 - **CORS**: solo la página publicada (`https://arielnoob24.github.io`) y
   `localhost`/`127.0.0.1` en cualquier puerto.
-- Se sube con `npx supabase functions deploy api --use-api` (sin Docker).
+- Se sube con `npx supabase functions deploy api --use-api` (sin Docker), desde `frontend/`, que tiene el CLI; el CLI encuentra `supabase/` en la carpeta de arriba.
 - En la página, `src/servicios/api.js` es la única pieza que sabe la
   dirección (`pedirApi`, deja de esperar a los **4 s**).
   `servicios/catalogo.js` la pide en cuanto se importa y `main.jsx` pinta
@@ -1147,20 +1159,23 @@ pequeñas desde el 25 de octubre, sección 4).
 
 1. `npm run build` sin errores ni avisos.
 2. `npm run probar` (todas las pruebas de navegador de `pruebas/casos/`, en
-   Edge; `npm run probar -- <nombre>` para una). Lo nuevo que ninguna prueba
+   Chrome; `npm run probar -- <nombre>` para una). Lo nuevo que ninguna prueba
    mira lleva su caso, en escritorio y en el teléfono, en el mismo commit.
 3. Commit solo de los archivos del cambio, por nombre
    (`git commit -m ... -- <rutas>`: un `git commit` sin rutas se lleva lo que
    otro agente tenga en el índice), mensaje en español.
 4. `bash .claude/skills/publicar/ci-local.sh`.
-5. Push a `main` y esperar a que `Validar y publicar sitio` salga en verde
-   (`validate` y `deploy`, que publica en Pages).
+5. Push de `efra` a `origin`. Solo si el usuario lo pide, `main` avanza
+   hasta `efra` y se pushea a `upstream`; ahí se espera a que `Validar y
+   publicar sitio` salga en verde (`validate` y `deploy`, que publica en
+   Pages).
 
-El CI (`validate`, en cualquier rama): `npm ci`, build sin avisos, `revisar()`
-de cada producto, categorías ↔ `CATEGORIAS`, fotos en los dos anchos y de la
-portada, palabras prohibidas en `index.html`, `src/`,
-`assets/css/` y `data/productos.json`, espacios al final de línea, y la
-prueba `humo` en Chrome. `deploy` (solo `main`) construye y publica `dist/`.
+El CI (`validate`, en cualquier rama, con `working-directory: frontend`):
+`npm ci`, build sin avisos, `revisar()` de cada producto, categorías ↔
+`CATEGORIAS`, fotos en los dos anchos y de la portada, palabras prohibidas en
+los `.html`, `src/`, `assets/css/` y `data/productos.json`, espacios al final
+de línea, y la prueba `humo` en Chrome. `deploy` (solo `main`) construye y
+publica `frontend/dist/`.
 `.claude/herramientas/axe.mjs` mide 46 estados del sitio.
 
 ## 13. Pendiente
@@ -1655,3 +1670,19 @@ Pendiente de la fase 7:
 - **Mis datos sin scroll y Forma de pago aparte**: Mis datos (`#/cuenta`) va en una sola columna, con los botones apilados, y en escritorio cabe sin bajar (medido en 1366×768 y 1440×900; se quitó la nota del servidor para ganar altura). Se probó en dos columnas y no gustó. La forma de pago preferida salió de ahí y es la vista `#/cuenta/pago` (`pago.html`, `cuenta/MiFormaDePago.jsx`, opción "Forma de pago" en la ficha de la cuenta y botón en Mis datos); guarda con `sesion.editar` reenviando los demás datos. Prueba `forma-de-pago` adaptada.
 - "Nuestros panes" (portada) y "Ver en el mapa" (Contacto) llevan el filete punteado interior de "Conoce nuestro local": un `<i className="filete-punteado">` dentro del botón (`vistas.css`), que respeta la mordida de la esquina.
 - **Vistas de «Tu cuenta» sin cabecera**: Mis datos, Mis pedidos, Mis favoritos, Mi canasta predeterminada y Forma de pago (`SIN_CABECERA` en `comun/dondeVenia.js`) se ven sin la cabecera; arriba llevan «‹ Volver» (`.cuenta-volver-sitio`, en `MarcoCuenta.jsx`), que lleva a la última dirección que no era de la cuenta (o a `#/`). Entrar, Crear, Verificar y Recuperar conservan la cabecera. Pruebas `ficha-cuenta`, `panel` y `pedidos-por-cuenta` adaptadas (abren la ficha desde la portada).
+
+## Cambios del 24 de noviembre de 2026 (proyecto final, fases 2 y 3)
+
+- **Frontend y backend separados**: el sitio vive en `frontend/` y la API Express + Prisma en `backend/` (sección 3). Regla nueva de tres capas (sección 2).
+- **Variables `VITE_…`** (`frontend/vite.config.js`, `frontend/.env.example`): `VITE_API_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_CLAVE_PUBLICA`, `VITE_FIREBASE_PROJECT_ID` y `VITE_FIREBASE_API_KEY`. Todas públicas. Si no se ponen, valen las de hoy (tabla `PUBLICAS` de `vite.config.js`), así que Pages y el CI no cambian. `VITE_API_URL` es el interruptor de la Edge Function al backend Express. El `preconnect` de los HTML usa `%VITE_SUPABASE_URL%`.
+- **Netlify** (`netlify.toml`, base `frontend`, `npm run build`, publica `dist`, Node 24): https://el-tradicional-panaderia.netlify.app, en la cuenta del usuario (plan Free), con las cinco variables puestas. El sello "Powered by Netlify" del plan gratis se apagó (`built_with_badge_enabled: false`): en el teléfono tapaba el botón de la canasta. Mientras el repo no esté conectado, se publica a mano: `npm run build` y `npx netlify-cli deploy --prod --no-build --dir frontend/dist --site 6958a261-3e56-4e9c-8a1b-26b1a32563b5`.
+- **CORS de la Edge Function** (`supabase/functions/api/index.ts`): además de Pages y localhost, `https://el-tradicional-panaderia.netlify.app` y sus vistas previas (`<rama>--el-tradicional-panaderia.netlify.app`). Hay que desplegarla (Ariel): hasta entonces, en Netlify el catálogo sale del respaldo y la cuenta no habla con la API.
+- **Tu resumen en Mis pedidos** (`cuenta/ResumenPedidos.jsx`): cuántos pedidos, cuánto en total, el promedio y lo que más se pide, con SQL (JOIN, GROUP BY) sobre **SQLite en el navegador** (`sql.js` 1.17.0, `servicios/sqlite.js`, se carga solo ahí; el `.wasm` va con huella). Descargas: **CSV** (`servicios/csv.js`, una fila por cosa pedida, RFC 4180, con BOM para Excel) y la base **`.sqlite`** (`db.export()`). Prueba `resumen-pedidos`.
+- **XML**: `npm run paginas` también escribe `public/sitemap.xml` (las 4 páginas públicas) y `public/robots.txt` (lo privado fuera; vale en Netlify, que sirve en la raíz). El CI comprueba que estén al día.
+- **Avisos del local desde Firestore** (NoSQL), bajo el horario de Contáctanos (`comun/AvisosDelLocal.jsx`, `servicios/firestore.js`): colección `avisos` `{ texto, activo, orden }` del proyecto de Firebase `el-tradicional-panaderia` (cuenta del usuario, plan Spark), leída por la API REST con `fetch` (sin el SDK: el SDK trae `@grpc/grpc-js`, que da 4 alertas altas de `npm audit`). Es un `<div role="note">` con su `h3`; si Firestore no contesta, no sale nada. Reglas en `firebase/firestore.rules`: solo se leen los activos y nadie escribe desde fuera (los avisos se cambian en la consola de Firebase). Se suben con `cd firebase && npx firebase-tools deploy --only firestore:rules`. Prueba `avisos-local`.
+- **Herramientas**: `axe.mjs` usa la Supabase de mentira de `frontend/pruebas/` (y un Firestore con un aviso) y mide los 46 estados; `capturas.mjs` abre cada vista como su HTML. La Supabase de mentira deja meter pedidos con `pedidosDe(correo).push(...)` aunque la cuenta no tenga ninguno.
+- **Backend Express + Prisma** (`backend/`, fase 4): rutas → controladores → modelos, con middlewares de Correlation-ID (log JSON por petición), CORS (`ORIGENES_PERMITIDOS`), JWT de Supabase Auth (`jose`: JWKS o `SUPABASE_JWT_SECRET`), autorización por permiso (`productos.gestionar`) y manejo global de errores. Las mismas rutas y el mismo JSON que la Edge Function (`/productos`, `/cuenta`, `/pedidos`) más el CRUD completo de `/api/productos` (POST, GET, GET /:codigo, PUT, PATCH, DELETE como retiro) y `/api/categorias`. `prisma/schema.prisma` salió de `prisma db pull` contra `bd/` en PGlite y `migrate diff` da vacío; la única migración es la base (`0_base`), y contra Supabase no se corre ninguna. Pruebas: `cd backend && npm run probar` (24, contra `bd/` en PGlite, sin credenciales); están en el CI (job `backend`) y en `ci-local.sh`. Despliegue en Render con `render.yaml`. El panel (`/admin/...`) se queda en la Edge Function: en el frontend va por `VITE_API_ADMIN_URL`.
+- **Render** (fase 5): servicio `el-tradicional-api` (`srv-dc2l6ejrjlhs73d2oob0`), plan free, región virginia, carpeta `backend`, rama `efra` (pasa a `main` con la próxima subida a la página, como Netlify), chequeo en `/api/salud`: https://el-tradicional-api.onrender.com. Tiene `NODE_VERSION`, `SUPABASE_URL` y `ORIGENES_PERMITIDOS`; `DATABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` y, si hace falta, `SUPABASE_JWT_SECRET` las pone Ariel (`PENDIENTES.md`). Se creó con el CLI de Render (`render services create`); en Git Bash los argumentos que empiezan por `/` se pasan con `MSYS_NO_PATHCONV=1`, o Git Bash los vuelve rutas de Windows.
+- **Render dormido**: A y B (`PENDIENTES.md` 2.5). B es `despertarApi()` (`servicios/api.js`, llamado en `main.jsx`): si `VITE_API_URL` es de `onrender.com`, al abrir la página pide `/salud` sin esperar. A: despertarlo a mano antes de presentar.
+- **Pendientes y cierre**: `PENDIENTES.md` en la raíz (Ariel / Efraín, con comandos), README con la arquitectura y la tabla del temario.
+- **Integración hecha**: Ariel desplegó la Edge Function (CORS de Netlify) y puso `DATABASE_URL` y las claves de Supabase en Render, sin `sslmode`. Netlify usa `VITE_API_URL=https://el-tradicional-api.onrender.com/api`. Probado de punta a punta en el sitio publicado: catálogo desde Express, crear cuenta (201), pedido ET-46D9 (201), Mis pedidos con el resumen SQLite y el CRUD de `/api/productos` con la cuenta administradora (`efrainbrito00@gmail.com`). Queda: `migrate diff` contra la base real (Prisma 7 necesita `node --env-file=.env`), borrar PRO031 (producto de prueba) y subir a la página con el cambio de ramas en Netlify y Render.

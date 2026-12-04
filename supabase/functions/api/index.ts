@@ -1,4 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { decodeJwt, jwtVerify, SignJWT } from "jose";
+import bcrypt from "bcryptjs";
 import { catalogoConOrm } from "./orm.ts";
 
 // 1. Conexion a la base. Supabase pone estas dos variables solo,
@@ -8,15 +10,20 @@ const base = createClient(
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
 );
 
-// 2. Quien puede llamar a la API (CORS): la pagina publicada y la de tu
-//    computador en cualquier puerto (npm run dev, npm run preview, las pruebas).
+// 2. Quien puede llamar a la API (CORS): la pagina publicada (GitHub Pages y
+//    Netlify, con las vistas previas de rama de Netlify, como
+//    efra--el-tradicional-panaderia.netlify.app), el sitio Angular en Netlify
+//    (el-tradicional-angular.netlify.app) y la de tu computador en
+//    cualquier puerto (npm run dev, npm run preview, ng serve, las pruebas).
 const PUBLICADA = "https://arielnoob24.github.io";
+const NETLIFY = /^https:\/\/([a-z0-9-]+--)?el-tradicional-(panaderia|angular)\.netlify\.app$/;
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 
 function cabeceras(req: Request) {
   const origen = req.headers.get("Origin") ?? "";
+  const permitido = origen === PUBLICADA || NETLIFY.test(origen) || LOCAL.test(origen);
   return {
-    "Access-Control-Allow-Origin": origen === PUBLICADA || LOCAL.test(origen) ? origen : PUBLICADA,
+    "Access-Control-Allow-Origin": permitido ? origen : PUBLICADA,
     "Vary": "Origin",
     "Access-Control-Allow-Headers": "authorization, content-type",
     "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
@@ -55,12 +62,347 @@ function aProducto(f: any) {
 // Quien llama: la pagina manda el token de su sesion de Supabase Auth en
 // "Authorization: Bearer ...". Se le pregunta a Auth de quien es; si no vale
 // (caduco, inventado), no hay usuario. Solo cuentas con el correo verificado.
+//
+// Hay dos clases de token, y el claim "iss" elige el camino (se lee sin
+// verificar, solo para elegir):
+// - iss = el-tradicional-api: el token propio. Se verifica aqui con
+//   JWT_SECRET_API, solo HS256, con su emisor y su audiencia, y despues con
+//   FN_SESION_VALIDA (cuenta activa y clave sin cambiar desde que se emitio).
+//   Si algo falla no hay usuario (401): NUNCA pasa al camino de Supabase.
+// - Cualquier otro: el de Supabase Auth (el sitio React), igual que siempre.
+const EMISOR = "el-tradicional-api";
+const AUDIENCIA = "el-tradicional";
+const SECRETO_API = new TextEncoder().encode(Deno.env.get("JWT_SECRET_API") ?? "");
+
+function emisorDe(token: string) {
+  try {
+    return decodeJwt(token).iss;
+  } catch {
+    return undefined;
+  }
+}
+
+async function quienLlamaPropio(token: string) {
+  // Sin secreto configurado, ningun token propio vale.
+  if (SECRETO_API.length === 0) return null;
+  let sub: string, iat: number;
+  try {
+    const { payload } = await jwtVerify(token, SECRETO_API, {
+      algorithms: ["HS256"],
+      issuer: EMISOR,
+      audience: AUDIENCIA,
+      requiredClaims: ["sub", "iat", "exp"],
+    });
+    sub = payload.sub!;
+    iat = payload.iat!;
+  } catch {
+    return null;
+  }
+  const { data: valida, error } = await base.rpc("fn_sesion_valida", {
+    p_auth: sub, p_emitido: new Date(iat * 1000).toISOString(),
+  });
+  if (error || valida !== true) return null;
+  // El resto de la API usa la cuenta de Auth (id, correo y user_metadata):
+  // se busca por su id, con la clave de servicio. El token ya esta verificado.
+  const { data, error: fallaAuth } = await base.auth.admin.getUserById(sub);
+  if (fallaAuth || !data.user?.email_confirmed_at) return null;
+  return data.user;
+}
+
 async function quienLlama(req: Request) {
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!token) return null;
+  if (emisorDe(token) === EMISOR) return await quienLlamaPropio(token);
   const { data, error } = await base.auth.getUser(token);
   if (error || !data.user?.email_confirmed_at) return null;
   return data.user;
+}
+
+// ---- Entrar con la cuenta propia (POST /auth/login) ---------------------
+// Largo de la contrasena en bytes (bcrypt solo mira los 72 primeros):
+// - al entrar, de 6 a 72: Supabase Auth admite claves de 6, y puede haber
+//   cuentas viejas de 6 o 7 caracteres; no se les cierra la puerta.
+// - al crear o cambiar la clave (registro, /auth/clave, recuperar), de 8 a
+//   72, como pide el sitio.
+const bytesDe = (clave: string) => new TextEncoder().encode(clave).length;
+const CLAVE_MIN_ENTRAR = 6, CLAVE_MIN_NUEVA = 8, CLAVE_MAX = 72;
+
+// Los mismos textos que el sitio React (frontend/src/estado/SesionProvider.jsx).
+const YA_HAY_CUENTA = "Ya hay una cuenta con este correo. Inicia sesión con el enlace de abajo.";
+const YA_HAY_VERIFICADA = "Ya hay una cuenta con este correo. Inicia sesión con el enlace de abajo, o recupera la contraseña.";
+const CODIGO_MAL = "Ese código no es el que enviamos o ya caducó. Míralo otra vez o pide otro.";
+const FALLO = "Algo falló en el servidor. Inténtalo otra vez en un momento.";
+
+// Clave mala, correo que no existe y clave de largo imposible dan esto mismo,
+// para no decir que cuentas existen. Es el texto del sitio React.
+const NO_ENTRA = "El correo o la contraseña no son correctos. Revisa mayúsculas y minúsculas, o pulsa Mostrar para ver lo que escribiste.";
+// Un hash de algo al azar, solo para gastar lo mismo cuando no hay cuenta.
+const HASH_DE_RELLENO = "$2b$10$XZfZZGsXf9gFgVUjbkUaHeVYeWm9MEuRAau6glA9/dj8JaJ3.uygO";
+
+// bcrypt, sincrono: es solo CPU, y asi el tiempo medido es el de CPU.
+function compararClave(clave: string, hash: string) {
+  const inicio = performance.now();
+  const bien = bcrypt.compareSync(clave, hash);
+  console.log(`auth bcrypt ${Math.round(performance.now() - inicio)} ms`);
+  return bien;
+}
+
+// El token propio: 1 hora. sub es el uuid de Auth, para que las fn_admin_*
+// sigan igual; usu es el codigo de USUARIOS.
+async function emitirToken(codigoAuth: string, codigo: string, roles: string[]) {
+  const ahora = Math.floor(Date.now() / 1000);
+  const token = await new SignJWT({ usu: codigo, roles })
+    .setProtectedHeader({ alg: "HS256", typ: "JWT" })
+    .setIssuer(EMISOR).setAudience(AUDIENCIA).setSubject(codigoAuth)
+    .setIssuedAt(ahora).setExpirationTime(ahora + 3600)
+    .sign(SECRETO_API);
+  return { token, expira: ahora + 3600, roles };
+}
+
+// Anota el intento en ACCESOS y devuelve lo que quedo: TG_ACCESOS_BLOQUEO
+// cambia un acceso bueno a BLO si la cuenta lleva 5 fallos en 15 minutos.
+async function anotarAcceso(codigo: string, motivo: "CLA" | "NVE" | "INA" | null) {
+  const { data, error } = await base.from("accesos")
+    .insert({ usu_codigo: codigo, acc_exitoso: motivo === null, acc_motivo: motivo })
+    .select("acc_exitoso, acc_motivo").single();
+  if (error) throw error;
+  return data as { acc_exitoso: boolean; acc_motivo: string | null };
+}
+
+// deno-lint-ignore no-explicit-any
+async function entrar(h: HeadersInit, cuerpo: any) {
+  // USUARIOS guarda el correo en minusculas (CK_USUARIOS_Correo) y
+  // FN_CREDENCIAL_DE tambien lo baja; aqui se normaliza igual.
+  const correo = typeof cuerpo?.correo === "string" ? cuerpo.correo.trim().toLowerCase() : "";
+  const clave = typeof cuerpo?.clave === "string" ? cuerpo.clave : "";
+  if (!correo || correo.length > 254 || !clave) return responder(h, 400, { error: "Escribe tu correo y tu contraseña." });
+  if (SECRETO_API.length === 0) return responder(h, 500, { error: "Algo falló en el servidor." });
+
+  const { data: fila, error } = await base.rpc("fn_credencial_de", { p_correo: correo }).maybeSingle();
+  if (error) return responder(h, 500, { error: "Algo falló en el servidor." });
+  // deno-lint-ignore no-explicit-any
+  const f = fila as any;
+  // Siempre se corre bcrypt una vez, haya cuenta o no, para tardar lo mismo.
+  const n = bytesDe(clave);
+  const largoBien = n >= CLAVE_MIN_ENTRAR && n <= CLAVE_MAX;
+  const bien = compararClave(largoBien ? clave : "x", f && largoBien ? f.hash : HASH_DE_RELLENO) && !!f && largoBien;
+  try {
+    if (!bien) {
+      if (f) await anotarAcceso(f.codigo, "CLA");
+      return responder(h, 401, { error: NO_ENTRA });
+    }
+    // Con la clave bien ya se puede decir lo demas.
+    if (!f.activo) {
+      await anotarAcceso(f.codigo, "INA");
+      return responder(h, 403, { error: "Esta cuenta está desactivada." });
+    }
+    const { data: auth } = await base.auth.admin.getUserById(f.codigo_auth);
+    if (!auth.user?.email_confirmed_at) {
+      await anotarAcceso(f.codigo, "NVE");
+      return responder(h, 403, { error: "Verifica tu correo antes de entrar." });
+    }
+    const acceso = await anotarAcceso(f.codigo, null);
+    if (acceso.acc_motivo === "BLO") {
+      return responder(h, 429, { error: "Demasiados intentos. Espera 15 minutos y vuelve a probar." });
+    }
+  } catch {
+    return responder(h, 500, { error: "Algo falló en el servidor." });
+  }
+  return responder(h, 200, await emitirToken(f.codigo_auth, f.codigo, f.roles));
+}
+
+// ---- Crear la cuenta (POST /auth/registro y /auth/verificar) -------------
+// Lo que dice un fallo de Supabase Auth, como textoDe() en el sitio React.
+// deno-lint-ignore no-explicit-any
+function fallaAuth(h: HeadersInit, error: any) {
+  switch (error?.code) {
+    case "over_email_send_rate_limit":
+    case "over_request_rate_limit":
+      return responder(h, 429, { error: "Pediste demasiados códigos seguidos. Espera un minuto e inténtalo otra vez." });
+    case "weak_password":
+      return responder(h, 400, { error: "Esa contraseña es demasiado fácil de adivinar. Prueba con otra." });
+    case "same_password":
+      return responder(h, 400, { error: "La contraseña nueva tiene que ser distinta de la anterior." });
+    default:
+      return responder(h, 500, { error: FALLO });
+  }
+}
+
+// signUp y verifyOtp abren una sesion en el cliente que los llama. Si fuera
+// "base", las consultas siguientes saldrian con el token de esa persona y
+// no con la clave de servicio: por eso cada peticion usa un cliente nuevo,
+// con la clave publica (la misma que usa el sitio React) y sin guardar nada.
+const authPublica = () => createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+});
+
+// Reglas de una clave nueva (registro, /auth/clave y recuperar): las del
+// formulario del sitio, de 8 a 72 bytes. '' si vale.
+function fallaClaveNueva(clave: string) {
+  if (bytesDe(clave) < CLAVE_MIN_NUEVA) return "La contraseña tiene que tener al menos 8 caracteres.";
+  if (bytesDe(clave) > CLAVE_MAX) return "La contraseña es demasiado larga.";
+  if (!/[a-zñáéíóúü]/.test(clave) || !/[A-ZÑÁÉÍÓÚÜ]/.test(clave) || !/[0-9]/.test(clave)) {
+    return "La contraseña lleva una minúscula, una mayúscula y un número.";
+  }
+  return "";
+}
+
+// Las mismas reglas que el formulario de crear cuenta (servicios/cuenta.js):
+// la API no se fia de lo que le llega. La clave nueva va de 8 a 72 bytes.
+// deno-lint-ignore no-explicit-any
+function fallosRegistro(d: any) {
+  const limpio = (v: unknown) => String(v ?? "").trim().replace(/\s+/g, " ");
+  const correo = String(d?.correo ?? "").trim().toLowerCase();
+  const clave = typeof d?.clave === "string" ? d.clave : "";
+  const nombres = limpio(d?.nombres), apellidos = limpio(d?.apellidos);
+  const celular = String(d?.celular ?? "").trim();
+  if (correo.length > 254 || !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(correo)) return { error: "Revisa el correo." };
+  const fallaClave = fallaClaveNueva(clave);
+  if (fallaClave) return { error: fallaClave };
+  if (!nombres || nombres.length > 60 || !apellidos || apellidos.length > 60) return { error: "Escribe tus nombres y apellidos." };
+  if (!/^09\d{8}$/.test(celular)) return { error: "El celular son 10 números y empieza por 09." };
+  return { correo, clave, nombres, apellidos, celular };
+}
+
+// POST /auth/registro: Supabase Auth crea la cuenta y manda el codigo de 6
+// cifras, como hoy. Los datos esperan en user_metadata hasta /auth/verificar,
+// con las claves que usa el sitio React (nombre, telefono, direccion) para
+// que la cuenta sirva en los dos sitios.
+// deno-lint-ignore no-explicit-any
+async function registrar(h: HeadersInit, cuerpo: any) {
+  const d = fallosRegistro(cuerpo);
+  if ("error" in d) return responder(h, 400, d);
+  const { data, error } = await authPublica().auth.signUp({
+    email: d.correo, password: d.clave,
+    options: { data: {
+      nombre: `${d.nombres} ${d.apellidos}`, telefono: d.celular.slice(1), direccion: "",
+      nombres: d.nombres, apellidos: d.apellidos,
+    } },
+  });
+  if (error?.code === "user_already_exists") return responder(h, 409, { error: YA_HAY_CUENTA });
+  if (error) return fallaAuth(h, error);
+  // Con el correo ya verificado, Supabase no da error pero devuelve la
+  // cuenta sin identidades (lo mismo que mira el sitio React).
+  if (data.user && data.user.identities?.length === 0) return responder(h, 409, { error: YA_HAY_VERIFICADA });
+  return responder(h, 202, { correo: d.correo });
+}
+
+// POST /auth/verificar: el codigo bueno confirma el correo en Auth; despues
+// FN_USUARIOS_GUARDAR crea la fila (el trigger pone Cliente y copia el hash
+// AUT) y se devuelve el token propio.
+// deno-lint-ignore no-explicit-any
+async function verificarRegistro(h: HeadersInit, cuerpo: any) {
+  const correo = typeof cuerpo?.correo === "string" ? cuerpo.correo.trim().toLowerCase() : "";
+  const codigo = typeof cuerpo?.codigo === "string" ? cuerpo.codigo.trim() : "";
+  if (!correo) return responder(h, 400, { error: "Escribe tu correo." });
+  if (!/^\d{6}$/.test(codigo)) return responder(h, 400, { error: "El código tiene 6 cifras." });
+  if (SECRETO_API.length === 0) return responder(h, 500, { error: FALLO });
+
+  const { data, error } = await authPublica().auth.verifyOtp({ email: correo, token: codigo, type: "signup" });
+  if (error || !data.user) return error?.status && error.status < 500 ? responder(h, 400, { error: CODIGO_MAL }) : fallaAuth(h, error);
+
+  // Si la cuenta se creo en el sitio React, solo trae "nombre" y "telefono".
+  const m = data.user.user_metadata ?? {};
+  const partes = partirNombre(String(m.nombre ?? "").trim().replace(/\s+/g, " "));
+  const { error: fallaGuardar } = await base.rpc("fn_usuarios_guardar", {
+    p_auth: data.user.id, p_correo: data.user.email!,
+    p_nombres: m.nombres ?? partes.nombres, p_apellidos: m.apellidos ?? partes.apellidos,
+    p_celular: `0${m.telefono ?? ""}`,
+  });
+  if (fallaGuardar) return responder(h, 500, { error: FALLO });
+
+  const { data: f, error: fallaCredencial } = await base.rpc("fn_credencial_de", { p_correo: correo }).maybeSingle();
+  // deno-lint-ignore no-explicit-any
+  const c = f as any;
+  if (fallaCredencial || !c) return responder(h, 500, { error: FALLO });
+  return responder(h, 201, await emitirToken(c.codigo_auth, c.codigo, c.roles));
+}
+
+// ---- Cambiar y recuperar la clave ------------------------------------------
+const MISMA_CLAVE = "La contraseña nueva tiene que ser distinta de la anterior.";
+const RECUPERAR_ENVIADO = "Si el correo tiene una cuenta, te enviamos un código de 6 cifras.";
+
+// Pasos 4 a 6 de 10.4, en este orden:
+// 1. Supabase Auth (updateUserById). El trigger de auth.users copia el hash
+//    nuevo como vigente AUT, y GoTrue cierra las sesiones del sitio React.
+// 2. Nuestro hash (FN_CREDENCIALES_GUARDAR, 'API'). Si falla, no se corta:
+//    la vigente ya es la AUT con la clave nueva, nadie se queda fuera.
+// 3. Un token nuevo. Los propios de antes dejan de valer (FN_SESION_VALIDA).
+// deno-lint-ignore no-explicit-any
+async function cambiarClave(h: HeadersInit, f: any, claveNueva: string) {
+  const { error } = await base.auth.admin.updateUserById(f.codigo_auth, { password: claveNueva });
+  if (error) return fallaAuth(h, error);
+  const inicio = performance.now();
+  const hash = bcrypt.hashSync(claveNueva, 10);
+  console.log(`auth bcrypt-hash ${Math.round(performance.now() - inicio)} ms`);
+  const { error: fallaGuardar } = await base.rpc("fn_credenciales_guardar", { p_usuario: f.codigo, p_hash: hash, p_origen: "API" });
+  if (fallaGuardar) console.error(`auth: la credencial API no se guardo (queda la AUT): ${fallaGuardar.code}`);
+  return responder(h, 200, await emitirToken(f.codigo_auth, f.codigo, f.roles));
+}
+
+// PUT /auth/clave { claveActual, claveNueva }: solo con token propio.
+// deno-lint-ignore no-explicit-any
+async function cambiarMiClave(h: HeadersInit, req: Request, cuerpo: any) {
+  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const usuario = token && emisorDe(token) === EMISOR ? await quienLlamaPropio(token) : null;
+  if (!usuario) return responder(h, 401, { error: "Inicia sesión otra vez." });
+  const actual = typeof cuerpo?.claveActual === "string" ? cuerpo.claveActual : "";
+  const nueva = typeof cuerpo?.claveNueva === "string" ? cuerpo.claveNueva : "";
+  const fallaNueva = fallaClaveNueva(nueva);
+  if (fallaNueva) return responder(h, 400, { error: fallaNueva });
+  if (nueva === actual) return responder(h, 400, { error: MISMA_CLAVE });
+
+  const { data: fila, error } = await base.rpc("fn_credencial_de", { p_correo: usuario.email! }).maybeSingle();
+  // deno-lint-ignore no-explicit-any
+  const f = fila as any;
+  if (error || !f) return responder(h, 500, { error: FALLO });
+  const n = bytesDe(actual);
+  if (n < CLAVE_MIN_ENTRAR || n > CLAVE_MAX || !compararClave(actual, f.hash)) {
+    try { await anotarAcceso(f.codigo, "CLA"); } catch { /* el 400 sale igual */ }
+    return responder(h, 400, { error: "La contraseña actual no es correcta." });
+  }
+  return cambiarClave(h, f, nueva);
+}
+
+// POST /auth/recuperar { correo }: Supabase manda el codigo de 6 cifras (si
+// hay cuenta). Siempre 202 y el mismo texto. El envio sigue despues de
+// responder (EdgeRuntime.waitUntil), asi tampoco el tiempo dice si existe.
+// deno-lint-ignore no-explicit-any
+async function pedirRecuperar(h: HeadersInit, cuerpo: any) {
+  const correo = typeof cuerpo?.correo === "string" ? cuerpo.correo.trim().toLowerCase() : "";
+  if (correo.length > 254 || !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(correo)) return responder(h, 400, { error: "Revisa el correo." });
+  const envio = authPublica().auth.resetPasswordForEmail(correo)
+    .then(({ error }) => { if (error) console.error(`auth: recuperar no envio: ${error.code ?? error.status}`); });
+  // deno-lint-ignore no-explicit-any
+  const er = (globalThis as any).EdgeRuntime;
+  if (er?.waitUntil) er.waitUntil(envio); else await envio;
+  return responder(h, 202, { mensaje: RECUPERAR_ENVIADO });
+}
+
+// POST /auth/recuperar/verificar { correo, codigo, claveNueva }
+// deno-lint-ignore no-explicit-any
+async function recuperar(h: HeadersInit, cuerpo: any) {
+  const correo = typeof cuerpo?.correo === "string" ? cuerpo.correo.trim().toLowerCase() : "";
+  const codigo = typeof cuerpo?.codigo === "string" ? cuerpo.codigo.trim() : "";
+  const nueva = typeof cuerpo?.claveNueva === "string" ? cuerpo.claveNueva : "";
+  if (!correo) return responder(h, 400, { error: "Escribe tu correo." });
+  if (!/^\d{6}$/.test(codigo)) return responder(h, 400, { error: "El código tiene 6 cifras." });
+  const fallaNueva = fallaClaveNueva(nueva);
+  if (fallaNueva) return responder(h, 400, { error: fallaNueva });
+  if (SECRETO_API.length === 0) return responder(h, 500, { error: FALLO });
+
+  const { data, error } = await authPublica().auth.verifyOtp({ email: correo, token: codigo, type: "recovery" });
+  if (error || !data.user) return error?.status && error.status < 500 ? responder(h, 400, { error: CODIGO_MAL }) : fallaAuth(h, error);
+
+  const { data: fila, error: fallaFila } = await base.rpc("fn_credencial_de", { p_correo: correo }).maybeSingle();
+  // deno-lint-ignore no-explicit-any
+  const f = fila as any;
+  if (fallaFila || !f) return responder(h, 500, { error: FALLO });
+  if (!f.activo) return responder(h, 403, { error: "Esta cuenta está desactivada." });
+  // Solo despues del codigo bueno se compara con la actual: antes diria a
+  // cualquiera si una clave es la de una cuenta.
+  if (compararClave(nueva, f.hash)) return responder(h, 400, { error: MISMA_CLAVE });
+  return cambiarClave(h, f, nueva);
 }
 
 // Las mismas reglas que la pagina (servicios/cuenta.js): la API no se fia de
@@ -127,6 +469,26 @@ Deno.serve(async (req) => {
       // El navegador puede reusar la respuesta un minuto sin volver a pedirla.
       headers: { ...h, "Cache-Control": "public, max-age=60" },
     });
+  }
+
+  // RUTA: POST /auth/login -> el token propio
+  if (req.method === "POST" && ruta === "/auth/login") {
+    return entrar(h, await req.json().catch(() => null));
+  }
+  if (req.method === "POST" && ruta === "/auth/registro") {
+    return registrar(h, await req.json().catch(() => null));
+  }
+  if (req.method === "POST" && ruta === "/auth/verificar") {
+    return verificarRegistro(h, await req.json().catch(() => null));
+  }
+  if (req.method === "PUT" && ruta === "/auth/clave") {
+    return cambiarMiClave(h, req, await req.json().catch(() => null));
+  }
+  if (req.method === "POST" && ruta === "/auth/recuperar") {
+    return pedirRecuperar(h, await req.json().catch(() => null));
+  }
+  if (req.method === "POST" && ruta === "/auth/recuperar/verificar") {
+    return recuperar(h, await req.json().catch(() => null));
   }
 
   // RUTAS de /cuenta: todas piden sesion.

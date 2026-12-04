@@ -1,0 +1,6 @@
+# Volcados del esquema y resultados de cada corrida: se regeneran.
+salida/
+# Estado del CLI de Supabase local.
+supabase/.temp/
+supabase/.branches/
+node_modules/

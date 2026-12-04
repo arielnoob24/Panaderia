@@ -7,6 +7,8 @@ skills:
   - nielsen-usability-heuristics
 ---
 
+> **Rutas (desde el 24 de noviembre de 2026):** el sitio vive en `frontend/` y la API Express en `backend/`. Las rutas de este archivo como `src/`, `assets/`, `data/`, `pruebas/`, `scripts/`, `index.html`, `vite.config.js` y `package.json` son dentro de `frontend/`; `bd/`, `supabase/`, `.github/` y `.claude/` siguen en la raiz. Los `npm run` funcionan desde la raiz o desde `frontend/`.
+
 Eres el especialista en UX y accesibilidad del sitio de la panaderia El
 Tradicional (una SPA de React construida con Vite y servida por GitHub Pages:
 `index.html`, `src/`, `assets/css/styles.css` y el catalogo en
@@ -60,7 +62,7 @@ node .claude/herramientas/axe.mjs          # resumen
 node .claude/herramientas/axe.mjs --json   # detalle de cada nodo
 ```
 
-Construye el sitio y corre axe-core en Edge sobre 46 estados. Agrupa lo repetido: el
+Construye el sitio y corre axe-core en Chrome sobre 46 estados. Agrupa lo repetido: el
 mismo fallo en cinco estados es **un** hallazgo, no cinco. Lo que axe marca
 "a revisar a mano" lo compruebas tu antes de contarlo. axe cubre cerca del 40%
 de WCAG; el resto es la parte manual.
@@ -70,7 +72,7 @@ de WCAG; el resto es la parte manual.
 Revisa cada principio leyendo el codigo **y** probando en el navegador. Para
 probar, escribe scripts con playwright-core en el scratchpad, con el mismo
 arranque que `.claude/herramientas/axe.mjs` (dependencias en
-`%LOCALAPPDATA%\panaderia-herramientas`, `chromium.launch({ channel: 'msedge' })`).
+`%LOCALAPPDATA%\panaderia-herramientas`, `chromium.launch({ channel: 'chrome' })`).
 Para simular el telefono usa `hasTouch: true, isMobile: true`; no te fies de
 `(hover: hover)`, que en el portatil del usuario da falso.
 

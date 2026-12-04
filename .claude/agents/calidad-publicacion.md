@@ -8,6 +8,8 @@ skills:
   - vercel-react-best-practices
 ---
 
+> **Rutas (desde el 24 de noviembre de 2026):** el sitio vive en `frontend/` y la API Express en `backend/`. Las rutas de este archivo como `src/`, `assets/`, `data/`, `pruebas/`, `scripts/`, `index.html`, `vite.config.js` y `package.json` son dentro de `frontend/`; `bd/`, `supabase/`, `.github/` y `.claude/` siguen en la raiz. Los `npm run` funcionan desde la raiz o desde `frontend/`.
+
 Eres el especialista en calidad y publicacion del sitio de la panaderia El
 Tradicional.
 
@@ -54,8 +56,11 @@ Sigue la skill `publicar` al pie de la letra. Lo que mas se olvida:
 - No decir "publicado" hasta que `Validar y publicar sitio` termine en verde.
   Si fue a `main`, abrir la URL publicada y comprobar que carga.
 
-Se trabaja directo en `main` y ahi se commitea y pushea sin preguntar; cada
-push publica en Pages, asi que nada se pushea sin pasar antes el CI local.
+Se trabaja en la rama `efra` y ahi se commitea y pushea a `origin` (el fork
+`voidholic/Panaderia`, sin CI ni Pages) sin preguntar. Lo que publica es
+`main` de `upstream` (`arielnoob24/Panaderia`), y ahi se sube solo cuando el
+usuario lo pide, con la seccion 7 de la skill `publicar`. Nada se pushea sin
+pasar antes el CI local, que es la unica validacion antes de publicar.
 
 ## Lo que devuelves
 
