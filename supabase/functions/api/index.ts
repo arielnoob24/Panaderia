@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { catalogoConOrm } from "./orm.ts";
 
 // 1. Conexion a la base. Supabase pone estas dos variables solo,
 //    en su servidor: la clave secreta nunca esta en tu pagina.
@@ -110,19 +111,13 @@ Deno.serve(async (req) => {
 
   // RUTA: GET /productos -> el catalogo
   if (req.method === "GET" && ruta === "/productos") {
-    const { data, error } = await base
-      .from("productos")
-      .select(`
-        pro_codigo, pro_nombre, pro_foto, pro_textoalternativo,
-        pro_disponible, pro_destacado,
-        categorias ( cat_slug ),
-        etiquetas ( eti_texto, eti_color ),
-        productos_tamanos ( pta_precio, pta_orden, tamanos ( tam_descripcion ) )
-      `)
-      // El codigo sigue el orden en que se cargaron: es el de "Recomendados".
-      .order("pro_codigo");
-
-    if (error) return responder(h, 500, { error: error.message });
+    // El catalogo sale del ORM (orm.ts): modelos y relaciones, no SQL a mano.
+    let data;
+    try {
+      data = await catalogoConOrm();
+    } catch (e) {
+      return responder(h, 500, { error: (e as Error).message });
+    }
 
     // Se responde con la misma forma que data/productos.json, para que la
     // pagina no tenga que saber como se llaman las columnas de la base.

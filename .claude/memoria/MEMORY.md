@@ -1,0 +1,6 @@
+- [Publicar: directo a main](publicar-siempre-en-github-pages.md) — desde 2026-10-21 commit y push a `main` sin preguntar; cada push publica en Pages
+- [Informes de clase: máximo 5% de IA](informes-de-clase-maximo-5-por-ciento-de-ia.md) — pasarse del 5% le cuesta la mitad de la nota; mis .md son referencia, no texto para entregar
+- [Solo servicios gratis](solo-servicios-gratis.md) — nada que pida tarjeta: ni SMS, ni WhatsApp Business, ni Firebase Blaze
+- [No fiarse de la media query de hover](no-fiarse-de-hover-media-query.md) — en su portatil (probablemente tactil) `(hover: hover)` da falso; usar pointerType
+- [El CI rechaza la palabra café](ci-rechaza-la-palabra-cafe.md) — también en comentarios; después de pushear, revisar gh run list
+- [Nunca git commit -a: hay otras sesiones](nunca-commit-a-hay-otras-sesiones.md) — commitear solo lo propio por nombre; otra sesión puede tener JS a medias

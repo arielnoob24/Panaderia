@@ -24,3 +24,6 @@ lo que el sitio debe hacer está en `.claude/plan.md`.
 - Los informes de clase admiten como máximo un 5% de texto de IA: lo que
   escribe Claude es material de referencia, nunca texto para entregar.
 - El resto de reglas está en la sección 2 de `.claude/plan.md`.
+- Copia de la memoria de Claude en `.claude/memoria/`: en una PC nueva, leerla
+  al empezar (lecciones como "nunca `git commit -a`" o "el CI rechaza cierta
+  palabra").

@@ -712,6 +712,14 @@ const falloProd = async (msg, texto, ...args) => {
   try { await admin('FN_ADMIN_PRODUCCION_REGISTRAR', authEmpleado, ...args); ok(false, `${msg}: entro`); } catch (e) { ok(e.code === '22023' && e.message.includes(texto), `${msg}: ${e.message}`); }
 };
 await falloProd('Mas de lo que alcanza', 'No alcanza', unProd.producto, unProd.tamano, 9999);
+// Sin nada en bodega faltan todos los de la receta, y el mensaje los nombra a todos.
+const [masLargo] = await q(`SELECT pro_codigo p, tam_codigo t FROM recetas GROUP BY 1, 2 ORDER BY count(*) DESC LIMIT 1`);
+const nombresReceta = (await q(`SELECT m.mat_nombre n FROM recetas r JOIN materiales m ON m.mat_codigo = r.mat_codigo
+                                 WHERE r.pro_codigo = $1 AND r.tam_codigo = $2`, [masLargo.p, masLargo.t])).map((r) => r.n);
+try { await admin('FN_ADMIN_PRODUCCION_REGISTRAR', authEmpleado, masLargo.p, masLargo.t, 9999); ok(false, 'Faltan varios: entro'); }
+catch (e) { ok(nombresReceta.length > 1 && nombresReceta.every((n) => e.message.includes(n)), `El mensaje nombra los ${nombresReceta.length} materiales que faltan: ${e.message}`); }
+ok((await q(`SELECT FN_CANTIDAD_TEXTO(2500, 'g') a, FN_CANTIDAD_TEXTO(750, 'ml') b, FN_CANTIDAD_TEXTO(2.25, 'u') c, FN_CANTIDAD_TEXTO(1500, 'ml') d`))
+  .every((r) => r.a === '2,5 kg' && r.b === '750 ml' && r.c === '3 u' && r.d === '1,5 L'), 'Las cantidades que faltan se leen en kg, L y unidades enteras');
 ok(await unValor(`SELECT count(*)::int FROM ordenes_produccion`) === tandasAntes && await unValor(`SELECT count(*)::int FROM consumos_produccion`) === consumosAntes, 'Una tanda que no alcanza no deja nada a medias');
 await falloProd('Cantidad 0', 'de 1 a 9999', unProd.producto, unProd.tamano, 0);
 await falloProd('Producto sin receta', 'no tiene receta', 'PRO999', unProd.tamano, 5);

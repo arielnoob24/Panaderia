@@ -1798,19 +1798,38 @@ FOR EACH ROW EXECUTE FUNCTION FN_AJUSTES_INVENTARIO_APROBAR();
 --   FIFO  el ingreso más antiguo primero
 --   LIFO  el ingreso más reciente primero
 --   PROM  como FIFO, pero al costo promedio ponderado de esos lotes
--- Cada lote usado queda en CONSUMOS_PRODUCCION. Si no alcanza, no se aprueba.
+-- Cada lote usado queda en CONSUMOS_PRODUCCION. Si algún material no alcanza,
+-- no se aprueba, y el mensaje dice todos los que faltan y cuánto (no solo el
+-- primero), con lo que haya caducado de cada uno, porque eso no cuenta.
 -- Después crea el asiento: productos terminados al DEBE, materia prima al HABER.
+
+-- Una cantidad para leerla: 2500 g -> "2,5 kg", 1500 ml -> "1,5 L"; las
+-- unidades se redondean hacia arriba (media unidad de huevo es un huevo).
+CREATE FUNCTION FN_CANTIDAD_TEXTO(p_cantidad NUMERIC, p_unidad TEXT)
+RETURNS TEXT
+LANGUAGE sql IMMUTABLE AS $$
+    SELECT CASE
+        WHEN p_unidad = 'u' THEN ceil(p_cantidad)::TEXT || ' u'
+        WHEN p_unidad IN ('g', 'ml') AND p_cantidad >= 1000 THEN
+            replace(trim_scale(round(p_cantidad / 1000, 2))::TEXT, '.', ',')
+            || CASE p_unidad WHEN 'g' THEN ' kg' ELSE ' L' END
+        ELSE replace(trim_scale(round(p_cantidad, 2))::TEXT, '.', ',') || ' ' || p_unidad
+    END;
+$$;
+
 CREATE FUNCTION FN_ORDENES_PRODUCCION_APROBAR()
 RETURNS TRIGGER
 LANGUAGE plpgsql AS $$
 DECLARE
-    v_receta   RECORD;
-    v_lote     RECORD;
-    v_falta    NUMERIC(14,3);
-    v_toma     NUMERIC(14,3);
-    v_promedio NUMERIC(18,10);
-    v_costo    NUMERIC(12,2);
-    v_asiento  CHAR(10);
+    v_receta    RECORD;
+    v_lote      RECORD;
+    v_falta     NUMERIC(14,3);
+    v_toma      NUMERIC(14,3);
+    v_promedio  NUMERIC(18,10);
+    v_caducado  NUMERIC(14,3);
+    v_faltantes TEXT[] := '{}';
+    v_costo     NUMERIC(12,2);
+    v_asiento   CHAR(10);
 BEGIN
     IF NEW.ORP_Estado <> 'APR' OR OLD.ORP_Estado = 'APR' THEN
         RETURN NULL;
@@ -1858,9 +1877,21 @@ BEGIN
         END LOOP;
 
         IF v_falta > 0 THEN
-            RAISE EXCEPTION 'No alcanza %: faltan % %', v_receta.MAT_Nombre, v_falta, v_receta.UMI_Abreviatura;
+            SELECT SUM(LMA_Saldo) INTO v_caducado
+              FROM VW_LOTES_SALDO
+             WHERE MAT_Codigo = v_receta.MAT_Codigo
+               AND LMA_Recibido AND LMA_Caducado AND LMA_Saldo > 0;
+            v_faltantes := v_faltantes
+                || (v_receta.MAT_Nombre || ' ' || FN_CANTIDAD_TEXTO(v_falta, v_receta.UMI_Abreviatura)
+                    || CASE WHEN v_caducado > 0
+                            THEN ' (hay ' || FN_CANTIDAD_TEXTO(v_caducado, v_receta.UMI_Abreviatura) || ' caducado)'
+                            ELSE '' END);
         END IF;
     END LOOP;
+
+    IF cardinality(v_faltantes) > 0 THEN
+        RAISE EXCEPTION 'No alcanza para esta tanda. Falta: %.', array_to_string(v_faltantes, '; ');
+    END IF;
 
     SELECT ROUND(SUM(CPR_Cantidad * CPR_CostoUnitario), 2) INTO v_costo
       FROM CONSUMOS_PRODUCCION
