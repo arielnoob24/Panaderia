@@ -234,6 +234,17 @@ const authPublica = () => createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.g
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
 });
 
+// Reglas de una clave nueva (registro, /auth/clave y recuperar): las del
+// formulario del sitio, de 8 a 72 bytes. '' si vale.
+function fallaClaveNueva(clave: string) {
+  if (bytesDe(clave) < CLAVE_MIN_NUEVA) return "La contraseña tiene que tener al menos 8 caracteres.";
+  if (bytesDe(clave) > CLAVE_MAX) return "La contraseña es demasiado larga.";
+  if (!/[a-zñáéíóúü]/.test(clave) || !/[A-ZÑÁÉÍÓÚÜ]/.test(clave) || !/[0-9]/.test(clave)) {
+    return "La contraseña lleva una minúscula, una mayúscula y un número.";
+  }
+  return "";
+}
+
 // Las mismas reglas que el formulario de crear cuenta (servicios/cuenta.js):
 // la API no se fia de lo que le llega. La clave nueva va de 8 a 72 bytes.
 // deno-lint-ignore no-explicit-any
@@ -244,11 +255,8 @@ function fallosRegistro(d: any) {
   const nombres = limpio(d?.nombres), apellidos = limpio(d?.apellidos);
   const celular = String(d?.celular ?? "").trim();
   if (correo.length > 254 || !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(correo)) return { error: "Revisa el correo." };
-  if (bytesDe(clave) < CLAVE_MIN_NUEVA) return { error: "La contraseña tiene que tener al menos 8 caracteres." };
-  if (bytesDe(clave) > CLAVE_MAX) return { error: "La contraseña es demasiado larga." };
-  if (!/[a-zñáéíóúü]/.test(clave) || !/[A-ZÑÁÉÍÓÚÜ]/.test(clave) || !/[0-9]/.test(clave)) {
-    return { error: "La contraseña lleva una minúscula, una mayúscula y un número." };
-  }
+  const fallaClave = fallaClaveNueva(clave);
+  if (fallaClave) return { error: fallaClave };
   if (!nombres || nombres.length > 60 || !apellidos || apellidos.length > 60) return { error: "Escribe tus nombres y apellidos." };
   if (!/^09\d{8}$/.test(celular)) return { error: "El celular son 10 números y empieza por 09." };
   return { correo, clave, nombres, apellidos, celular };
@@ -306,6 +314,93 @@ async function verificarRegistro(h: HeadersInit, cuerpo: any) {
   const c = f as any;
   if (fallaCredencial || !c) return responder(h, 500, { error: FALLO });
   return responder(h, 201, await emitirToken(c.codigo_auth, c.codigo, c.roles));
+}
+
+// ---- Cambiar y recuperar la clave ------------------------------------------
+const MISMA_CLAVE = "La contraseña nueva tiene que ser distinta de la anterior.";
+const RECUPERAR_ENVIADO = "Si el correo tiene una cuenta, te enviamos un código de 6 cifras.";
+
+// Pasos 4 a 6 de 10.4, en este orden:
+// 1. Supabase Auth (updateUserById). El trigger de auth.users copia el hash
+//    nuevo como vigente AUT, y GoTrue cierra las sesiones del sitio React.
+// 2. Nuestro hash (FN_CREDENCIALES_GUARDAR, 'API'). Si falla, no se corta:
+//    la vigente ya es la AUT con la clave nueva, nadie se queda fuera.
+// 3. Un token nuevo. Los propios de antes dejan de valer (FN_SESION_VALIDA).
+// deno-lint-ignore no-explicit-any
+async function cambiarClave(h: HeadersInit, f: any, claveNueva: string) {
+  const { error } = await base.auth.admin.updateUserById(f.codigo_auth, { password: claveNueva });
+  if (error) return fallaAuth(h, error);
+  const inicio = performance.now();
+  const hash = bcrypt.hashSync(claveNueva, 10);
+  console.log(`auth bcrypt-hash ${Math.round(performance.now() - inicio)} ms`);
+  const { error: fallaGuardar } = await base.rpc("fn_credenciales_guardar", { p_usuario: f.codigo, p_hash: hash, p_origen: "API" });
+  if (fallaGuardar) console.error(`auth: la credencial API no se guardo (queda la AUT): ${fallaGuardar.code}`);
+  return responder(h, 200, await emitirToken(f.codigo_auth, f.codigo, f.roles));
+}
+
+// PUT /auth/clave { claveActual, claveNueva }: solo con token propio.
+// deno-lint-ignore no-explicit-any
+async function cambiarMiClave(h: HeadersInit, req: Request, cuerpo: any) {
+  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const usuario = token && emisorDe(token) === EMISOR ? await quienLlamaPropio(token) : null;
+  if (!usuario) return responder(h, 401, { error: "Inicia sesión otra vez." });
+  const actual = typeof cuerpo?.claveActual === "string" ? cuerpo.claveActual : "";
+  const nueva = typeof cuerpo?.claveNueva === "string" ? cuerpo.claveNueva : "";
+  const fallaNueva = fallaClaveNueva(nueva);
+  if (fallaNueva) return responder(h, 400, { error: fallaNueva });
+  if (nueva === actual) return responder(h, 400, { error: MISMA_CLAVE });
+
+  const { data: fila, error } = await base.rpc("fn_credencial_de", { p_correo: usuario.email! }).maybeSingle();
+  // deno-lint-ignore no-explicit-any
+  const f = fila as any;
+  if (error || !f) return responder(h, 500, { error: FALLO });
+  const n = bytesDe(actual);
+  if (n < CLAVE_MIN_ENTRAR || n > CLAVE_MAX || !compararClave(actual, f.hash)) {
+    try { await anotarAcceso(f.codigo, "CLA"); } catch { /* el 400 sale igual */ }
+    return responder(h, 400, { error: "La contraseña actual no es correcta." });
+  }
+  return cambiarClave(h, f, nueva);
+}
+
+// POST /auth/recuperar { correo }: Supabase manda el codigo de 6 cifras (si
+// hay cuenta). Siempre 202 y el mismo texto. El envio sigue despues de
+// responder (EdgeRuntime.waitUntil), asi tampoco el tiempo dice si existe.
+// deno-lint-ignore no-explicit-any
+async function pedirRecuperar(h: HeadersInit, cuerpo: any) {
+  const correo = typeof cuerpo?.correo === "string" ? cuerpo.correo.trim().toLowerCase() : "";
+  if (correo.length > 254 || !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(correo)) return responder(h, 400, { error: "Revisa el correo." });
+  const envio = authPublica().auth.resetPasswordForEmail(correo)
+    .then(({ error }) => { if (error) console.error(`auth: recuperar no envio: ${error.code ?? error.status}`); });
+  // deno-lint-ignore no-explicit-any
+  const er = (globalThis as any).EdgeRuntime;
+  if (er?.waitUntil) er.waitUntil(envio); else await envio;
+  return responder(h, 202, { mensaje: RECUPERAR_ENVIADO });
+}
+
+// POST /auth/recuperar/verificar { correo, codigo, claveNueva }
+// deno-lint-ignore no-explicit-any
+async function recuperar(h: HeadersInit, cuerpo: any) {
+  const correo = typeof cuerpo?.correo === "string" ? cuerpo.correo.trim().toLowerCase() : "";
+  const codigo = typeof cuerpo?.codigo === "string" ? cuerpo.codigo.trim() : "";
+  const nueva = typeof cuerpo?.claveNueva === "string" ? cuerpo.claveNueva : "";
+  if (!correo) return responder(h, 400, { error: "Escribe tu correo." });
+  if (!/^\d{6}$/.test(codigo)) return responder(h, 400, { error: "El código tiene 6 cifras." });
+  const fallaNueva = fallaClaveNueva(nueva);
+  if (fallaNueva) return responder(h, 400, { error: fallaNueva });
+  if (SECRETO_API.length === 0) return responder(h, 500, { error: FALLO });
+
+  const { data, error } = await authPublica().auth.verifyOtp({ email: correo, token: codigo, type: "recovery" });
+  if (error || !data.user) return error?.status && error.status < 500 ? responder(h, 400, { error: CODIGO_MAL }) : fallaAuth(h, error);
+
+  const { data: fila, error: fallaFila } = await base.rpc("fn_credencial_de", { p_correo: correo }).maybeSingle();
+  // deno-lint-ignore no-explicit-any
+  const f = fila as any;
+  if (fallaFila || !f) return responder(h, 500, { error: FALLO });
+  if (!f.activo) return responder(h, 403, { error: "Esta cuenta está desactivada." });
+  // Solo despues del codigo bueno se compara con la actual: antes diria a
+  // cualquiera si una clave es la de una cuenta.
+  if (compararClave(nueva, f.hash)) return responder(h, 400, { error: MISMA_CLAVE });
+  return cambiarClave(h, f, nueva);
 }
 
 // Las mismas reglas que la pagina (servicios/cuenta.js): la API no se fia de
@@ -389,6 +484,15 @@ Deno.serve(async (req) => {
   }
   if (req.method === "POST" && ruta === "/auth/verificar") {
     return verificarRegistro(h, await req.json().catch(() => null));
+  }
+  if (req.method === "PUT" && ruta === "/auth/clave") {
+    return cambiarMiClave(h, req, await req.json().catch(() => null));
+  }
+  if (req.method === "POST" && ruta === "/auth/recuperar") {
+    return pedirRecuperar(h, await req.json().catch(() => null));
+  }
+  if (req.method === "POST" && ruta === "/auth/recuperar/verificar") {
+    return recuperar(h, await req.json().catch(() => null));
   }
 
   // RUTAS de /cuenta: todas piden sesion.
