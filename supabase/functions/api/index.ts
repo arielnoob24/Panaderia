@@ -125,6 +125,12 @@ async function quienLlama(req: Request) {
 const bytesDe = (clave: string) => new TextEncoder().encode(clave).length;
 const CLAVE_MIN_ENTRAR = 6, CLAVE_MIN_NUEVA = 8, CLAVE_MAX = 72;
 
+// Los mismos textos que el sitio React (frontend/src/estado/SesionProvider.jsx).
+const YA_HAY_CUENTA = "Ya hay una cuenta con este correo. Inicia sesión con el enlace de abajo.";
+const YA_HAY_VERIFICADA = "Ya hay una cuenta con este correo. Inicia sesión con el enlace de abajo, o recupera la contraseña.";
+const CODIGO_MAL = "Ese código no es el que enviamos o ya caducó. Míralo otra vez o pide otro.";
+const FALLO = "Algo falló en el servidor. Inténtalo otra vez en un momento.";
+
 // Clave mala, correo que no existe y clave de largo imposible dan esto mismo,
 // para no decir que cuentas existen. Es el texto del sitio React.
 const NO_ENTRA = "El correo o la contraseña no son correctos. Revisa mayúsculas y minúsculas, o pulsa Mostrar para ver lo que escribiste.";
@@ -203,6 +209,105 @@ async function entrar(h: HeadersInit, cuerpo: any) {
   return responder(h, 200, await emitirToken(f.codigo_auth, f.codigo, f.roles));
 }
 
+// ---- Crear la cuenta (POST /auth/registro y /auth/verificar) -------------
+// Lo que dice un fallo de Supabase Auth, como textoDe() en el sitio React.
+// deno-lint-ignore no-explicit-any
+function fallaAuth(h: HeadersInit, error: any) {
+  switch (error?.code) {
+    case "over_email_send_rate_limit":
+    case "over_request_rate_limit":
+      return responder(h, 429, { error: "Pediste demasiados códigos seguidos. Espera un minuto e inténtalo otra vez." });
+    case "weak_password":
+      return responder(h, 400, { error: "Esa contraseña es demasiado fácil de adivinar. Prueba con otra." });
+    case "same_password":
+      return responder(h, 400, { error: "La contraseña nueva tiene que ser distinta de la anterior." });
+    default:
+      return responder(h, 500, { error: FALLO });
+  }
+}
+
+// signUp y verifyOtp abren una sesion en el cliente que los llama. Si fuera
+// "base", las consultas siguientes saldrian con el token de esa persona y
+// no con la clave de servicio: por eso cada peticion usa un cliente nuevo,
+// con la clave publica (la misma que usa el sitio React) y sin guardar nada.
+const authPublica = () => createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+});
+
+// Las mismas reglas que el formulario de crear cuenta (servicios/cuenta.js):
+// la API no se fia de lo que le llega. La clave nueva va de 8 a 72 bytes.
+// deno-lint-ignore no-explicit-any
+function fallosRegistro(d: any) {
+  const limpio = (v: unknown) => String(v ?? "").trim().replace(/\s+/g, " ");
+  const correo = String(d?.correo ?? "").trim().toLowerCase();
+  const clave = typeof d?.clave === "string" ? d.clave : "";
+  const nombres = limpio(d?.nombres), apellidos = limpio(d?.apellidos);
+  const celular = String(d?.celular ?? "").trim();
+  if (correo.length > 254 || !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(correo)) return { error: "Revisa el correo." };
+  if (bytesDe(clave) < CLAVE_MIN_NUEVA) return { error: "La contraseña tiene que tener al menos 8 caracteres." };
+  if (bytesDe(clave) > CLAVE_MAX) return { error: "La contraseña es demasiado larga." };
+  if (!/[a-zñáéíóúü]/.test(clave) || !/[A-ZÑÁÉÍÓÚÜ]/.test(clave) || !/[0-9]/.test(clave)) {
+    return { error: "La contraseña lleva una minúscula, una mayúscula y un número." };
+  }
+  if (!nombres || nombres.length > 60 || !apellidos || apellidos.length > 60) return { error: "Escribe tus nombres y apellidos." };
+  if (!/^09\d{8}$/.test(celular)) return { error: "El celular son 10 números y empieza por 09." };
+  return { correo, clave, nombres, apellidos, celular };
+}
+
+// POST /auth/registro: Supabase Auth crea la cuenta y manda el codigo de 6
+// cifras, como hoy. Los datos esperan en user_metadata hasta /auth/verificar,
+// con las claves que usa el sitio React (nombre, telefono, direccion) para
+// que la cuenta sirva en los dos sitios.
+// deno-lint-ignore no-explicit-any
+async function registrar(h: HeadersInit, cuerpo: any) {
+  const d = fallosRegistro(cuerpo);
+  if ("error" in d) return responder(h, 400, d);
+  const { data, error } = await authPublica().auth.signUp({
+    email: d.correo, password: d.clave,
+    options: { data: {
+      nombre: `${d.nombres} ${d.apellidos}`, telefono: d.celular.slice(1), direccion: "",
+      nombres: d.nombres, apellidos: d.apellidos,
+    } },
+  });
+  if (error?.code === "user_already_exists") return responder(h, 409, { error: YA_HAY_CUENTA });
+  if (error) return fallaAuth(h, error);
+  // Con el correo ya verificado, Supabase no da error pero devuelve la
+  // cuenta sin identidades (lo mismo que mira el sitio React).
+  if (data.user && data.user.identities?.length === 0) return responder(h, 409, { error: YA_HAY_VERIFICADA });
+  return responder(h, 202, { correo: d.correo });
+}
+
+// POST /auth/verificar: el codigo bueno confirma el correo en Auth; despues
+// FN_USUARIOS_GUARDAR crea la fila (el trigger pone Cliente y copia el hash
+// AUT) y se devuelve el token propio.
+// deno-lint-ignore no-explicit-any
+async function verificarRegistro(h: HeadersInit, cuerpo: any) {
+  const correo = typeof cuerpo?.correo === "string" ? cuerpo.correo.trim().toLowerCase() : "";
+  const codigo = typeof cuerpo?.codigo === "string" ? cuerpo.codigo.trim() : "";
+  if (!correo) return responder(h, 400, { error: "Escribe tu correo." });
+  if (!/^\d{6}$/.test(codigo)) return responder(h, 400, { error: "El código tiene 6 cifras." });
+  if (SECRETO_API.length === 0) return responder(h, 500, { error: FALLO });
+
+  const { data, error } = await authPublica().auth.verifyOtp({ email: correo, token: codigo, type: "signup" });
+  if (error || !data.user) return error?.status && error.status < 500 ? responder(h, 400, { error: CODIGO_MAL }) : fallaAuth(h, error);
+
+  // Si la cuenta se creo en el sitio React, solo trae "nombre" y "telefono".
+  const m = data.user.user_metadata ?? {};
+  const partes = partirNombre(String(m.nombre ?? "").trim().replace(/\s+/g, " "));
+  const { error: fallaGuardar } = await base.rpc("fn_usuarios_guardar", {
+    p_auth: data.user.id, p_correo: data.user.email!,
+    p_nombres: m.nombres ?? partes.nombres, p_apellidos: m.apellidos ?? partes.apellidos,
+    p_celular: `0${m.telefono ?? ""}`,
+  });
+  if (fallaGuardar) return responder(h, 500, { error: FALLO });
+
+  const { data: f, error: fallaCredencial } = await base.rpc("fn_credencial_de", { p_correo: correo }).maybeSingle();
+  // deno-lint-ignore no-explicit-any
+  const c = f as any;
+  if (fallaCredencial || !c) return responder(h, 500, { error: FALLO });
+  return responder(h, 201, await emitirToken(c.codigo_auth, c.codigo, c.roles));
+}
+
 // Las mismas reglas que la pagina (servicios/cuenta.js): la API no se fia de
 // lo que le llega. El telefono llega con los 9 digitos tras el +593.
 // deno-lint-ignore no-explicit-any
@@ -278,6 +383,12 @@ Deno.serve(async (req) => {
   // RUTA: POST /auth/login -> el token propio
   if (req.method === "POST" && ruta === "/auth/login") {
     return entrar(h, await req.json().catch(() => null));
+  }
+  if (req.method === "POST" && ruta === "/auth/registro") {
+    return registrar(h, await req.json().catch(() => null));
+  }
+  if (req.method === "POST" && ruta === "/auth/verificar") {
+    return verificarRegistro(h, await req.json().catch(() => null));
   }
 
   // RUTAS de /cuenta: todas piden sesion.
