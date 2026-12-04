@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { decodeJwt, jwtVerify } from "jose";
 
 // 1. Conexion a la base. Supabase pone estas dos variables solo,
 //    en su servidor: la clave secreta nunca esta en tu pagina.
@@ -58,9 +59,57 @@ function aProducto(f: any) {
 // Quien llama: la pagina manda el token de su sesion de Supabase Auth en
 // "Authorization: Bearer ...". Se le pregunta a Auth de quien es; si no vale
 // (caduco, inventado), no hay usuario. Solo cuentas con el correo verificado.
+//
+// Hay dos clases de token, y el claim "iss" elige el camino (se lee sin
+// verificar, solo para elegir):
+// - iss = el-tradicional-api: el token propio. Se verifica aqui con
+//   JWT_SECRET_API, solo HS256, con su emisor y su audiencia, y despues con
+//   FN_SESION_VALIDA (cuenta activa y clave sin cambiar desde que se emitio).
+//   Si algo falla no hay usuario (401): NUNCA pasa al camino de Supabase.
+// - Cualquier otro: el de Supabase Auth (el sitio React), igual que siempre.
+const EMISOR = "el-tradicional-api";
+const AUDIENCIA = "el-tradicional";
+const SECRETO_API = new TextEncoder().encode(Deno.env.get("JWT_SECRET_API") ?? "");
+
+function emisorDe(token: string) {
+  try {
+    return decodeJwt(token).iss;
+  } catch {
+    return undefined;
+  }
+}
+
+async function quienLlamaPropio(token: string) {
+  // Sin secreto configurado, ningun token propio vale.
+  if (SECRETO_API.length === 0) return null;
+  let sub: string, iat: number;
+  try {
+    const { payload } = await jwtVerify(token, SECRETO_API, {
+      algorithms: ["HS256"],
+      issuer: EMISOR,
+      audience: AUDIENCIA,
+      requiredClaims: ["sub", "iat", "exp"],
+    });
+    sub = payload.sub!;
+    iat = payload.iat!;
+  } catch {
+    return null;
+  }
+  const { data: valida, error } = await base.rpc("fn_sesion_valida", {
+    p_auth: sub, p_emitido: new Date(iat * 1000).toISOString(),
+  });
+  if (error || valida !== true) return null;
+  // El resto de la API usa la cuenta de Auth (id, correo y user_metadata):
+  // se busca por su id, con la clave de servicio. El token ya esta verificado.
+  const { data, error: fallaAuth } = await base.auth.admin.getUserById(sub);
+  if (fallaAuth || !data.user?.email_confirmed_at) return null;
+  return data.user;
+}
+
 async function quienLlama(req: Request) {
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!token) return null;
+  if (emisorDe(token) === EMISOR) return await quienLlamaPropio(token);
   const { data, error } = await base.auth.getUser(token);
   if (error || !data.user?.email_confirmed_at) return null;
   return data.user;
