@@ -10,7 +10,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 //  - la opción de la página actual lleva aria-current="page" y la pastilla;
 //  - el menú del teléfono se cierra con Escape, con un clic fuera o al
 //    agrandar la ventana, y al abrirlo el foco va a su primer enlace.
-// La cuenta y la canasta llegan a .nav-acciones en los pasos 5 y 6.
+// La cuenta y la canasta las pone el marco de la tienda en .nav-acciones.
 @Component({
   selector: 'app-cabecera',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,7 +56,8 @@ export class Cabecera {
     requestAnimationFrame(() => this.primerEnlace().nativeElement.focus());
   }
 
-  protected cerrarMenu(): void {
+  // Pública: la ficha de la cuenta la llama al abrirse.
+  cerrarMenu(): void {
     this.menuAbierto.set(false);
   }
 

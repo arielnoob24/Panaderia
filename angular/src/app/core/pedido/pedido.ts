@@ -40,7 +40,8 @@ export type Accion =
   | { tipo: 'olvidar' }
   | { tipo: 'entrega'; campo: keyof Entrega; valor: string }
   | { tipo: 'factura'; campo: keyof Factura; valor: string | boolean }
-  | { tipo: 'cumplido' };
+  | { tipo: 'cumplido' }
+  | { tipo: 'sumar'; lineas: { id: string; nombre: string; precio: number; cantidad: number }[] };
 
 export const ENTREGA_VACIA: Entrega = { modo: 'retiro', direccion: '', piso: '', referencia: '', notas: '' };
 export const FACTURA_VACIA: Factura = { aOtro: false, nombre: '', ident: '', correo: '', direccion: '' };
@@ -112,6 +113,18 @@ export function reductor(estado: EstadoPedido, accion: Accion): EstadoPedido {
     case 'cumplido':
       // Pedido aprobado: canasta vacía y factura limpia; la entrega se queda.
       return { ...estado, lineas: [], borrado: null, factura: { ...FACTURA_VACIA } };
+    case 'sumar': {
+      // Lo de un pedido anterior o de la canasta predeterminada (pedir-otra-vez.ts):
+      // cada línea se suma a la que ya haya, hasta el tope, con el nombre y el precio de hoy.
+      let lineas = estado.lineas;
+      for (const l of accion.lineas) {
+        const antes = lineaDe(lineas, l.id);
+        const cantidad = recortar((antes ? antes.cantidad : 0) + (Number(l.cantidad) || 0));
+        if (cantidad < 1 || (antes && antes.cantidad === cantidad)) continue;
+        lineas = poner(lineas, l.id, { nombre: l.nombre, precio: l.precio, cantidad });
+      }
+      return lineas === estado.lineas ? estado : cambio(estado, { lineas });
+    }
   }
 }
 

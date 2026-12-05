@@ -1,0 +1,385 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { NavigationStart, Router } from '@angular/router';
+import { filter } from 'rxjs';
+import { StorageService } from '../almacenamiento/storage.service';
+import { FalloApi, SIN_RED, pedirApi } from '../api';
+import {
+  CADUCA_RECUPERAR, CADUCO_RECUPERAR, INTENTOS_RECUPERAR, REENVIO, SIN_CORREO_RECUPERAR, partirNombre, soloNueve,
+} from '../cuenta/reglas-cuenta';
+import { leerToken, tokenVigente } from './jwt';
+
+// ---- La cuenta y la sesión ----------------------------------------------------
+// El único que sabe si hay sesión. Habla con /auth/* de la API (login propio
+// con JWT, sección 9 de MIGRACION_ANGULAR.md) y con /cuenta para los datos.
+// Como frontend/src/estado/SesionProvider.jsx, con los mismos textos; la
+// diferencia es que React habla con Supabase Auth y aquí todo pasa por la API.
+//
+// - El token va CIFRADO en sessionStorage (StorageService, AES-GCM). En
+//   memoria vive en una signal, para que el interceptor y los guards lo lean
+//   sin esperar.
+// - Se carga al arrancar (provideAppInitializer en app.config.ts) y se mira
+//   si venció al arrancar y en cada navegación.
+// - Una copia de los datos de la última cuenta (sin token ni contraseña) se
+//   queda en localStorage, como en React: así la hoja de "Inicia sesión para
+//   pagar" ofrece entrar y no crear.
+
+export interface Cuenta {
+  nombre: string;
+  correo: string;
+  telefono: string;   // los 9 dígitos después del +593
+  direccion: string;
+  metodo: 'efectivo' | 'tarjeta';
+}
+
+// Una cuenta esperando su código, entre crear y verificar.
+export interface Pendiente {
+  nombre: string;
+  correo: string;
+  telefono: string;
+  direccion: string;
+  enviadoEn: number;
+  envio: 'enviado' | 'fallo';
+}
+
+// Recuperar la contraseña: el código va a la API junto con la clave nueva
+// (/auth/recuperar/verificar), así que el código se guarda en memoria entre
+// los dos pasos. listo = ya se escribió el código, falta la clave.
+export interface Recuperacion {
+  correo: string;
+  enviadoEn: number;
+  intentos: number;
+  listo: boolean;
+  enCurso: boolean;
+}
+
+interface RespuestaToken { token: string; expira: number; roles: string[]; }
+
+export type Entrada = { hecho: 'dentro'; nombre: string; direccion: string } | { aviso: string };
+
+const CLAVE_CUENTA = 'eltradicional-cuenta';
+const CLAVE_PENDIENTE = 'eltradicional-pendiente';
+const CLAVE_ENVIO = 'eltradicional-envio-clave';
+const TOKEN = 'token';
+
+const CODIGO_MAL = 'Ese código no es el que enviamos o ya caducó. Míralo otra vez o pide otro.';
+
+// Lo de localStorage lo puede tocar cualquiera: se revisa antes de usarlo.
+function leerCopia(dato: unknown): Cuenta | null {
+  if (!dato || typeof dato !== 'object') return null;
+  const d = dato as Record<string, unknown>;
+  if (!d['nombre'] || typeof d['correo'] !== 'string') return null;
+  return {
+    nombre: String(d['nombre']).slice(0, 120),
+    correo: String(d['correo']).slice(0, 254),
+    telefono: soloNueve(String(d['telefono'] || '')),
+    direccion: String(d['direccion'] || '').slice(0, 80),
+    metodo: d['metodo'] === 'tarjeta' ? 'tarjeta' : 'efectivo',
+  };
+}
+
+const vigente = (r: Recuperacion | null, ahora: number) => !!r && ahora - r.enviadoEn <= CADUCA_RECUPERAR;
+
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  private readonly http = inject(HttpClient);
+  private readonly almacen = inject(StorageService);
+  private readonly router = inject(Router);
+
+  private readonly token = signal<string | null>(null);
+  // Los datos de la cuenta abierta (null sin sesión).
+  readonly cuenta = signal<Cuenta | null>(null);
+  // Si en este navegador ya entró alguna cuenta, aunque ahora no haya sesión.
+  readonly hayCuenta = signal(false);
+  readonly pendiente = signal<Pendiente | null>(null);
+  readonly recuperacion = signal<Recuperacion | null>(null);
+
+  readonly dentro = computed(() => !!this.token() && !!this.cuenta());
+  // Los roles que dice el token. Solo para la interfaz: la API vuelve a mirar.
+  readonly roles = computed(() => leerToken(this.token())?.roles ?? []);
+  readonly esPersonal = computed(() => this.roles().some((r) => r !== 'Cliente'));
+
+  // La contraseña de la cuenta por verificar, SOLO en memoria: hace falta
+  // para pedir otro código (/auth/registro otra vez). Nunca se guarda.
+  private claveCreada = '';
+  private codigoRecuperar = '';
+  private envioClave = 0;
+
+  constructor() {
+    // Al navegar se mira si el token venció (sección 4 de MIGRACION_ANGULAR.md).
+    this.router.events.pipe(filter((e) => e instanceof NavigationStart)).subscribe(() => {
+      if (this.token() && !tokenVigente(this.token())) void this.salir();
+    });
+  }
+
+  /** El token para el interceptor, o null si no hay o ya venció. */
+  tokenActual(): string | null {
+    const t = this.token();
+    return tokenVigente(t) ? t : null;
+  }
+
+  // ---- Al arrancar ----------------------------------------------------------
+  // Lee el token cifrado y, si sigue vigente, los datos de la cuenta. Sin red
+  // vale la copia local. Nunca falla: sin sesión se empieza fuera.
+  async restaurar(): Promise<void> {
+    const copia = leerCopia(this.almacen.leer(CLAVE_CUENTA));
+    this.hayCuenta.set(!!copia);
+    this.envioClave = Number(this.almacen.leerPestana(CLAVE_ENVIO)) || 0;
+    const token = await this.almacen.leerSeguro(TOKEN);
+    if (!token || !tokenVigente(token)) {
+      if (token) await this.almacen.vaciarSeguro();
+      this.pendiente.set(this.almacen.leerPestana<Pendiente>(CLAVE_PENDIENTE));
+      return;
+    }
+    this.token.set(token);
+    try {
+      this.cuenta.set(await pedirApi<Cuenta>(this.http, '/cuenta'));
+    } catch (e) {
+      if ((e as FalloApi).estado === 0 && copia) this.cuenta.set(copia);
+      else await this.salir();
+    }
+  }
+
+  // ---- Entrar ------------------------------------------------------------------
+  // Correo con forma de correo y una contraseña escrita (eso lo mira el
+  // formulario). { campo, texto } si falla la clave, { aviso } si falla otra cosa.
+  async entrar(correo: string, clave: string): Promise<Entrada | { campo: 'clave'; texto: string }> {
+    let r: RespuestaToken;
+    try {
+      r = await pedirApi<RespuestaToken>(this.http, '/auth/login', { metodo: 'POST', cuerpo: { correo, clave }, espera: 10000 });
+    } catch (e) {
+      const f = e as FalloApi;
+      if (f.estado === 401) return { campo: 'clave', texto: f.message };
+      return { aviso: f.estado ? f.message : SIN_RED };
+    }
+    return this.meter(r.token);
+  }
+
+  // Con el token nuevo: se guarda cifrado y se traen los datos de la cuenta.
+  private async meter(token: string, datos?: Pendiente): Promise<Entrada> {
+    this.token.set(token);
+    await this.almacen.guardarSeguro(TOKEN, token);
+    let cuenta: Cuenta;
+    try {
+      cuenta = await pedirApi<Cuenta>(this.http, '/cuenta');
+      // La dirección que se dio al crear la cuenta (la API no la pide al registrar).
+      if (datos?.direccion && !cuenta.direccion) {
+        cuenta = await pedirApi<Cuenta>(this.http, '/cuenta', {
+          metodo: 'PUT', cuerpo: { nombre: cuenta.nombre, telefono: cuenta.telefono, direccion: datos.direccion, metodo: cuenta.metodo },
+        });
+      }
+    } catch (e) {
+      const f = e as FalloApi;
+      this.token.set(null);
+      await this.almacen.vaciarSeguro();
+      return { aviso: f.estado ? 'No pudimos leer tu cuenta. Inténtalo otra vez.' : SIN_RED };
+    }
+    this.cuenta.set(cuenta);
+    this.hayCuenta.set(true);
+    this.guardarCopia(cuenta);
+    this.olvidarPendiente();
+    this.recuperacion.set(null);
+    this.codigoRecuperar = '';
+    return { hecho: 'dentro', nombre: cuenta.nombre, direccion: cuenta.direccion };
+  }
+
+  // ---- Crear la cuenta y verificar el correo ----------------------------------
+  // Los datos ya revisados por el formulario. '' si toca verificar, o el aviso.
+  async crear(d: { nombre: string; correo: string; telefono: string; direccion: string; clave: string }): Promise<string> {
+    const { nombres, apellidos } = partirNombre(d.nombre);
+    try {
+      await pedirApi(this.http, '/auth/registro', {
+        metodo: 'POST', espera: 10000,
+        cuerpo: { correo: d.correo, clave: d.clave, nombres, apellidos, celular: `0${d.telefono}` },
+      });
+    } catch (e) {
+      const f = e as FalloApi;
+      return f.estado ? f.message : SIN_RED;
+    }
+    this.claveCreada = d.clave;
+    this.ponerPendiente({ nombre: d.nombre, correo: d.correo, telefono: d.telefono, direccion: d.direccion, enviadoEn: Date.now(), envio: 'enviado' });
+    return '';
+  }
+
+  // El código escrito: '' si vale (y ya se está dentro), o el error.
+  async verificar(codigo: string): Promise<string> {
+    const p = this.pendiente();
+    if (codigo.length !== 6) return 'El código tiene 6 cifras.';
+    if (!p) return 'Vuelve a crear la cuenta: no hay ninguna esperando su código.';
+    let r: RespuestaToken;
+    try {
+      r = await pedirApi<RespuestaToken>(this.http, '/auth/verificar', { metodo: 'POST', cuerpo: { correo: p.correo, codigo }, espera: 10000 });
+    } catch (e) {
+      const f = e as FalloApi;
+      return f.estado === 400 ? CODIGO_MAL : f.estado ? f.message : SIN_RED;
+    }
+    const hecho = await this.meter(r.token, p);
+    return 'aviso' in hecho ? hecho.aviso : '';
+  }
+
+  // Otro código: la API lo manda al volver a registrar la cuenta sin
+  // verificar. Para eso hace falta la contraseña, que solo vive en memoria;
+  // si se recargó la página, hay que volver a escribir los datos.
+  async reenviar(): Promise<string> {
+    const p = this.pendiente();
+    if (!p) return '';
+    if (!this.claveCreada) return 'Para pedir otro código, vuelve a escribir tus datos con «Cambiar el correo».';
+    const { nombres, apellidos } = partirNombre(p.nombre);
+    let envio: Pendiente['envio'] = 'enviado';
+    try {
+      await pedirApi(this.http, '/auth/registro', {
+        metodo: 'POST', espera: 10000,
+        cuerpo: { correo: p.correo, clave: this.claveCreada, nombres, apellidos, celular: `0${p.telefono}` },
+      });
+    } catch {
+      envio = 'fallo';
+    }
+    this.ponerPendiente({ ...p, enviadoEn: Date.now(), envio });
+    return '';
+  }
+
+  // ---- Mis datos ------------------------------------------------------------------
+  // '' si se guardaron en la base, o el aviso.
+  async editar(d: Omit<Cuenta, 'correo'>): Promise<string> {
+    try {
+      const cuenta = await pedirApi<Cuenta>(this.http, '/cuenta', { metodo: 'PUT', cuerpo: d });
+      this.cuenta.set(cuenta);
+      this.guardarCopia(cuenta);
+      return '';
+    } catch (e) {
+      const f = e as FalloApi;
+      if (f.estado === 401) return 'Tu sesión caducó. Vuelve a iniciar sesión para guardar.';
+      return f.estado ? f.message : SIN_RED;
+    }
+  }
+
+  // Se sale al momento, sin red también: se borran el token cifrado y su
+  // clave. La copia de los datos se queda para ofrecer entrar otra vez.
+  async salir(): Promise<void> {
+    this.token.set(null);
+    this.cuenta.set(null);
+    this.olvidarPendiente();
+    this.recuperacion.set(null);
+    await this.almacen.vaciarSeguro();
+  }
+
+  // ---- Recuperar la contraseña ----------------------------------------------------
+  private faltaParaOtro(): number {
+    if (!this.envioClave) return 0;
+    return Math.max(0, REENVIO - Math.floor((Date.now() - this.envioClave) / 1000));
+  }
+
+  private avisoEspera(s: number): string {
+    return `Ya te enviamos un código hace poco. Espera ${s} s para pedir otro.`;
+  }
+
+  /** Si el código pasó de sus 10 minutos, se olvida. true si caducó. */
+  caducoSiToca(): boolean {
+    const r = this.recuperacion();
+    if (!r || vigente(r, Date.now())) return false;
+    this.recuperacion.set(null);
+    return true;
+  }
+
+  private async mandarRecuperar(correo: string): Promise<boolean> {
+    try {
+      await pedirApi(this.http, '/auth/recuperar', { metodo: 'POST', cuerpo: { correo } });
+    } catch {
+      return false;
+    }
+    this.envioClave = Date.now();
+    this.almacen.guardarPestana(CLAVE_ENVIO, this.envioClave);
+    this.codigoRecuperar = '';
+    this.recuperacion.set({ correo, enviadoEn: this.envioClave, intentos: 0, listo: false, enCurso: true });
+    return true;
+  }
+
+  // El correo escrito. { aviso } o { hecho, reabierto }.
+  async pedirRecuperar(correo: string): Promise<{ aviso: string } | { hecho: true; reabierto?: boolean }> {
+    // Volver con "Cambiar el correo" al mismo correo: el código que ya salió
+    // sigue valiendo, con los intentos que le queden.
+    this.caducoSiToca();
+    const r = this.recuperacion();
+    if (r && r.correo.toLowerCase() === correo.toLowerCase()) {
+      this.recuperacion.set({ ...r, enCurso: true });
+      return { hecho: true, reabierto: true };
+    }
+    const falta = this.faltaParaOtro();
+    if (falta) return { aviso: this.avisoEspera(falta) };
+    return (await this.mandarRecuperar(correo)) ? { hecho: true } : { aviso: SIN_CORREO_RECUPERAR };
+  }
+
+  async reenviarRecuperar(): Promise<string> {
+    const r = this.recuperacion();
+    if (!r) return SIN_CORREO_RECUPERAR;
+    const falta = this.faltaParaOtro();
+    if (falta) return this.avisoEspera(falta);
+    return (await this.mandarRecuperar(r.correo)) ? '' : SIN_CORREO_RECUPERAR;
+  }
+
+  // El código escrito. La API lo comprueba junto con la clave nueva, así que
+  // aquí solo se mira lo que se puede mirar sin ella: plazo, intentos y
+  // largo. '' si se puede pasar a la clave.
+  comprobarRecuperar(codigo: string): string {
+    const r = this.recuperacion();
+    if (!r) return 'Pide un código con "Enviar otro código".';
+    if (!vigente(r, Date.now())) return 'El código caducó: dura 10 minutos. Pide otro con "Enviar otro código".';
+    if (r.intentos >= INTENTOS_RECUPERAR) return 'Ya no quedan intentos con este código. Pide otro con "Enviar otro código".';
+    if (!/^\d{6}$/.test(codigo)) return 'El código tiene 6 cifras.';
+    this.codigoRecuperar = codigo;
+    this.recuperacion.set({ ...r, listo: true });
+    return '';
+  }
+
+  // La contraseña nueva (ya revisada por el formulario), con el código.
+  // { aviso, alCorreo } si la recuperación se acabó; { aviso, alCodigo } si
+  // el código no era (vuelve a sus casillas con un intento menos); { aviso }
+  // si falla otra cosa; o la entrada hecha.
+  async cambiarClave(clave: string): Promise<Entrada | { aviso: string; alCorreo?: boolean; alCodigo?: boolean }> {
+    if (this.caducoSiToca()) return { aviso: CADUCO_RECUPERAR, alCorreo: true };
+    const r = this.recuperacion();
+    if (!r?.listo || !this.codigoRecuperar) return { aviso: 'Primero escribe el código que te enviamos.', alCorreo: true };
+    let t: RespuestaToken;
+    try {
+      t = await pedirApi<RespuestaToken>(this.http, '/auth/recuperar/verificar', {
+        metodo: 'POST', espera: 10000, cuerpo: { correo: r.correo, codigo: this.codigoRecuperar, claveNueva: clave },
+      });
+    } catch (e) {
+      const f = e as FalloApi;
+      if (f.estado === 400 && f.message === CODIGO_MAL) {
+        const quedan = INTENTOS_RECUPERAR - r.intentos - 1;
+        this.codigoRecuperar = '';
+        this.recuperacion.set({ ...r, intentos: r.intentos + 1, listo: false });
+        if (quedan <= 0) return { aviso: 'Ese código no es el que enviamos y ya no quedan intentos. Pide otro con "Enviar otro código".', alCodigo: true };
+        return { aviso: `Ese código no es el que enviamos. ${quedan === 1 ? 'Te queda 1 intento' : `Te quedan ${quedan} intentos`}.`, alCodigo: true };
+      }
+      return { aviso: f.estado ? f.message : SIN_RED };
+    }
+    return this.meter(t.token);
+  }
+
+  olvidarRecuperar(): void {
+    const r = this.recuperacion();
+    if (r) this.recuperacion.set({ ...r, enCurso: false, listo: false });
+  }
+
+  // ---- Lo guardado ---------------------------------------------------------------
+  private guardarCopia(c: Cuenta): void {
+    this.almacen.guardar(CLAVE_CUENTA, {
+      nombre: c.nombre, correo: c.correo, telefono: c.telefono, direccion: c.direccion, metodo: c.metodo,
+    });
+  }
+
+  // La cuenta que espera su código viaja entre páginas en sessionStorage,
+  // sin la contraseña.
+  private ponerPendiente(p: Pendiente): void {
+    this.pendiente.set(p);
+    this.almacen.guardarPestana(CLAVE_PENDIENTE, p);
+  }
+
+  private olvidarPendiente(): void {
+    this.pendiente.set(null);
+    this.claveCreada = '';
+    this.almacen.borrarPestana(CLAVE_PENDIENTE);
+  }
+}

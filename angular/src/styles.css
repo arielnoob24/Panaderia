@@ -362,4 +362,215 @@ h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none; }
 app-marco-tienda { display: flex; min-height: 100vh; flex-direction: column; }
 app-marco-tienda > main { position: relative; flex: 1 0 auto; overflow-x: clip; }
 /* Cada pagina es una caja, como el <div> de cada vista en React. */
-app-inicio, app-catalogo { display: block; }
+app-inicio, app-catalogo, app-campo-cuenta { display: block; }
+
+/* ---- Campos y avisos de la cuenta y del pago (paso 6) ----
+   Los usan la cuenta y /confirmar: van aquí y no en cada componente. */
+/* [styles.css 875] */
+.cuenta-campo-opcional { color: var(--horno-claro); font-weight: 400; }
+/* [styles.css 883] */
+/* Con .cuenta-campo delante: si no, el redondeo de .cuenta-campo input, que
+   va despues, le ganaba y el campo se despegaba del prefijo. */
+.cuenta-campo .cuenta-conprefijo input { min-width: 0; flex: 1; border-radius: 0 var(--r-btn) var(--r-btn) 0; }
+/* [styles.css 1129] */
+.canasta-aviso, .cuenta-aviso { margin: .4rem 0 0; color: var(--horno); font: .78rem/1.4 Arial, sans-serif; }
+/* [styles.css 1130] */
+.canasta-aviso[hidden], .cuenta-aviso[hidden] { display: none; }
+/* [styles.css 1185] */
+.pago-campo, .cuenta-campo { margin-bottom: .7rem; }
+/* [styles.css 1192] */
+/* El nombre del campo iba en el mismo gris que el ejemplo de dentro y con el
+   mismo peso, asi que de un vistazo parecian lo mismo y no se sabia cual era
+   el que manda. Ahora el nombre va en el color del texto principal y en
+   negrita, y el ejemplo se aclara a proposito: primero se lee lo que hay que
+   escribir y despues la sugerencia de como. La separacion tambien crece, para
+   que el nombre se lea como titulo del campo y no como parte de el. */
+.pago-campo label, .cuenta-campo label { display: block; margin-bottom: .4rem; color: var(--horno); font: 700 .8rem/1.3 Arial, sans-serif; }
+/* [styles.css 1193] */
+.pago-campo label small, .cuenta-campo label small { color: var(--horno-suave); font-size: 1em; font-weight: 400; }
+/* [styles.css 1196] */
+/* opacity a 1 porque Firefox aclara los ejemplos por su cuenta, y entonces el
+   color de aqui no seria el que se ve. */
+.pago-campo input::placeholder, .cuenta-campo input::placeholder { color: var(--horno-claro); opacity: 1; }
+/* [styles.css 1199] */
+/* El borde del campo es lo que dice donde se escribe: en horno aclarado
+   (4,97:1 sobre el papel), no en el filete de masa (1,46:1, WCAG 1.4.11). */
+.pago-campo input, .cuenta-campo input { width: 100%; padding: .65rem .8rem; background: var(--papel); border: 1px solid var(--horno-claro); border-radius: var(--r-btn); color: var(--horno); font: .95rem/1.3 Arial, sans-serif; font-variant-numeric: tabular-nums; transition: border-color var(--dur-fast) var(--ease-ui); }
+/* [styles.css 1202] */
+/* El foco, el mismo anillo de los enlaces y botones: horno con el halo ambar.
+   Solo en ambar se quedaba en 2,38:1 sobre el papel. */
+.pago-campo input:focus-visible, .cuenta-campo input:focus-visible { outline: 3px solid var(--horno); outline-offset: 2px; box-shadow: 0 0 0 5px var(--ambar); }
+/* [styles.css 1207] */
+/* Solo donde el navegador entiende :has(): en uno que no (Firefox antes de
+   la 121) la caja no se enteraria del foco, y el campo tiene que conservar
+   su propio anillo. */
+@supports selector(:has(*)) {
+  .cuenta-campo .cuenta-conprefijo input:focus-visible { outline: none; box-shadow: none; }
+}
+/* [styles.css 1214] */
+/* Sin rojo, el error no se dice solo con el color (WCAG 1.4.1): borde horno de
+   2 px (el filete mas un aro interior), el texto del error con su "!" delante
+   y aria-invalid. El ambar solo no llega a 3:1 sobre la masa. */
+.pago-campo input.is-mal, .cuenta-campo input.is-mal { border-color: var(--horno); box-shadow: inset 0 0 0 1px var(--horno); }
+/* [styles.css 1215] */
+.pago-campo-error, .cuenta-campo-error { margin: .3rem 0 0; color: var(--horno); font: 700 .74rem/1.4 Arial, sans-serif; }
+/* [styles.css 1216] */
+.pago-campo-error::before, .cuenta-campo-error::before { content: "! " / ""; }
+/* [styles.css 1217] */
+.pago-campo-error[hidden], .cuenta-campo-error[hidden] { display: none; }
+/* [styles.css 1235] */
+.factura-otra .pago-campo { margin: 0; }
+/* [styles.css 1273] */
+/* El 000000 del codigo si tiene que quedarse tenue: el campo es grande y
+   monoespaciado, y un ejemplo con el mismo peso que los demas se leeria como
+   un codigo ya escrito. Va con el selector largo para ganarle en especificidad
+   a la regla de los ejemplos de arriba, que si no lo aclararia de menos. */
+.cuenta-campo input.campo-codigo::placeholder { color: var(--horno); letter-spacing: .4em; opacity: .35; }
+/* [cuenta.css 64] */
+.cuenta-vista .cuenta-campo { margin-bottom: .9rem; }
+/* [cuenta.css 91] */
+.cuenta-vista-crear .cuenta-pie .cuenta-aviso { flex-basis: 100%; margin: 0; }
+/* [cuenta.css 173] */
+@media (max-width: 680px) {
+  .cuenta-vista-crear .cuenta-pie .cuenta-aviso { margin: 0 0 .6rem; }
+}
+/* [cuenta.css 199] */
+/* Mis datos, en una columna: sin la forma de pago la hoja es corta, y en
+   la computadora se aprieta un poco el aire para que quepa sin bajar. */
+@media (min-width: 681px) {
+  .cuenta-vista-datos .cuenta-campo { margin-bottom: .6rem; }
+}
+
+/* ---- La cuenta en la cabecera (paso 6): el círculo y su ficha ---- */
+/* [styles.css 69] */
+/* Lo que alguien puede querer copiar: el codigo del recuadro de respaldo (si
+   no se puede seleccionar hay que copiarlo a mano, WCAG 3.3.8), el numero
+   ET-XXXX de un pedido y los datos y el correo de la cuenta. */
+input, textarea, address, .carta-horario, a[href^="tel:"], .codigo-valor, .cuenta-pedido-numero, .cuenta-datos dd, .cuenta-sesion-correo, .cuenta-menu-correo { -webkit-user-select: text; -ms-user-select: text; user-select: text; -webkit-touch-callout: default; }
+/* [styles.css 801] */
+/* El menu de la cuenta, colgando de su circulo hacia la izquierda: el circulo
+   esta en el borde derecho, asi que el menu se abre hacia la pagina. */
+.cuenta-menu { position: absolute; top: calc(100% + .6rem); right: 0; z-index: 11; display: flex; visibility: hidden; width: min(280px, calc(100vw - 32px)); flex-direction: column; gap: .1rem; padding: .45rem; opacity: 0; pointer-events: none; background: var(--papel); border: 1px solid var(--masa-linea); border-radius: var(--r-card); box-shadow: var(--shadow-float); color: var(--horno); transform: translateY(-8px) scale(.98); transform-origin: top right; transition: opacity var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out), visibility var(--dur-micro) var(--ease-out); }
+/* [styles.css 803] */
+/* Visible al instante, por lo mismo que el menu del telefono. */
+.cuenta-menu.is-open { visibility: visible; opacity: 1; pointer-events: auto; transform: none; transition: opacity var(--dur-fast) var(--ease-ui), transform var(--dur-fast) var(--ease-ui), visibility 0s; }
+/* [styles.css 804] */
+.cuenta-menu button { padding: .6rem .75rem; background: none; border: 0; border-radius: var(--r-chip); color: inherit; cursor: pointer; font: 700 .9rem Arial, sans-serif; text-align: left; transition: background-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui); }
+/* [styles.css 807] */
+/* En hover, ambar claro: el ambar de siempre sobre el fondo aclarado se
+   quedaba en 4,19:1 con letra de 14 px. */
+.con-puntero .cuenta-menu button:hover { background: var(--masa); color: var(--horno); }
+/* [styles.css 809] */
+/* Arriba, quien eres o un saludo; es lo primero que se lee al abrirlo. */
+.cuenta-menu-cabeza { padding: .65rem .75rem .75rem; }
+/* [styles.css 810] */
+.cuenta-menu-cabeza.is-dentro { display: flex; align-items: center; gap: .75rem; margin-bottom: .3rem; padding-bottom: .9rem; border-bottom: 1px solid var(--masa-linea); }
+/* [styles.css 811] */
+.cuenta-menu-cabeza.is-dentro > div { min-width: 0; }
+/* [styles.css 812] */
+.cuenta-menu-hola { margin: 0; color: var(--horno); font: 500 1.4rem/1.15 var(--letra-titulo); }
+/* [styles.css 813] */
+.cuenta-menu-dicho { margin: .3rem 0 0; color: var(--horno-suave); font: .84rem/1.45 Arial, sans-serif; }
+/* [styles.css 814] */
+.cuenta-menu-avatar { display: grid; width: 44px; height: 44px; flex: 0 0 auto; place-items: center; background: var(--ambar); border-radius: 50%; color: var(--horno); font: 700 1rem/1 Arial, sans-serif; }
+/* [styles.css 815] */
+.cuenta-menu-nombre, .cuenta-menu-correo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* [styles.css 816] */
+.cuenta-menu-nombre { margin: 0; color: var(--horno); font: 500 1.08rem/1.25 var(--letra-titulo); }
+/* [styles.css 817] */
+.cuenta-menu-correo { margin: .15rem 0 0; color: var(--horno-suave); font: .78rem/1.3 Arial, sans-serif; }
+/* [styles.css 820] */
+/* Cada opcion con su dibujo en ambar delante: se encuentra por la forma antes
+   que por la palabra. */
+.cuenta-menu .cuenta-menu-opcion { display: flex; min-height: 44px; align-items: center; gap: .75rem; }
+/* [styles.css 821] */
+.cuenta-menu-opcion > span:not(.cuenta-menu-numero) { flex: 1; }
+/* [styles.css 822] */
+.cuenta-menu-opcion .cuenta-icono { width: 20px; height: 20px; flex: 0 0 auto; color: var(--horno); }
+/* [styles.css 823] */
+.cuenta-menu-numero { display: grid; min-width: 24px; height: 22px; padding: 0 7px; place-items: center; background: rgba(232, 168, 124, .3); border-radius: var(--r-pill); color: var(--horno); font: 700 .74rem/1 Arial, sans-serif; font-variant-numeric: tabular-nums; }
+/* [styles.css 824] */
+.cuenta-menu-numero[hidden] { display: none; }
+/* [styles.css 825] */
+.cuenta-menu-raya { margin: .3rem .5rem; border: 0; border-top: 1px solid var(--masa-linea); }
+/* [styles.css 827] */
+/* Salir va en el tono de "cerrado" del pie: se distingue sin gritar. */
+.cuenta-menu .is-salir, .cuenta-menu .is-salir .cuenta-icono { color: var(--horno-suave); }
+/* [styles.css 828] */
+.con-puntero .cuenta-menu .is-salir:hover, .con-puntero .cuenta-menu .is-salir:hover .cuenta-icono { color: var(--horno); }
+/* [styles.css 830] */
+/* Fuera de sesion, las dos puertas: entrar es la que mas se usa y va llena. */
+.cuenta-menu .cuenta-menu-principal, .cuenta-menu .cuenta-menu-secundario { display: block; margin: 0 .3rem; font: 700 .9rem Arial, sans-serif; text-decoration: none; padding: .75rem; border-radius: var(--r-btn); text-align: center; }
+/* [styles.css 831] */
+.cuenta-menu .cuenta-menu-principal { background: var(--ambar); color: var(--horno); }
+/* [styles.css 832] */
+.con-puntero .cuenta-menu .cuenta-menu-principal:hover { background: var(--ambar-claro); color: var(--horno); }
+/* [styles.css 833] */
+.cuenta-menu .cuenta-menu-secundario { margin-top: .4rem; margin-bottom: .3rem; border: 1px solid var(--horno); }
+/* [styles.css 952] */
+/* La entrada a la cuenta vive en la navegacion, sobre el horno. Es solo el
+   dibujo: un circulo crema macizo, del tamano de un objetivo tactil, que
+   no compite en ancho con los tres enlaces de al lado. */
+.nav-cuenta { display: grid; width: 44px; height: 44px; flex: 0 0 auto; place-items: center; padding: 0; background: var(--masa); border: 1px solid var(--masa); border-radius: 50%; color: var(--horno); cursor: pointer; transition: background-color var(--dur-fast) var(--ease-ui), border-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui); }
+/* [styles.css 953] */
+.con-puntero .nav-cuenta:hover { background: var(--papel); border-color: var(--papel); color: var(--horno); }
+/* [styles.css 954] */
+.nav-cuenta .nav-cuenta-icono { width: 22px; height: 22px; transform-origin: center; transition: transform var(--dur-fast) var(--ease-out); }
+/* [styles.css 955] */
+.con-puntero .nav-cuenta:not(.is-dentro):not([aria-current="page"]):hover .nav-cuenta-icono { transform: translateY(-2px) rotate(-7deg) scale(1.08); }
+/* [styles.css 957] */
+/* Con y sin sesion es el mismo circulo crema; las iniciales sustituyen al icono. */
+.nav-cuenta-iniciales { font: 700 .88rem/1 Arial, sans-serif; letter-spacing: .01em; transition: transform var(--dur-fast) var(--ease-out); }
+/* [styles.css 958] */
+.con-puntero .nav-cuenta.is-dentro:not([aria-expanded="true"]):not([data-vista-cuenta="true"]):hover .nav-cuenta-iniciales { transform: translateY(-1px) scale(1.05); }
+/* [styles.css 959] */
+.con-puntero .nav-cuenta.is-dentro[aria-expanded="true"], .con-puntero .nav-cuenta.is-dentro[data-vista-cuenta="true"],
+.nav-cuenta[aria-expanded="true"], .nav-cuenta[data-vista-cuenta="true"], .nav-cuenta[aria-current="page"] { background: var(--papel); border-color: var(--papel); color: var(--horno); box-shadow: 0 0 0 2px rgba(255, 253, 248, .18); }
+/* [styles.css 961] */
+.con-puntero .nav-cuenta:is([aria-expanded="true"], [data-vista-cuenta="true"], [aria-current="page"]):hover { background: var(--papel); border-color: var(--papel); color: var(--horno); }
+/* [styles.css 986] */
+@media (prefers-reduced-motion: reduce) {
+  .con-puntero .nav-cuenta:hover .nav-cuenta-icono, .con-puntero .nav-cuenta:hover .nav-cuenta-iniciales,
+  .con-puntero .floating-whatsapp.is-canasta:hover .canasta-icono { transform: none; }
+}
+/* [cuenta.css 17] */
+/* En el sitio presentado las opciones eran todas botones; aqui "Mis datos" y "Mis
+   pedidos" son enlaces a sus vistas, con el mismo aspecto. */
+.cuenta-menu a.cuenta-menu-opcion { padding: .6rem .75rem; border-radius: var(--r-chip); color: inherit; font: 700 .9rem Arial, sans-serif; text-decoration: none; transition: background-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui); }
+/* [cuenta.css 19] */
+/* Ambar claro y no ambar, como los botones (4,19:1 se quedaba corto). */
+.con-puntero .cuenta-menu a.cuenta-menu-opcion:hover { background: rgba(255, 255, 255, .1); color: var(--ambar-claro); }
+/* [cuenta.css 22] */
+/* El anillo de siempre es horno, y la ficha tambien: sobre ella se ve el
+   halo ambar y un filete claro por dentro. */
+.cuenta-menu .cuenta-menu-opcion:focus-visible { outline: 2px solid var(--papel); outline-offset: -2px; box-shadow: 0 0 0 3px var(--ambar); }
+/* [cuenta.css 24] */
+/* La silueta es un enlace: sin el subrayado de los enlaces. */
+a.nav-cuenta { text-decoration: none; }
+
+/* ---- El corazón de favoritos y su hoja (paso 6) ---- */
+/* [vistas.css 880] */
+/* ---- Favoritos: el corazon de la ficha y la hoja que pide sesion --------- */
+.boton-favorito { position: absolute; top: 6px; right: 6px; z-index: 1; display: grid; width: 44px; height: 44px; padding: 0; place-items: center; background: color-mix(in srgb, var(--papel) 88%, transparent); border: 1px solid var(--masa-linea); border-radius: 50%; color: var(--horno); cursor: pointer; transition: transform var(--dur-micro) var(--ease-ui), background-color var(--dur-micro) var(--ease-ui); }
+/* [vistas.css 881] */
+.boton-favorito:active { transform: scale(.92); }
+/* [vistas.css 882] */
+.boton-favorito .ico-corazon { width: 24px; height: 24px; transition: fill var(--dur-micro) var(--ease-ui), stroke var(--dur-micro) var(--ease-ui); }
+/* [vistas.css 883] */
+.boton-favorito.is-activo { border-color: var(--rojo); color: var(--rojo); }
+/* [vistas.css 884] */
+.boton-favorito.is-activo .ico-corazon { fill: var(--rojo); }
+/* [vistas.css 885] */
+.con-puntero .boton-favorito:hover { background: var(--papel); }
+/* [vistas.css 886] */
+@media (prefers-reduced-motion: reduce) {
+  .boton-favorito, .boton-favorito .ico-corazon { transition: none; }
+}
+/* [vistas.css 888] */
+/* La hoja de "Inicia sesion para guardar favoritos" cubre la pagina, no la canasta. */
+.pide-cuenta-fija { position: fixed; z-index: 60; }
+/* [vistas.css 889] */
+@media (min-width: 681px) {
+  .pide-cuenta-fija { align-items: center; justify-content: center; }
+  .pide-cuenta-fija .pide-cuenta-hoja { width: min(26rem, calc(100% - 2rem)); border-radius: 22px; }
+}

@@ -22,12 +22,20 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "sql-wasm-browser.wasm",
+                "input": "node_modules/sql.js/dist",
+                "output": "sqljs"
               }
             ],
             "styles": [
               "node_modules/@fontsource-variable/fraunces/full.css",
               "node_modules/@fontsource-variable/fraunces/full-italic.css",
               "src/styles.css"
+            ],
+            "allowedCommonJsDependencies": [
+              "sql.js"
             ]
           },
           "configurations": {
@@ -40,8 +48,8 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "12kB",
-                  "maximumError": "16kB"
+                  "maximumWarning": "20kB",
+                  "maximumError": "24kB"
                 }
               ],
               "outputHashing": "all",
@@ -64,6 +72,17 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "local": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.local.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -76,6 +95,9 @@
             },
             "development": {
               "buildTarget": "el-tradicional:build:development"
+            },
+            "local": {
+              "buildTarget": "el-tradicional:build:local"
             }
           },
           "defaultConfiguration": "development"

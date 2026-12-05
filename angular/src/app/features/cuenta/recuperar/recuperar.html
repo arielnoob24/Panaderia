@@ -1,0 +1,75 @@
+<app-marco-cuenta paso="recuperar" titulo="Recuperar la contraseña">
+  <div class="pasos-cuenta">
+    <div class="paso-marco">
+      @switch (paso()) {
+        @case ('correo') {
+          <div #caja class="cuenta-formulario recuperar-paso recuperar-paso-correo" (keydown)="alTeclear($event)">
+            <div class="cuenta-cuerpo">
+              <p class="cuenta-maqueta recuperar-limite">
+                Si hay una cuenta con ese correo, te llega el código; si no, no llega nada (así nadie puede averiguar qué
+                correos tienen cuenta).
+              </p>
+              <p class="recuperar-dicho">Escribe el correo de tu cuenta y te enviaremos un código para cambiar tu contraseña.</p>
+              <app-campo-cuenta #campoCorreo id="recuperar-correo" etiqueta="Correo" tipo="email" autocompletar="email" [largo]="80"
+                                ayuda="tu@correo.com" [control]="correo" [error]="errorCorreo()" (dejar)="alDejarCorreo()" />
+            </div>
+            <div class="cuenta-pie">
+              <p class="cuenta-aviso" role="alert" [hidden]="!aviso()">@if (aviso()) { <span class="texto-suave">{{ aviso() }}</span> }</p>
+              <button class="button button-yellow cuenta-recuperar" type="button" [attr.aria-disabled]="ocupado()" (click)="alPedir()">
+                {{ ocupado() ? 'Enviando el código…' : 'Enviarme el código' }}
+              </button>
+              <p class="cuenta-otro-paso">
+                ¿Ya la recordaste? <a class="cuenta-otro-enlace" routerLink="/cuenta/entrar" [state]="{ pagar: pagar }">Inicia sesión</a>
+              </p>
+              <p class="cuenta-otro-paso">
+                ¿No tienes cuenta? <a class="cuenta-otro-enlace" routerLink="/cuenta/crear" [state]="{ pagar: pagar }">Créala</a>
+              </p>
+            </div>
+          </div>
+        }
+        @case ('codigo') {
+          <div class="cuenta-formulario recuperar-paso recuperar-paso-codigo">
+            <div class="cuenta-cuerpo">
+              <p class="codigo-dicho recuperar-dicho">
+                Escribe el código de 6 cifras que enviamos a <strong class="codigo-correo">{{ auth.recuperacion()?.correo }}</strong>.
+                Caduca a los 10 minutos.
+              </p>
+              <app-casillas-codigo #casillas idError="cuenta-recuperar-codigo-error" [mal]="!!errorCodigo()"
+                                   (cambio)="alCambiarCodigo($event)" (enter)="comprobar($event)" />
+              <p class="cuenta-campo-error codigo-error" id="cuenta-recuperar-codigo-error" [hidden]="!errorCodigo()">
+                @if (errorCodigo()) { <span class="texto-suave">{{ errorCodigo() }}</span> }
+              </p>
+              <button class="codigo-reenviar" type="button" [disabled]="quedan() > 0 || ocupado()" (click)="alReenviar()">
+                {{ ocupado() ? 'Enviando…' : quedan() > 0 ? 'Enviar otro código en ' + quedan() + 's' : 'Enviar otro código' }}
+              </button>
+            </div>
+            <div class="cuenta-pie">
+              <p class="cuenta-aviso" role="alert" [hidden]="!aviso()">@if (aviso()) { <span class="texto-suave">{{ aviso() }}</span> }</p>
+              <button class="button button-yellow cuenta-recuperar" type="button" (click)="comprobar(casillas.codigo)">Comprobar el código</button>
+              <button class="cuenta-cambiar" type="button" (click)="cambiarCorreo()">Cambiar el correo</button>
+            </div>
+          </div>
+        }
+        @case ('clave') {
+          <div #caja class="cuenta-formulario recuperar-paso recuperar-paso-clave" (keydown)="alTeclear($event)">
+            <div class="cuenta-cuerpo">
+              <p class="recuperar-dicho">Escribe tu contraseña nueva: la de antes deja de valer.</p>
+              <app-campo-cuenta #campoClave id="recuperar-clave" etiqueta="Contraseña nueva" [clave]="true" autocompletar="new-password"
+                                [largo]="40" describe="recuperar-clave-reglas" [control]="claves.controls.clave" [error]="errorClave()">
+                <app-reglas-clave id="recuperar-clave-reglas" [clave]="claves.controls.clave.value" />
+              </app-campo-cuenta>
+              <app-campo-cuenta #campoRepite id="recuperar-repite" etiqueta="Repite la contraseña nueva" [clave]="true"
+                                autocompletar="new-password" [largo]="40" [control]="claves.controls.repite" [error]="errorRepite()" />
+            </div>
+            <div class="cuenta-pie">
+              <p class="cuenta-aviso" role="alert" [hidden]="!aviso()">@if (aviso()) { <span class="texto-suave">{{ aviso() }}</span> }</p>
+              <button class="button button-yellow cuenta-recuperar" type="button" [attr.aria-disabled]="ocupado()" (click)="alCambiarClave()">
+                Cambiar la contraseña
+              </button>
+            </div>
+          </div>
+        }
+      }
+    </div>
+  </div>
+</app-marco-cuenta>

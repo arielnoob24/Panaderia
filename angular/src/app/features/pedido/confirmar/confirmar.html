@@ -1,0 +1,156 @@
+<section id="confirmar" class="checkout section-pad" [class.is-procesando]="procesando()">
+  <div class="container">
+    <app-cabeza-pedido titulo="Confirmar el pedido" />
+    <div class="checkout-paso" data-checkout="pedido">
+      <div class="checkout-grid">
+        <div class="checkout-datos" (keydown)="alTeclear($event)">
+          <p class="pago-demo"><strong>No se procesa ningún cobro real.</strong> Los datos de la tarjeta no se guardan ni se envían.</p>
+
+          <!-- ¿Cómo lo quieres? Retirando (gratis) o a domicilio. -->
+          <fieldset class="canasta-entrega">
+            <legend>¿Cómo lo quieres?</legend>
+            <div class="canasta-opciones">
+              <label>
+                <input type="radio" name="canasta-entrega" value="retiro" [checked]="!domicilio()" (change)="alModo('retiro')" />
+                <span>Paso retirando<small>Gratis</small></span>
+              </label>
+              <label>
+                <input type="radio" name="canasta-entrega" value="domicilio" [checked]="domicilio()" (change)="alModo('domicilio')" />
+                <span>A domicilio<small>{{ dinero(envio) }}</small></span>
+              </label>
+            </div>
+            <div class="canasta-local" [hidden]="domicilio()">
+              <p class="canasta-local-titulo">Esquina de Eloy Alfaro y Gabriel Espinosa</p>
+              <p class="canasta-local-dato">Tena, Napo. Te esperamos en el mostrador.</p>
+              <a class="mapa-ruta" [href]="mapa" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21.4c0 0-6.6-5.3-6.6-10.1a6.6 6.6 0 0 1 13.2 0c0 4.8-6.6 10.1-6.6 10.1Z" /><circle cx="12" cy="11" r="2.4" /></svg>Cómo llegar <span aria-hidden="true">↗</span>
+                <span class="sr-only"> (abre en una pestaña nueva)</span>
+              </a>
+              <p class="canasta-local-hora">{{ retiro }}</p>
+            </div>
+            <div class="canasta-direccion" [hidden]="!domicilio()">
+              <label for="canasta-dir">¿A dónde lo llevamos?</label>
+              <input id="canasta-dir" type="text" autocomplete="street-address" placeholder="Calle, número y barrio" aria-describedby="canasta-dir-error"
+                     [attr.aria-invalid]="avisoDir()" [value]="inicial.entrega.direccion" maxlength="80"
+                     (input)="alCampoEntrega('direccion', $event, 80)" (blur)="alDejarDir()" />
+              <p class="canasta-aviso" id="canasta-dir-error" role="alert" [hidden]="!avisoDir()">Escribe la dirección para poder llevarlo.</p>
+              <div class="dir-detalle">
+                <div>
+                  <label for="canasta-piso">Piso, departamento u oficina</label>
+                  <input id="canasta-piso" type="text" autocomplete="address-line2" placeholder="Torre B, piso 3, dpto. 302"
+                         [value]="inicial.entrega.piso" maxlength="60" (input)="alCampoEntrega('piso', $event, 60)" />
+                </div>
+                <div>
+                  <label for="canasta-ref">Una referencia para encontrarlo</label>
+                  <input id="canasta-ref" type="text" placeholder="Portón verde, frente a la cancha"
+                         [value]="inicial.entrega.referencia" maxlength="80" (input)="alCampoEntrega('referencia', $event, 80)" />
+                </div>
+              </div>
+              <label for="canasta-notas">Indicaciones para quien entrega <small>(opcional)</small></label>
+              <textarea id="canasta-notas" rows="2" maxlength="250" placeholder="Timbre dañado, llamar al llegar. Hay perro."
+                        [value]="inicial.entrega.notas" (input)="alCampoEntrega('notas', $event, 250)"></textarea>
+            </div>
+          </fieldset>
+
+          <!-- ¿Cómo quieres pagar? La tarjeta es de mentira y lo dice. -->
+          <fieldset class="canasta-entrega pago-metodos">
+            <legend>¿Cómo quieres pagar?</legend>
+            <div class="canasta-opciones">
+              <label><input type="radio" name="canasta-metodo" value="efectivo" [checked]="metodo() === 'efectivo'" (change)="alMetodo('efectivo')" /><span>Efectivo</span></label>
+              <label><input type="radio" name="canasta-metodo" value="tarjeta" [checked]="metodo() === 'tarjeta'" (change)="alMetodo('tarjeta')" /><span>Tarjeta</span></label>
+            </div>
+          </fieldset>
+          <div class="pago-detalle" data-detalle="efectivo" [hidden]="metodo() !== 'efectivo'">
+            <p class="pago-dato pago-efectivo">{{ efectivo() }}</p>
+          </div>
+          <div class="pago-detalle" data-detalle="tarjeta" [hidden]="metodo() !== 'tarjeta'">
+            <p class="pago-prueba">
+              Tarjeta de prueba: <strong>4242 4242 4242 4242</strong>, cualquier vencimiento futuro y CVV 123. No escribas una tarjeta de verdad.
+            </p>
+            <app-campo-pago id="pago-numero" etiqueta="Número de la tarjeta" teclado="numeric" ayuda="4242 4242 4242 4242" [largo]="19"
+                            [marcarMal]="true" [valor]="tarjeta().numero" [error]="erroresT()('numero')"
+                            (cambio)="alTarjeta('numero', $event)" (dejar)="tocarT('numero')" />
+            <div class="pago-fila">
+              <app-campo-pago id="pago-vence" etiqueta="Vencimiento" teclado="numeric" ayuda="MM/AA" [largo]="5" [marcarMal]="true"
+                              [valor]="tarjeta().vence" [error]="erroresT()('vence')" (cambio)="alTarjeta('vence', $event)" (dejar)="tocarT('vence')" />
+              <app-campo-pago id="pago-cvv" etiqueta="CVV" teclado="numeric" ayuda="123" [largo]="3" [marcarMal]="true"
+                              [valor]="tarjeta().cvv" [error]="erroresT()('cvv')" (cambio)="alTarjeta('cvv', $event)" (dejar)="tocarT('cvv')" />
+            </div>
+            <app-campo-pago id="pago-titular" etiqueta="Nombre del titular" ayuda="Como aparece en la tarjeta" [largo]="60" [marcarMal]="true"
+                            [valor]="tarjeta().titular" [error]="erroresT()('titular')" (cambio)="alTarjeta('titular', $event)" (dejar)="tocarT('titular')" />
+          </div>
+
+          <!-- Datos para la factura: a mi nombre o a nombre de otra persona. -->
+          <fieldset class="canasta-entrega factura-bloque">
+            <legend>Datos para la factura</legend>
+            <div class="canasta-opciones">
+              <label><input type="radio" name="canasta-factura" value="mi" [checked]="!pedido.factura().aOtro" (change)="alAOtro(false)" /><span>A mi nombre</span></label>
+              <label><input type="radio" name="canasta-factura" value="otro" [checked]="pedido.factura().aOtro" (change)="alAOtro(true)" /><span>A nombre de otra persona</span></label>
+            </div>
+            <div class="factura-mia" [hidden]="pedido.factura().aOtro">
+              <p class="factura-dato">
+                <strong class="factura-mi-nombre">{{ auth.cuenta()?.nombre || 'Tu nombre' }}</strong><br />
+                <span class="factura-mi-correo">{{ auth.cuenta()?.correo }}</span>
+              </p>
+              <p class="factura-nota">Son los datos de tu cuenta. Si te falta la cédula o el RUC, elige la otra opción y escríbelos.</p>
+            </div>
+            <div class="factura-otra" [hidden]="!pedido.factura().aOtro">
+              <app-campo-pago id="factura-nombre" etiqueta="Nombre o razón social" ayuda="A quién se le factura" [largo]="80"
+                              [valor]="inicial.factura.nombre" [error]="erroresF()('nombre')"
+                              (cambio)="alCampoFactura('nombre', $event, 80)" (dejar)="tocarF('nombre')" />
+              <app-campo-pago id="factura-ident" etiqueta="Cédula o RUC" teclado="numeric" ayuda="10 dígitos, o 13 si es RUC" [largo]="13"
+                              [valor]="inicial.factura.ident" [error]="erroresF()('ident')"
+                              (cambio)="alCampoFactura('ident', $event, 13)" (dejar)="tocarF('ident')" />
+              <div class="pago-campo">
+                <label for="factura-correo">Correo para enviarle la factura <small>(opcional)</small></label>
+                <input id="factura-correo" type="email" autocomplete="off" maxlength="120" placeholder="Si se la quieres hacer llegar a esa persona"
+                       [value]="inicial.factura.correo" (input)="alCampoFactura('correo', $any($event.target), 120)" />
+              </div>
+              <div class="pago-campo">
+                <label for="factura-dir">Dirección <small>(opcional)</small></label>
+                <input id="factura-dir" type="text" autocomplete="off" maxlength="160" placeholder="La que debe constar en la factura"
+                       [value]="inicial.factura.direccion" (input)="alCampoFactura('direccion', $any($event.target), 160)" />
+              </div>
+              <p class="factura-nota">El comprobante del pedido sigue llegando a tu correo; esto es solo a nombre de quién sale la factura.</p>
+            </div>
+          </fieldset>
+        </div>
+
+        <!-- La columna de la derecha: lo que llevas, las sumas y el botón. -->
+        <div class="checkout-resumen">
+          <div class="pedido-resumen">
+            <div class="resumen-cabeza">
+              <h2 class="recibo-titulo">Tu pedido</h2>
+              <p class="resumen-cuenta">{{ productos(pedido.unidades()) }}</p>
+            </div>
+            <ul class="recibo-lista resumen-lista">
+              @for (par of pedido.lineas(); track par[0]) {
+                <li><span>{{ par[1].cantidad }} × {{ par[1].nombre }}</span><span>{{ dinero(par[1].precio * par[1].cantidad) }}</span></li>
+              }
+            </ul>
+            <button class="resumen-editar" type="button" (click)="editarCanasta()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 19.5l.9-4 10.6-10.6a1.9 1.9 0 0 1 2.7 0l.4.4a1.9 1.9 0 0 1 0 2.7L8.5 18.6l-4 .9Z" /><path d="M13.8 7.2l3 3" /></svg>Editar la canasta
+            </button>
+          </div>
+          <dl class="canasta-desglose">
+            <div><dt>Subtotal</dt><dd class="desglose-subtotal">{{ dinero(sumas().subtotal) }}</dd></div>
+            <div><dt>Envío</dt><dd class="desglose-envio">{{ textoEnvio(sumas().envio) }}</dd></div>
+            <div class="desglose-suma"><dt>Total</dt><dd class="desglose-total">{{ dinero(sumas().total) }}</dd></div>
+          </dl>
+          <div class="pago-canal">
+            <h2 class="pago-canal-titulo">Dónde te llega el comprobante</h2>
+            <p class="pago-canal-dato">A <strong class="pago-canal-correo">{{ auth.cuenta()?.correo }}</strong>, el correo verificado de tu cuenta.</p>
+          </div>
+          <div class="canasta-pie">
+            <p class="canasta-aviso pago-error" role="alert" [hidden]="!errorPago()">{{ errorPago() }}</p>
+            <button #pagar class="button button-pagar canasta-pagar" type="button" [disabled]="procesando() || vacia()"
+                    [attr.aria-disabled]="procesando() || vacia()" (click)="alPagar()">
+              @if (procesando()) { <span class="pago-girando" aria-hidden="true"></span> Procesando el pago… } @else { {{ textoPagar() }} }
+            </button>
+            <p class="canasta-nota">No se cobra ni un centavo.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

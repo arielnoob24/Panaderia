@@ -5,7 +5,7 @@
   @if (!producto().disponible) {
     <span class="product-tag agotado">Agotado</span>
   }
-  <!-- El corazón de favoritos llega con la cuenta (paso 6). -->
+  <app-boton-favorito [nombre]="producto().nombre" />
 </div>
 <div class="product-info">
   <!-- Sin nombre conocido no se pone rótulo: mejor nada que 'bebidas-frias'. -->

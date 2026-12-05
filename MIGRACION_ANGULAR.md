@@ -547,10 +547,37 @@ npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuz
   - "Guardar como mi canasta predeterminada" sale solo con sesión;
   - confirmar, pagar y el comprobante (`PedidoService.cumplir()` ya está).
 
+**(f) Paso 6, la cuenta, el login y el pago** (5 de diciembre de 2026):
+- **Qué hay:** login propio contra `/auth/*` de la API v18 (entrar, crear la cuenta, verificar el correo con 6 casillas, recuperar la contraseña en 3 pasos), la ficha de la cuenta en la cabecera, Mis datos, Mis pedidos (con el resumen en SQLite y "Descargar en CSV"), Mis favoritos (y el corazón de cada ficha), Mi canasta predeterminada, Forma de pago, `/confirmar` (entrega, pago simulado de 1,5 s, factura, `POST /pedidos`, IndexedDB y EmailJS) y `/comprobante`.
+- **Dónde:**
+  - `core/auth/`: `AuthService` (la sesión), `auth.interceptor.ts` (Bearer solo a `environment.apiUrl`; un 401 fuera de `/auth/` cierra la sesión), `auth.guards.ts` (`sesionGuard`, `sinSesionGuard`, `pendienteGuard` y `rolGuard` para `canMatch`) y `jwt.ts` (lee `exp`, `sub` y `roles`; la firma la mira la API);
+  - `core/api.ts` (`pedirApi` con su espera), `core/cuenta/` (reglas, favoritos, canasta predeterminada, SQLite, CSV), `core/pedido/` (`cobro.ts`, `pedidos.service.ts`, `pedir-otra-vez.ts`), `core/almacenamiento/historial.ts` (IndexedDB), `core/correo.ts` (EmailJS) y `core/admin/panel.service.ts` (`GET /admin/yo`, para enseñar "Panel" en la ficha);
+  - `features/cuenta/` (las páginas y sus piezas: marco, campo, casillas, reglas de la clave) y `features/pedido/` (confirmar, comprobante y sus guards).
+- **El token:** se guarda con `StorageService.guardarSeguro` (AES-GCM en `sessionStorage`, sin cambiar el algoritmo) y vive en una signal para el interceptor y los guards. Se carga con `provideAppInitializer` antes de la primera navegación y se mira si venció al arrancar y en cada `NavigationStart`. Los roles del token son solo para la interfaz.
+- **Formularios reactivos:** entrar, crear, Mis datos y recuperar usan `FormGroup`/`FormControl` con las reglas de React como validadores (`shared/formularios/validadores.ts`); lo que se manda pasa por `limpiarLinea` (sin caracteres de control ni espacios de más). Los errores salen en los mismos momentos que en React (al dejar el campo o al enviar).
+- **Lo guardado es compatible con React:** `eltradicional-cuenta`, `tradicional:favoritos:<correo>`, `tradicional:canasta-fija:<correo>`, `eltradicional-pendiente`, `eltradicional-envio-clave`, `eltradicional-recibo` y la base IndexedDB `eltradicional`/`pedidos`.
+- **Diferencias con React que pone la API** (React hablaba con Supabase Auth):
+  1. **Recuperar:** la API comprueba el código junto con la clave nueva (`/auth/recuperar/verificar`). El paso del código solo mira el largo, los 10 minutos y los 5 intentos; si el código no era, se sabe al cambiar la clave y se vuelve a las casillas con un intento menos. El texto "Código correcto." del tercer paso se quitó, porque todavía no se sabe.
+  2. **"Enviar otro código" al verificar** vuelve a llamar a `/auth/registro`, que pide la contraseña: se guarda solo en memoria. Si se recargó la página, se pide volver a escribir los datos.
+  3. **La dirección al crear la cuenta:** la API no la recibe en el registro; se guarda con `PUT /cuenta` justo después de verificar.
+  4. **Entrar con una cuenta sin verificar** da el 401 genérico de la API; React reenviaba el código y llevaba a verificar.
+- **Sin Motion**, como en los pasos 3 a 5: el ✓ de los requisitos, los errores, el cambio de paso de recuperar, "Guardado ✓" y la apertura de cada pedido aparecen sin animar.
+- **CSS:** `cuenta.css` (lo carga `MarcoCuenta`) y `pedido.css` (lo carga `CabezaPedido`), sin encapsular; los campos, los avisos, la ficha de la cuenta y el corazón, en `src/styles.css`. El presupuesto de CSS por componente subió a 20/24 kB en `angular.json`: las dos hojas son de páginas enteras.
+- **sql.js 1.17.0** (la misma de React) se carga con `import()` solo en Mis pedidos; su `.wasm` lo copia el build a `/sqljs` y va en `allowedCommonJsDependencies` para que el build no avise.
+- **Probado:**
+  - `ng test`: 75 de 75 (jwt, reglas, cobro, pedir otra vez y la sesión con el interceptor y los guards);
+  - **recorrido en Chrome contra Supabase local** (`angular/pruebas/recorrido.mjs`, con `ng serve --configuration local`): tienda, corazón sin sesión, "Ir a pagar", crear la cuenta, código de mailpit, pago, comprobante, Mis pedidos con el resumen en SQLite, corazón con sesión, salir, clave mala, entrar, recargar con la sesión y recuperar la contraseña. Todo bien, sin errores de consola. EmailJS cortado en la prueba.
+  - Pendiente: entrar con `USU0000006` contra la API publicada (la clave la escribe Efraín).
+
 **(g) Para revisar** (el flujo como producto vendible; no se cambia nada mientras se migra):
 - Una página `/producto/:id` con la foto grande, la descripción, los tamaños y el precio. Hoy el detalle es solo la ficha.
 - Con el respaldo (`data/productos.json`) la tienda puede mostrar como disponible algo que en la base está agotado. Como producto, conviene avisar "catálogo sin conexión" y no dejar pagar hasta que vuelva la API.
 - La canasta vive solo en el navegador (`localStorage`): quien entra con su cuenta en otro dispositivo no la encuentra, y la canasta no se entera si un producto se agota mientras espera.
+- Recuperar la contraseña pide el código y después la clave, pero la API los comprueba juntos: un código mal escrito se descubre recién al cambiar la clave. Una ruta que compruebe solo el código haría el flujo más claro.
+- "Enviar otro código" al verificar vuelve a registrar la cuenta y necesita la contraseña; tras recargar la página no se puede pedir otro sin escribir todo de nuevo. Una ruta `/auth/reenviar` lo arreglaría.
+- Entrar con una cuenta sin verificar dice "correo o contraseña no son correctos": quien olvidó verificar no sabe qué pasa.
+- Mis pedidos dice "Quedan guardados en este navegador y en ninguna otra parte", pero ahora también vienen de la base (`GET /pedidos`): el texto ya no es cierto.
+- Favoritos y canasta predeterminada viven solo en el navegador, por correo: en otro dispositivo la cuenta no los tiene.
 
 ### 10.5 Lo que NO debe hacerse
 

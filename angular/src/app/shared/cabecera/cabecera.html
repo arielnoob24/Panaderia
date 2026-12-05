@@ -28,9 +28,9 @@
     </nav>
 
     <div class="nav-acciones">
-      <!-- Aquí entra lo que pone el marco de la tienda: el botón de la
-           canasta (y, en el paso 6, la cuenta antes que ella). Así la
-           cabecera, que es compartida, no depende de la tienda. -->
+      <!-- Aquí entra lo que pone el marco de la tienda: la cuenta y el
+           botón de la canasta. Así la cabecera, que es compartida, no
+           depende de la tienda. -->
       <ng-content />
       <button #botonMenu class="menu-toggle" type="button" aria-controls="main-nav"
               [attr.aria-expanded]="menuAbierto()" [attr.aria-label]="menuAbierto() ? 'Cerrar menú' : 'Abrir menú'"

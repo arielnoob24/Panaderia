@@ -3,7 +3,9 @@ import {
   signal, viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { AvisosService } from '../../../../core/avisos.service';
+import { CanastaFijaService } from '../../../../core/cuenta/canasta-fija.service';
 import { CatalogoService } from '../../../../core/catalogo/catalogo.service';
 import { dinero } from '../../../../core/catalogo/producto';
 import {
@@ -38,6 +40,8 @@ export class Canasta {
   private readonly catalogo = inject(CatalogoService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
+  protected readonly auth = inject(AuthService);
+  protected readonly fija = inject(CanastaFijaService);
 
   protected readonly dinero = dinero;
   protected readonly lineas = this.pedido.lineas;
@@ -160,13 +164,26 @@ export class Canasta {
     this.despues(() => this.canasta.deshacerBoton?.focus());
   }
 
+  // ---- Guardar como mi canasta predeterminada (solo con sesión) ----
+  protected guardarComoFija(): void {
+    this.fija.poner(this.lineas().map(([, l]) => ({ nombre: l.nombre, cantidad: l.cantidad })));
+    this.avisos.avisar('Guardaste esta canasta como tu canasta predeterminada. La encuentras en tu cuenta.');
+  }
+
   // ---- Ir a pagar ----
   // Pagar pide una cuenta con el correo verificado (el comprobante va a ese
-  // correo). La cuenta llega en el paso 6: hasta entonces siempre sale la
-  // hoja de "Inicia sesión para pagar", como en React sin sesión.
+  // correo). Sin ella sale la hoja de "Inicia sesión para pagar" dentro de la
+  // canasta. Con ella, la canasta se cierra y se va a /confirmar; si ya se
+  // estaba ahí ("Editar la canasta"), solo se cierra.
   protected irAPagar(): void {
     if (!this.hayAlgo()) return;
-    this.canasta.pide.set({ tiene: false });
+    if (this.auth.dentro()) {
+      const yaAhi = this.router.url.split('?')[0] === '/confirmar';
+      this.canasta.cerrar(yaAhi);
+      if (!yaAhi) this.router.navigate(['/confirmar']);
+      return;
+    }
+    this.canasta.pide.set({ tiene: this.auth.hayCuenta() });
     this.despues(() => this.hojaCuenta().enfocar());
   }
 

@@ -189,6 +189,14 @@ export class StorageService {
     }
   }
 
+  borrarPestana(nombre: string): void {
+    try {
+      sessionStorage.removeItem(nombre);
+    } catch {
+      // sin sessionStorage no hay nada que borrar
+    }
+  }
+
   // ---- La marca de la última vez que se guardó el pedido (cookie) ---------
   // Como servicios/storage.js de React: la misma cookie, que dura un mes. La
   // canasta la enseña: "Tu pedido se guardó hoy a las 14:05...".

@@ -65,3 +65,11 @@ export function horarioDeHoy(ahora = new Date()): Horario {
     antesDeAbrir: minuto < aMinutos(abre),
   };
 }
+
+// Lo que se dice en /confirmar a quien pasa a retirar.
+export const textoRetiro = ({ festivo, abierto, antesDeAbrir, abre, cierra }: Horario): string => {
+  if (festivo) return 'Hoy no horneamos: es día festivo.';
+  if (abierto) return `Puedes retirarlo hoy hasta las ${cierra}.`;
+  if (antesDeAbrir) return `Hoy abrimos a las ${abre}.`;
+  return 'Hoy ya cerramos.';
+};

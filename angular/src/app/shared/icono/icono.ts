@@ -3,7 +3,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 // Los dibujos de línea del sitio (frontend/src/comun/iconos.jsx), con el
 // mismo trazo. Son decorativos (aria-hidden): el texto de al lado ya dice
 // qué son. "clase" deja que cada sitio los mida con su CSS (por defecto .ico).
-export type NombreIcono = 'hogaza' | 'pastelito' | 'botella' | 'trigo' | 'pin' | 'cesta' | 'basurero' | 'persona';
+export type NombreIcono = 'hogaza' | 'pastelito' | 'botella' | 'trigo' | 'pin' | 'cesta' | 'basurero' | 'persona'
+  | 'corazon' | 'recibo' | 'canasta' | 'tarjeta' | 'barras' | 'salir';
 
 // El icono de cada categoría (la cinta del inicio y "Filtrar por"). Una
 // categoría sin dibujo sale con la hogaza: mejor que sin nada.
@@ -55,6 +56,25 @@ export const iconoDeCategoria = (id: string): NombreIcono => ICONOS_CATEGORIA[id
         }
         @case ('persona') {
           <circle cx="12" cy="8.2" r="3.6" /><path d="M5.2 20.2a6.8 6.8 0 0 1 13.6 0" />
+        }
+        <!-- Los de la cuenta (FichaCuenta.jsx) y el corazón de favoritos. -->
+        @case ('corazon') {
+          <path d="M12 20.2S3.8 15 3.8 9.2A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.2 2.2c0 5.8-8.2 11-8.2 11Z" />
+        }
+        @case ('recibo') {
+          <path d="M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3Z" /><path d="M9 8h6M9 11.5h6M9 15h3.5" />
+        }
+        @case ('canasta') {
+          <path d="M4 11h16l-1.5 9h-13z" /><path d="M7 11c0-4 2.2-7 5-7s5 3 5 7" />
+        }
+        @case ('tarjeta') {
+          <rect x="3" y="5.5" width="18" height="13" rx="2.2" /><path d="M3 10h18M6.5 15h3.5" />
+        }
+        @case ('barras') {
+          <path d="M4.5 19.5v-9M10 19.5V5M15.5 19.5v-6M21 19.5H3" />
+        }
+        @case ('salir') {
+          <path d="M14 4.5H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h7" /><path d="M11 12h9" /><path d="M17 8.5l3.5 3.5-3.5 3.5" />
         }
       }
     </svg>

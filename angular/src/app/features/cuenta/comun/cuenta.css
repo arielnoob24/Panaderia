@@ -1,0 +1,501 @@
+/* ---- Las vistas de la cuenta ----
+   Copiado de frontend/src/estilos/cuenta.css (React e4cd323). Lo carga
+   MarcoCuenta (sin encapsulación), así que llega solo con las páginas de la
+   cuenta. Cada regla lleva de dónde salió. */
+/* La vista es el propio <app-marco-cuenta> (en React era un <div>). */
+app-marco-cuenta { display: block; }
+/* [styles.css 873] */
+/* El aviso de que esto es una maqueta va primero y no se puede confundir con un
+   campo: mismo tono ambar que los demas avisos de simulacion del sitio. */
+.cuenta-maqueta { margin: 0 0 1.1rem; padding: .7rem .85rem; background: rgba(232, 168, 124, .12); border-left: 3px solid var(--ambar); border-radius: 0 var(--r-chip) var(--r-chip) 0; color: var(--horno-suave); font: .76rem/1.5 Arial, sans-serif; }
+/* [styles.css 874] */
+.cuenta-maqueta strong { color: var(--horno); }
+/* [styles.css 879] */
+/* El +593 no se escribe: va fijo delante del campo, pegado a el, y los dos se
+   leen como una sola caja. Asi el numero se teclea como se dice. */
+.cuenta-conprefijo { display: flex; align-items: stretch; }
+/* [styles.css 880] */
+.cuenta-prefijo { display: grid; flex: 0 0 auto; place-items: center; padding: 0 .7rem; background: var(--masa); border: 1px solid var(--horno-claro); border-right: 0; border-radius: var(--r-btn) 0 0 var(--r-btn); color: var(--horno-suave); font: 700 .9rem/1 Arial, sans-serif; font-variant-numeric: tabular-nums; transition: border-color var(--dur-fast) var(--ease-ui); }
+/* [styles.css 886] */
+/* El borde del prefijo acompana al del campo, para que la caja siga siendo
+   una. Con el foco, el anillo rodea a los dos (vease .pago-campo input). */
+.cuenta-conprefijo:has(input.is-mal) .cuenta-prefijo { border-color: var(--horno); }
+/* [styles.css 892] */
+/* Lo que debe cumplir la contrasena, debajo del campo y contestando en cada
+   tecla: es la unica parte del formulario que habla mientras escribes. Cada
+   obligacion se marca en cuanto se cumple, y ninguna se pone en rojo: son
+   cosas que faltan, no errores cometidos. */
+.cuenta-reglas { display: grid; gap: .3rem; margin: .55rem 0 0; padding: 0; list-style: none; }
+/* [styles.css 893] */
+.cuenta-reglas li { display: flex; align-items: center; gap: .5rem; color: var(--horno-suave); font: .74rem/1.4 Arial, sans-serif; transition: color var(--dur-fast) var(--ease-ui); }
+/* [styles.css 894] */
+.cuenta-reglas li::before { display: grid; width: 15px; height: 15px; flex: 0 0 auto; place-items: center; content: ""; border: 1px solid var(--masa-linea); border-radius: 50%; color: var(--horno); font-size: .62rem; line-height: 1; transition: background-color var(--dur-fast) var(--ease-ui), border-color var(--dur-fast) var(--ease-ui); }
+/* [styles.css 895] */
+.cuenta-reglas li.is-hecha { color: var(--horno); }
+/* [styles.css 896] */
+.cuenta-reglas li.is-hecha::before { content: "\2713"; background: var(--ambar); border-color: var(--ambar); }
+/* [styles.css 899] */
+/* Cambiar de crear a entrar no es la accion principal: es un enlace, no un boton. */
+.cuenta-cambiar { display: block; width: 100%; margin: .8rem 0 0; padding: .3rem; background: none; border: 0; color: var(--horno); cursor: pointer; font: .8rem/1.4 Arial, sans-serif; text-align: center; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+/* [styles.css 900] */
+.cuenta-cambiar:hover { color: var(--horno); }
+/* [styles.css 908] */
+.cuenta-datos { margin: 0; padding-top: .9rem; border-top: 1px solid var(--masa-linea); }
+/* [styles.css 909] */
+.cuenta-datos div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid var(--masa-linea); }
+/* [styles.css 910] */
+.cuenta-datos dt { color: var(--horno-suave); font: .78rem/1.4 Arial, sans-serif; }
+/* [styles.css 911] */
+.cuenta-datos dd { margin: 0; color: var(--horno); font: 700 .85rem/1.4 Arial, sans-serif; text-align: right; word-break: break-word; }
+/* [styles.css 913] */
+/* Cerrar sesion es el boton secundario (button-otro), a todo el ancho. */
+.cuenta-salir { width: 100%; }
+/* [styles.css 916] */
+/* Editar los datos: debajo de ellos, del ancho de su texto. Es lo segundo que
+   se hace en la ficha, despues de mirarla. */
+.cuenta-editar { display: inline-flex; min-height: 44px; align-items: center; margin-top: 1rem; padding: .5rem 1rem; background: none; border: 1px solid var(--masa-linea); border-radius: var(--r-pill); color: var(--horno); cursor: pointer; font: 700 .85rem Arial, sans-serif; transition: background-color var(--dur-fast) var(--ease-ui), border-color var(--dur-fast) var(--ease-ui); }
+/* [styles.css 917] */
+.con-puntero .cuenta-editar:hover { background: var(--masa); border-color: var(--ambar); }
+/* [styles.css 918] */
+.cuenta-hecho { margin: 1rem 0 0; padding: .6rem .8rem; background: var(--masa); border-left: 3px solid var(--ambar); border-radius: var(--r-chip); color: var(--horno); font: 700 .82rem/1.4 Arial, sans-serif; }
+/* [styles.css 919] */
+.cuenta-hecho[hidden] { display: none; }
+/* [styles.css 922] */
+/* Metodos de pago: cada forma es una tarjeta que se elige entera, con el
+   circulo de la derecha marcando la elegida. */
+.cuenta-pagos-dicho { margin: 0 0 1rem; color: var(--horno); font: .9rem/1.5 Arial, sans-serif; }
+/* [styles.css 923] */
+.cuenta-metodos { display: grid; gap: .6rem; margin: 0 0 1.1rem; padding: 0; border: 0; }
+/* [styles.css 924] */
+.cuenta-metodo { display: block; cursor: pointer; }
+/* [styles.css 925] */
+.cuenta-metodo input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+/* [styles.css 926] */
+.cuenta-metodo-caja { display: flex; align-items: center; gap: .85rem; padding: .9rem 1rem; background: var(--papel); border: 1px solid var(--masa-linea); border-radius: var(--r-btn); transition: background-color var(--dur-fast) var(--ease-ui), border-color var(--dur-fast) var(--ease-ui); }
+/* [styles.css 931] */
+/* El circulo es el que dice cual esta elegida, asi que tiene que verse
+   (WCAG 1.4.11): vacio en horno aclarado (4,97:1) y, la elegida, lleno de
+   horno con un punto de papel, como un boton de radio. El ambar solo
+   acompana: sobre el papel se quedaba en 2,1:1. */
+.cuenta-metodo-caja::after { width: 20px; height: 20px; flex: 0 0 auto; border: 2px solid var(--horno-claro); border-radius: 50%; content: ""; transition: border var(--dur-fast) var(--ease-ui); }
+/* [styles.css 932] */
+.cuenta-metodo-caja > span { flex: 1; }
+/* [styles.css 933] */
+.cuenta-metodo-caja .cuenta-icono { width: 28px; height: 28px; flex: 0 0 auto; color: var(--horno); }
+/* [styles.css 934] */
+.cuenta-metodo-caja strong { display: block; color: var(--horno); font: 700 .95rem/1.3 Arial, sans-serif; }
+/* [styles.css 935] */
+.cuenta-metodo-caja small { display: block; margin-top: .15rem; color: var(--horno-suave); font: .78rem/1.4 Arial, sans-serif; }
+/* [styles.css 936] */
+.con-puntero .cuenta-metodo:hover .cuenta-metodo-caja { border-color: var(--ambar); }
+/* [styles.css 937] */
+.cuenta-metodo input:checked + .cuenta-metodo-caja { background: rgba(232, 168, 124, .14); border-color: var(--horno); }
+/* [styles.css 938] */
+.cuenta-metodo input:checked + .cuenta-metodo-caja::after { border: 6px solid var(--horno); }
+/* [styles.css 939] */
+.cuenta-metodo input:focus-visible + .cuenta-metodo-caja { outline: 3px solid var(--horno); outline-offset: 2px; box-shadow: 0 0 0 5px var(--ambar); }
+/* [styles.css 941] */
+.cuenta-nota.cuenta-nota-izq { text-align: left; }
+/* [styles.css 944] */
+/* El boton de ver la contrasena va dentro del campo, a la derecha. El campo
+   deja sitio a la derecha para que lo escrito no pase por debajo. */
+.cuenta-conclave { position: relative; }
+/* [styles.css 945] */
+.cuenta-conclave input { padding-right: 5.6rem; }
+/* [styles.css 1136] */
+.cuenta-acciones .cuenta-editar { margin-top: 0; }
+/* [styles.css 1140] */
+/* El historial. Cada pedido es un <details>: el resumen va en dos renglones,
+   numero y total arriba, fecha y que llevaba debajo, con una flecha a la
+   derecha que gira al abrirlo. */
+.cuenta-historial { margin: 0; padding: 0; list-style: none; }
+/* [styles.css 1141] */
+.cuenta-historial-vacio { margin: 1.5rem 0; color: var(--horno-suave); font: .9rem/1.5 Arial, sans-serif; text-align: center; }
+/* [styles.css 1142] */
+.cuenta-historial-vacio[hidden] { display: none; }
+/* [styles.css 1143] */
+.cuenta-pedido { border-bottom: 1px solid var(--masa-linea); }
+/* [styles.css 1144] */
+.cuenta-pedido summary { position: relative; display: grid; grid-template-columns: 1fr auto; gap: .1rem .8rem; padding: .75rem 1.9rem .75rem .2rem; cursor: pointer; list-style: none; }
+/* [styles.css 1145] */
+.cuenta-pedido summary::-webkit-details-marker { display: none; }
+/* [styles.css 1146] */
+.cuenta-pedido summary::after { position: absolute; top: 50%; right: .45rem; width: .5rem; height: .5rem; border-right: 2px solid var(--horno-suave); border-bottom: 2px solid var(--horno-suave); content: ""; transform: translateY(-70%) rotate(45deg); transition: transform var(--dur-fast) var(--ease-ui); }
+/* [styles.css 1147] */
+.cuenta-pedido[open] summary::after { transform: translateY(-30%) rotate(-135deg); }
+/* [styles.css 1148] */
+.con-puntero .cuenta-pedido summary:hover { background: var(--masa); }
+/* [styles.css 1149] */
+.cuenta-pedido summary:focus-visible { outline: 3px solid var(--horno); outline-offset: 2px; box-shadow: 0 0 0 5px var(--ambar); }
+/* [styles.css 1150] */
+.cuenta-pedido-numero { color: var(--horno); font: 700 .82rem/1.4 Arial, sans-serif; }
+/* [styles.css 1151] */
+.cuenta-pedido summary strong { color: var(--horno); font: 700 .82rem/1.4 Arial, sans-serif; text-align: right; }
+/* [styles.css 1152] */
+.cuenta-pedido-fecha, .cuenta-pedido-detalle { color: var(--horno-suave); font: .72rem/1.45 Arial, sans-serif; }
+/* [styles.css 1153] */
+.cuenta-pedido-detalle { text-align: right; }
+/* [styles.css 1155] */
+/* Abierto: lo que llevaba, y debajo las cuentas, en una caja crema. */
+.cuenta-pedido-cuerpo { margin: 0 0 .8rem; padding: .7rem .8rem; background: var(--masa); border-radius: var(--r-btn); }
+/* [styles.css 1156] */
+.cuenta-pedido-lineas { margin: 0 0 .5rem; padding: 0 0 .5rem; border-bottom: 1px solid var(--masa-linea); list-style: none; }
+/* [styles.css 1157] */
+.cuenta-pedido-lineas li { display: flex; justify-content: space-between; gap: .8rem; padding: .2rem 0; color: var(--horno); font: .8rem/1.4 Arial, sans-serif; }
+/* [styles.css 1158] */
+.cuenta-pedido-cuentas { margin: 0; }
+/* [styles.css 1159] */
+.cuenta-pedido-cuentas div { display: flex; justify-content: space-between; gap: .8rem; padding: .15rem 0; }
+/* [styles.css 1160] */
+.cuenta-pedido-cuentas dt { color: var(--horno-suave); font: .76rem/1.4 Arial, sans-serif; }
+/* [styles.css 1161] */
+.cuenta-pedido-cuentas dd { margin: 0; color: var(--horno); font: 700 .78rem/1.4 Arial, sans-serif; text-align: right; word-break: break-word; }
+/* [styles.css 1207] */
+/* Solo donde el navegador entiende :has(): en uno que no (Firefox antes de
+   la 121) la caja no se enteraria del foco, y el campo tiene que conservar
+   su propio anillo. */
+@supports selector(:has(*)) {
+  .cuenta-conprefijo:has(input:focus-visible) { border-radius: var(--r-btn); outline: 3px solid var(--horno); outline-offset: 2px; box-shadow: 0 0 0 5px var(--ambar); }
+}
+/* [styles.css 1257] */
+.codigo-dicho { margin: 0 0 .7rem; color: var(--horno-suave); font: .85rem/1.5 Arial, sans-serif; }
+/* [styles.css 1260] */
+/* El correo puede ser mas largo que la columna, asi que aqui no vale el nowrap
+   que llevaba el telefono: se parte por donde se pueda antes que desbordar. */
+.codigo-dicho strong { color: var(--horno); overflow-wrap: anywhere; }
+/* [styles.css 1261] */
+.codigo-estado { margin: 0 0 .7rem; color: var(--horno-suave); font: .82rem/1.45 Arial, sans-serif; }
+/* [styles.css 1262] */
+.codigo-estado[hidden] { display: none; }
+/* [styles.css 1274] */
+.codigo-reenviar { margin-top: .2rem; padding: .35rem 0; background: none; border: 0; color: var(--horno); cursor: pointer; font: 700 .82rem Arial, sans-serif; text-decoration: underline; text-underline-offset: 3px; }
+/* [styles.css 1275] */
+.codigo-reenviar:disabled { color: var(--horno-claro); cursor: default; text-decoration: none; }
+/* [styles.css 1388] */
+/* ---- Colores forzados ----------------------------------------------------
+   Con el contraste alto de Windows el navegador pinta todos los fondos y
+   bordes con los colores del sistema, y la opcion elegida (que aqui se marca
+   por el fondo) quedaba igual que las demas. Se pinta con Highlight, que es
+   como el sistema marca lo seleccionado; forced-color-adjust: none deja
+   ponerlo, y solo en etiquetas de texto plano, para que nada herede un color
+   que no sea del sistema. La forma de pago ya cambia de forma (el circulo se
+   llena); a su caja se le suma un borde grueso, sin tocar el texto de dentro. */
+@media (forced-colors: active) {
+  .cuenta-metodo input:checked + .cuenta-metodo-caja { outline: 3px solid Highlight; outline-offset: -1px; }
+  .cuenta-metodo input:checked + .cuenta-metodo-caja::after { border-color: Highlight; }
+}
+/* [cuenta.css 28] */
+.cuenta-vista { position: relative; isolation: isolate; display: flex; min-height: 100vh; min-height: 100svh; flex-direction: column; padding: 112px 0 0; }
+/* [cuenta.css 31] */
+/* Como Nosotros y Contacto, acaba en la franja de espigas pegada al borde de
+   abajo (el 30 % de horno de la vista); la hoja deja aire sobre ella. */
+.cuenta-vista .cuenta-vista-caja { width: 100%; flex: 0 0 auto; margin: 0 auto 3rem; }
+/* [cuenta.css 34] */
+/* Cada paso con el ancho que pide lo que lleva: un formulario corto se lee
+   mejor estrecho, y crear la cuenta reparte sus campos en dos columnas. */
+.cuenta-vista-caja { max-width: 600px; }
+/* [cuenta.css 35] */
+.cuenta-vista-datos .cuenta-vista-caja { max-width: 640px; }
+/* [cuenta.css 36] */
+.cuenta-vista-pedidos .cuenta-vista-caja { max-width: 760px; }
+/* [cuenta.css 37] */
+.cuenta-vista-pago .cuenta-vista-caja { max-width: 640px; }
+/* [cuenta.css 38] */
+.cuenta-vista-crear .cuenta-vista-caja { max-width: 1000px; }
+/* [cuenta.css 42] */
+/* Sin la cabecera no hace falta el hueco de 112 px que ella ocupaba: arriba
+   va el "Volver". Mas especifico que los paddings de cada corte. */
+.cuenta-vista.cuenta-sin-barra { padding-top: 1rem; }
+/* [cuenta.css 43] */
+.cuenta-volver-sitio { display: inline-flex; align-items: center; gap: .3rem; min-height: 44px; margin: 0 0 .2rem -.5rem; padding: 0 .6rem; color: var(--horno); font: 700 .9rem/1 Arial, sans-serif; text-decoration: none; border-radius: var(--r-pill); }
+/* [cuenta.css 44] */
+.cuenta-volver-sitio svg { width: 1.15rem; height: 1.15rem; }
+/* [cuenta.css 45] */
+.cuenta-volver-sitio:hover { color: var(--horno); background: var(--papel-tenue); }
+/* [cuenta.css 49] */
+/* La banda: el titulo en horno sobre el fondo claro, con un filete de ambar
+   debajo; ya no es un bloque oscuro pegado a la barra. */
+.cuenta-vista-banda { padding: 1.4rem clamp(.75rem, 3vw, 2rem) 1.1rem; }
+/* [cuenta.css 50] */
+.cuenta-vista-titulo { margin: 0; padding-bottom: .7rem; border-bottom: 3px solid var(--ambar); color: var(--horno); font: 500 clamp(2.2rem, 4.4vw, 3.2rem)/1 var(--letra-titulo); }
+/* [cuenta.css 52] */
+/* Los dibujos de la banda, a la derecha del titulo. */
+.cuenta-vista-banda .fondo-pieza.is-arriba-derecha { top: -18px; right: 4%; width: 230px; }
+/* [cuenta.css 58] */
+/* La hoja: papel con su filete y una sombra que la separa de la banda. Va
+   por encima de la banda, que es la que la sostiene. */
+.cuenta-vista .cuenta-formulario { position: relative; z-index: 1; margin: 0 clamp(.75rem, 3vw, 2rem); padding: clamp(1.2rem, 3vw, 2rem); background: var(--papel); border: 1px solid var(--masa-linea); border-radius: var(--r-card); box-shadow: 0 18px 34px -22px rgba(58, 40, 34, .45); }
+/* [cuenta.css 61] */
+/* En la pagina no hay panel que desplazar ni pie pegado. */
+.cuenta-vista .cuenta-cuerpo { overflow: visible; padding: 0; }
+/* [cuenta.css 62] */
+.cuenta-vista .cuenta-pie { margin-top: 1.1rem; padding: 1.1rem 0 0; }
+/* [cuenta.css 63] */
+.cuenta-vista .cuenta-pie > .button { width: 100%; justify-content: center; }
+/* [cuenta.css 66] */
+.cuenta-otro-paso { margin: .9rem 0 0; color: var(--horno-suave); font: .85rem/1.4 Arial, sans-serif; text-align: center; }
+/* [cuenta.css 67] */
+.cuenta-otro-enlace { color: var(--horno); font-weight: 700; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+/* [cuenta.css 68] */
+.cuenta-otro-enlace:hover { color: var(--horno); }
+/* [cuenta.css 71] */
+/* "¿Olvidaste tu contrasena?", bajo la contrasena de Iniciar sesion (lo
+   minimo para que se vea en su sitio; el ajuste fino es de frontend). */
+.cuenta-olvide { margin: -.2rem 0 .4rem; font: .85rem/1.4 Arial, sans-serif; text-align: right; }
+/* [cuenta.css 72] */
+.cuenta-vista .cuenta-ver-pedidos { display: flex; justify-content: center; margin: .8rem 0; text-decoration: none; }
+/* [cuenta.css 73] */
+.cuenta-vista .cuenta-volver-datos { text-align: center; text-decoration: none; }
+/* [cuenta.css 74] */
+.cuenta-datos-correo { margin-bottom: .2rem; padding-top: 0; border-top: 0; }
+/* [cuenta.css 75] */
+.cuenta-vista .cuenta-nota-izq { margin: .4rem 0 1.1rem; }
+/* [cuenta.css 79] */
+/* Los errores y avisos entran con un fundido (TextoSuave.jsx): el movimiento
+   pide un bloque, que en linea no se desplaza. */
+.texto-suave { display: block; }
+/* [cuenta.css 85] */
+/* Tus datos a la izquierda y la contrasena a la derecha, separadas por un
+   filete: asi el formulario entero cabe en la pantalla sin bajar. */
+.cuenta-crear-columnas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+/* [cuenta.css 86] */
+.cuenta-crear-datos { padding-right: clamp(1.4rem, 3.5vw, 2.6rem); }
+/* [cuenta.css 87] */
+.cuenta-crear-clave { padding-left: clamp(1.4rem, 3.5vw, 2.6rem); border-left: 1px solid var(--masa-linea); }
+/* [cuenta.css 90] */
+/* El boton no tiene que cruzar las dos columnas: a su ancho, con "¿Ya tienes
+   cuenta?" al lado. */
+.cuenta-vista-crear .cuenta-pie { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.6rem; }
+/* [cuenta.css 92] */
+.cuenta-vista-crear .cuenta-pie > .button { width: auto; min-width: 16rem; }
+/* [cuenta.css 93] */
+.cuenta-vista-crear .cuenta-otro-paso { margin: 0; text-align: left; }
+/* [cuenta.css 97] */
+/* Los requisitos de la contrasena: el circulo y su visto los pinta
+   MarcaRegla.jsx, que es el que rebota. El de styles.css no se pinta. */
+.cuenta-vista .cuenta-reglas li::before { display: none; }
+/* [cuenta.css 98] */
+.cuenta-regla-marca { position: relative; display: grid; width: 16px; height: 16px; flex: 0 0 auto; place-items: center; border: 1px solid var(--horno-claro); border-radius: 50%; }
+/* [cuenta.css 99] */
+.cuenta-regla-visto { position: absolute; inset: -1px; display: grid; place-items: center; background: var(--ambar); border-radius: 50%; color: var(--horno); font: 700 .66rem/1 Arial, sans-serif; }
+/* [cuenta.css 103] */
+.codigo-casillas { min-width: 0; margin: .2rem 0 .3rem; padding: 0; border: 0; }
+/* [cuenta.css 104] */
+.codigo-leyenda { margin-bottom: .5rem; padding: 0; color: var(--horno); font: 700 .8rem/1.3 Arial, sans-serif; }
+/* [cuenta.css 107] */
+/* Seis casillas que se reparten el ancho hasta un tope, con un respiro entre
+   la tercera y la cuarta: tres y tres se leen y se copian mejor que seis. */
+.codigo-fila { display: flex; gap: clamp(.3rem, 1.4vw, .55rem); }
+/* [cuenta.css 108] */
+.codigo-casilla { width: auto; height: 3.6rem; min-width: 0; max-width: 3.4rem; flex: 1 1 0; padding: 0; background: var(--papel); border: 1px solid var(--horno-claro); border-bottom: 2px solid var(--horno-claro); border-radius: var(--r-btn); color: var(--horno); font: 700 1.5rem/1 Arial, sans-serif; font-variant-numeric: tabular-nums; text-align: center; transition: background-color var(--dur-fast) var(--ease-ui), border-color var(--dur-fast) var(--ease-ui); }
+/* [cuenta.css 109] */
+.codigo-casilla:nth-child(3) { margin-right: clamp(.25rem, 1.4vw, .6rem); }
+/* [cuenta.css 112] */
+/* Con su cifra puesta, la casilla se llena de un ambar tenue: se ve de un
+   vistazo cuantas faltan. Al llenarse da un saltito corto. */
+.codigo-casilla.is-llena { background: rgba(232, 168, 124, .13); border-color: var(--horno); animation: codigo-pon var(--dur-base) var(--ease-accent); }
+/* [cuenta.css 114] */
+/* El anillo de los campos: horno con el halo ambar (solo ambar, 2,38:1). */
+.codigo-casilla:focus-visible { outline: 3px solid var(--horno); outline-offset: 2px; box-shadow: 0 0 0 5px var(--ambar); }
+/* [cuenta.css 115] */
+.codigo-casilla.is-mal { border-color: var(--horno); border-bottom-color: var(--horno); box-shadow: inset 0 0 0 1px var(--horno); background: rgba(232, 168, 124, .1); }
+/* [cuenta.css 116] */
+.codigo-error { margin-bottom: .4rem; }
+/* [cuenta.css 117] */
+@keyframes codigo-pon { 0% { transform: none; } 45% { transform: scale(1.07); } 100% { transform: none; } }
+/* [cuenta.css 123] */
+/* La caja que crece al abrir (MisPedidos.jsx). flow-root: el margen del
+   detalle cuenta en su altura, si no la animacion acababa 13 px corta. */
+.cuenta-pedido-despliegue { display: flow-root; overflow: hidden; }
+/* [cuenta.css 126] */
+/* La flecha sigue a lo que se ve y no al 'open' del details, que al cerrar
+   se queda puesto mientras la caja se pliega. */
+.cuenta-vista .cuenta-pedido summary::after { transition: transform var(--dur-base) var(--ease-ui); }
+/* [cuenta.css 127] */
+.cuenta-vista .cuenta-pedido[open] summary::after { transform: translateY(-70%) rotate(45deg); }
+/* [cuenta.css 128] */
+.cuenta-vista .cuenta-pedido.is-abierto summary::after { transform: translateY(-30%) rotate(-135deg); }
+/* [cuenta.css 129] */
+.cuenta-vista .cuenta-historial-vacio { margin: .5rem 0 1rem; }
+/* [cuenta.css 132] */
+/* "Pedir otra vez" (logica-datos): lo minimo para que se vea como boton y
+   se pueda tocar (44 px); el aspecto lo pule frontend. */
+.cuenta-pedido-acciones { margin: .9rem 0 .2rem; }
+/* [cuenta.css 133] */
+.cuenta-pedido-otra { min-height: 44px; padding: .5rem 1rem; border: 1px solid var(--horno); border-radius: var(--r-chip); background: var(--papel); color: var(--horno); font: 700 .9rem Arial, sans-serif; cursor: pointer; }
+/* [cuenta.css 134] */
+.con-puntero .cuenta-pedido-otra:hover { background: var(--ambar-claro); }
+/* [cuenta.css 135] */
+.cuenta-pedido-nota { margin: .2rem 0 .4rem; font: .88rem/1.45 Arial, sans-serif; color: var(--horno); }
+/* [cuenta.css 140] */
+/* El rotulo del boton cambia con un fundido corto ("Guardado ✓"). */
+.cuenta-guardar-rotulo { display: inline-block; }
+/* [cuenta.css 146] */
+/* "¿Olvidaste tu contrasena?" justo debajo de la contrasena y a la derecha,
+   donde se mira al no recordarla; mas pequeno que la accion principal. */
+.cuenta-olvide { margin: -.35rem 0 .2rem; text-align: right; font: .82rem/1.4 Arial, sans-serif; }
+/* [cuenta.css 147] */
+.cuenta-olvide-enlace { display: inline-flex; min-height: 24px; align-items: center; }
+/* [cuenta.css 156] */
+/* El titulo es largo: un poco mas de ancho que entrar, para que quepa en una
+   linea en la computadora sin pisar el dibujo. */
+.cuenta-vista-recuperar .cuenta-vista-caja { max-width: 740px; }
+/* [cuenta.css 157] */
+.cuenta-vista-banda .fondo-cuenta-recuperar .is-arriba-derecha { top: 4px; right: 2%; width: 130px; }
+/* [cuenta.css 159] */
+/* Lo que se pide en cada paso, en una frase arriba de la hoja. */
+.recuperar-dicho { margin: 0 0 1rem; color: var(--horno-suave); font: .88rem/1.5 Arial, sans-serif; }
+/* [cuenta.css 160] */
+.recuperar-paso-codigo .recuperar-dicho { margin-bottom: .8rem; }
+/* [cuenta.css 165] */
+/* Los tres pasos en el mismo sitio (PasoQueCambia.jsx). La hoja que se va
+   queda encima sin ocupar sitio, y lo que asoma al moverse de lado no abre
+   desplazamiento horizontal (clip, no hidden: hidden cortaria el margen
+   negativo con que la hoja cuelga de la banda). */
+.pasos-cuenta { position: relative; overflow-x: clip; }
+/* [cuenta.css 166] */
+.paso-marco.is-saliendo { position: absolute; top: 0; right: 0; left: 0; pointer-events: none; }
+/* [cuenta.css 169] */
+/* Fuera del flujo, el margen negativo de la hoja ya no se junta con el de
+   la caja: sin esto, la que sale subiria 3rem. */
+.paso-marco.is-saliendo > .cuenta-formulario { margin-top: 0; }
+/* [cuenta.css 173] */
+@media (max-width: 680px) {
+  .cuenta-vista { padding: 84px 0 0; }
+  .cuenta-vista .cuenta-vista-caja { margin: 0 auto 2rem; }
+  .cuenta-vista-banda { padding: 1rem .5rem .9rem; }
+  .cuenta-vista .cuenta-formulario { margin: 0 .5rem; }
+  .cuenta-vista-banda .fondo-pieza.is-arriba-derecha { right: -30px; width: 170px; }
+  /* En el telefono, una columna: la contrasena debajo de tus datos. */
+  .cuenta-crear-columnas { grid-template-columns: minmax(0, 1fr); }
+  .cuenta-crear-datos { padding-right: 0; }
+  .cuenta-crear-clave { padding-left: 0; border-left: 0; }
+  .cuenta-vista-crear .cuenta-pie { display: block; }
+  .cuenta-vista-crear .cuenta-pie > .button { width: 100%; min-width: 0; }
+  .cuenta-vista-crear .cuenta-otro-paso { margin-top: .9rem; text-align: center; }
+}
+/* [cuenta.css 188] */
+@media (max-width: 420px) {
+  .cuenta-vista .cuenta-formulario { margin-right: 0; margin-left: 0; padding: 1.15rem 1rem; }
+}
+/* [cuenta.css 192] */
+@media (prefers-reduced-motion: reduce) {
+  .codigo-casilla, .codigo-casilla.is-llena { animation: none; transition: none; }
+  .cuenta-vista .cuenta-pedido summary::after { transition: none; }
+}
+/* [cuenta.css 199] */
+/* Mis datos, en una columna: sin la forma de pago la hoja es corta, y en
+   la computadora se aprieta un poco el aire para que quepa sin bajar. */
+@media (min-width: 681px) {
+  .cuenta-vista-datos .cuenta-nota-izq { margin: .3rem 0 .7rem; }
+  .cuenta-vista-datos .cuenta-campo { margin-bottom: .6rem; }
+  .cuenta-vista-datos { padding-top: 96px; }
+  .cuenta-vista-datos .cuenta-pie { margin-top: .5rem; padding-top: .8rem; }
+  .cuenta-vista-datos .cuenta-pie .cuenta-ver-pedidos { min-height: 40px; margin: .3rem 0; padding: .35rem 0; }
+  .cuenta-vista-datos .cuenta-vista-banda { padding-block: .8rem .7rem; }
+  .cuenta-vista-datos .cuenta-vista-caja { margin-bottom: 1.2rem; }
+  .cuenta-vista-datos .cuenta-formulario { padding-block: 1rem; }
+}
+/* [cuenta.css 213] */
+/* La forma de pago preferida (#/cuenta/pago): la leyenda se ve como la etiqueta
+   de un campo (en el panel del sitio presentado iba escondida porque el paso
+   tenia su propio titulo). */
+.cuenta-forma-pago { margin-top: 1.1rem; }
+/* [cuenta.css 214] */
+.cuenta-metodos-leyenda { margin-bottom: .4rem; padding: 0; color: var(--horno); font: 700 .8rem/1.3 Arial, sans-serif; }
+/* [cuenta.css 215] */
+.cuenta-forma-pago .cuenta-pagos-dicho { margin: 0; color: var(--horno-suave); font-size: .8rem; }
+/* [cuenta.css 218] */
+/* ---- #/cuenta/favoritos ------------------------------------------------- */
+.cuenta-favoritos-vacio { display: grid; justify-items: start; gap: 1rem; padding: 1.5rem 0; }
+/* [cuenta.css 219] */
+.cuenta-favoritos-vacio p { margin: 0; color: var(--horno-suave); font: 1rem/1.5 Arial, sans-serif; }
+/* [cuenta.css 221] */
+.cuenta-favoritos-nota { margin: 0 0 .8rem; color: var(--horno); font: .88rem/1.45 Arial, sans-serif; }
+/* [cuenta.css 222] */
+.cuenta-favoritos-lista { display: grid; gap: .6rem; margin: 0; padding: 0; list-style: none; }
+/* [cuenta.css 223] */
+.cuenta-favorito { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: .6rem; padding: .8rem 1rem; background: var(--papel); border: 1px solid var(--masa-linea); border-radius: var(--r-chip); }
+/* [cuenta.css 224] */
+.cuenta-favorito-datos { display: grid; gap: .15rem; min-width: 0; }
+/* [cuenta.css 225] */
+.cuenta-favorito-datos strong { color: var(--horno); font: 500 1.1rem/1.2 var(--letra-titulo); }
+/* [cuenta.css 226] */
+.cuenta-favorito-datos span { color: var(--horno-suave); font: .85rem/1.4 Arial, sans-serif; }
+/* [cuenta.css 227] */
+.cuenta-favorito.is-ido .cuenta-favorito-datos { opacity: .7; }
+/* [cuenta.css 228] */
+.cuenta-favorito-agregar, .cuenta-favorito-quitar { min-height: 44px; padding: .4rem .9rem; background: var(--papel); border: 1px solid var(--horno); border-radius: var(--r-chip); color: var(--horno); cursor: pointer; font: 700 .85rem Arial, sans-serif; }
+/* [cuenta.css 229] */
+.cuenta-favorito-quitar { border-color: var(--masa-linea); color: var(--horno-suave); }
+/* [cuenta.css 230] */
+.cuenta-favorito-agregar:disabled { opacity: .5; cursor: not-allowed; }
+/* [cuenta.css 231] */
+.con-puntero .cuenta-favorito-agregar:not(:disabled):hover { background: var(--ambar-claro); }
+/* [cuenta.css 232] */
+.con-puntero .cuenta-favorito-quitar:hover { color: var(--rojo); border-color: var(--rojo); }
+/* [cuenta.css 233] */
+@media (max-width: 520px) {
+  .cuenta-favorito { grid-template-columns: 1fr 1fr; }
+  .cuenta-favorito-datos { grid-column: 1 / -1; }
+  .cuenta-favorito.is-ido .cuenta-favorito-quitar { grid-column: 1 / -1; }
+}
+/* [cuenta.css 240] */
+/* ---- #/cuenta/canasta: Mi canasta predeterminada ------------------------- */
+.cuenta-fija { display: grid; gap: 1rem; }
+/* [cuenta.css 241] */
+.cuenta-fija-dicho, .cuenta-fija-vacio { margin: 0; color: var(--horno-suave); font: 1rem/1.5 Arial, sans-serif; }
+/* [cuenta.css 242] */
+.cuenta-fija-agregar { display: grid; gap: .35rem; }
+/* [cuenta.css 243] */
+.cuenta-fija-agregar label { color: var(--horno); font: 700 .85rem Arial, sans-serif; }
+/* [cuenta.css 244] */
+.cuenta-fija-agregar-fila { display: flex; gap: .6rem; }
+/* [cuenta.css 245] */
+.cuenta-fija-agregar select { flex: 1; min-width: 0; min-height: 44px; padding: .4rem .6rem; background: var(--papel); border: 1px solid var(--horno); border-radius: var(--r-chip); color: var(--horno); font: .95rem Arial, sans-serif; }
+/* [cuenta.css 246] */
+.cuenta-fija-boton, .cuenta-fija-quitar { min-height: 44px; padding: .4rem .9rem; background: var(--papel); border: 1px solid var(--horno); border-radius: var(--r-chip); color: var(--horno); cursor: pointer; font: 700 .85rem Arial, sans-serif; }
+/* [cuenta.css 247] */
+.cuenta-fija-boton:disabled { opacity: .5; cursor: not-allowed; }
+/* [cuenta.css 248] */
+.cuenta-fija-quitar { border-color: var(--masa-linea); color: var(--horno-suave); }
+/* [cuenta.css 249] */
+.con-puntero .cuenta-fija-boton:not(:disabled):hover { background: var(--ambar-claro); }
+/* [cuenta.css 250] */
+.con-puntero .cuenta-fija-quitar:hover { color: var(--rojo); border-color: var(--rojo); }
+/* [cuenta.css 251] */
+.cuenta-fija-lista { display: grid; gap: .6rem; margin: 0; padding: 0; list-style: none; }
+/* [cuenta.css 252] */
+.cuenta-fija-linea { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: .6rem; padding: .8rem 1rem; background: var(--papel); border: 1px solid var(--masa-linea); border-radius: var(--r-chip); }
+/* [cuenta.css 253] */
+.cuenta-fija-linea.is-ido .cuenta-fija-datos { opacity: .7; }
+/* [cuenta.css 254] */
+.cuenta-fija-datos { display: grid; gap: .15rem; min-width: 0; }
+/* [cuenta.css 255] */
+.cuenta-fija-datos strong { color: var(--horno); font: 500 1.1rem/1.2 var(--letra-titulo); }
+/* [cuenta.css 256] */
+.cuenta-fija-datos span { color: var(--horno-suave); font: .85rem/1.4 Arial, sans-serif; }
+/* [cuenta.css 257] */
+.cuenta-fija-cantidad { display: inline-flex; align-items: center; gap: .3rem; }
+/* [cuenta.css 258] */
+.cuenta-fija-cantidad button { width: 44px; height: 44px; background: var(--papel); border: 1px solid var(--horno); border-radius: 50%; color: var(--horno); cursor: pointer; font: 700 1.1rem Arial, sans-serif; }
+/* [cuenta.css 259] */
+.cuenta-fija-cantidad button:disabled { opacity: .4; cursor: not-allowed; }
+/* [cuenta.css 260] */
+.cuenta-fija-cantidad output { min-width: 2ch; color: var(--horno); font: 700 1rem Arial, sans-serif; text-align: center; font-variant-numeric: tabular-nums; }
+/* [cuenta.css 261] */
+.cuenta-fija-total { margin: 0; color: var(--horno); font: 1rem Arial, sans-serif; }
+/* [cuenta.css 262] */
+.cuenta-fija-acciones { margin: 0; }
+/* [cuenta.css 263] */
+.cuenta-fija-nota { margin: 0; color: var(--horno); font: .88rem/1.45 Arial, sans-serif; }
+/* [cuenta.css 264] */
+@media (max-width: 520px) {
+  .cuenta-fija-linea { grid-template-columns: 1fr auto; }
+  .cuenta-fija-datos { grid-column: 1 / -1; }
+}
+/* [cuenta.css 272] */
+/* ---- Tu resumen, arriba de Mis pedidos (ResumenPedidos.jsx) ------------
+   Las cifras usan las filas de .cuenta-pedido-cuentas y los botones, el
+   aspecto de "Pedir otra vez", para que se lea como parte del historial. */
+.cuenta-resumen { margin: 0 0 1.2rem; padding: 0 .2rem 1rem; border-bottom: 1px solid var(--masa-linea); }

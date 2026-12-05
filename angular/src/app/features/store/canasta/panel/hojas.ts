@@ -56,8 +56,7 @@ export class ConfirmarCanasta {
 
 // "Inicia sesión para pagar", como frontend/src/pedido/PideCuenta.jsx: sale
 // al pulsar "Ir a pagar" sin una cuenta con el correo verificado. Sus dos
-// botones llevan a la cuenta recordando que se venía de pagar. (La cuenta
-// llega en el paso 6; hasta entonces esas dos direcciones dan la 404.)
+// botones llevan a la cuenta recordando que se venía de pagar.
 @Component({
   selector: 'app-pide-cuenta',
   changeDetection: ChangeDetectionStrategy.OnPush,

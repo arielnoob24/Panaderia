@@ -1,0 +1,376 @@
+/* ---- Confirmar el pedido y el comprobante ----
+   Copiado de frontend/assets/css/styles.css y frontend/src/estilos (React
+   e4cd323). Lo carga CabezaPedido (sin encapsular), así que llega solo con
+   /confirmar y /comprobante. */
+/* La cabeza es el propio <app-cabeza-pedido> (en React era un <div>). */
+app-cabeza-pedido { display: block; }
+/* [styles.css 269] */
+.checkout.is-procesando .button[aria-disabled="true"], .vista-fallo .button[aria-disabled="true"], .cuenta-vista .button[aria-disabled="true"] { cursor: progress; }
+/* [styles.css 273] */
+/* Mientras se paga, el boton no esta apagado sino trabajando: se queda
+   entero, para que se lean "Procesando el pago" y su giro papel sobre el
+   horno (desvaido, el giro casi no se veia). Sigue sin levantarse. */
+.checkout.is-procesando .button-pagar[aria-disabled="true"] { opacity: 1; }
+/* [styles.css 688] */
+/* El desglose del pedido: lo que cuesta el pan, lo que cuesta llevarlo y la
+   suma. Hasta que no se elige como se recibe no se puede escribir. */
+.canasta-desglose { margin: 0 0 1rem; padding: .85rem .95rem; background: var(--masa); border-radius: var(--r-btn); font: .88rem/1.5 Arial, sans-serif; }
+/* [styles.css 689] */
+.canasta-desglose div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .18rem 0; }
+/* [styles.css 690] */
+.canasta-desglose dt { color: var(--horno-suave); }
+/* [styles.css 691] */
+.canasta-desglose dd { margin: 0; font-variant-numeric: tabular-nums; }
+/* [styles.css 692] */
+.canasta-desglose .desglose-suma { margin-top: .35rem; padding-top: .5rem; border-top: 1px solid var(--masa-linea); }
+/* [styles.css 693] */
+.canasta-desglose .desglose-suma dt { color: var(--horno); font-weight: 700; }
+/* [styles.css 694] */
+.canasta-desglose .desglose-suma dd { font: 700 1.1rem Arial, sans-serif; font-variant-numeric: tabular-nums; }
+/* [styles.css 698] */
+/* El resumen del pedido dentro de la pantalla de confirmar: lo que llevas, de
+   solo lectura, con su puerta de vuelta a la canasta al lado. */
+.pedido-resumen { margin: 0 0 1rem; }
+/* [styles.css 699] */
+.resumen-cabeza { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+/* [styles.css 700] */
+.resumen-cabeza .recibo-titulo { margin: 0; }
+/* [styles.css 701] */
+.resumen-cuenta { margin: 0; color: var(--horno-suave); font: .78rem/1.3 Arial, sans-serif; }
+/* [styles.css 702] */
+.resumen-editar { display: inline-flex; align-items: center; gap: .4rem; margin-top: .6rem; padding: .34rem .7rem; background: none; border: 1px solid var(--masa-linea); border-radius: var(--r-pill); color: var(--horno-suave); cursor: pointer; font: 700 .76rem Arial, sans-serif; transition: border-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui); }
+/* [styles.css 703] */
+.con-puntero .resumen-editar:hover { border-color: var(--ambar); color: var(--horno); }
+/* [styles.css 704] */
+.resumen-editar svg { width: 14px; height: 14px; }
+/* [styles.css 705] */
+.resumen-editar:focus-visible { outline: 2px solid var(--horno); outline-offset: 2px; }
+/* [styles.css 707] */
+/* Hasta que hora se puede pasar a retirar, sacado del horario de verdad. */
+.canasta-local-hora { margin: .3rem 0 0; color: var(--horno); font: 700 .78rem/1.45 Arial, sans-serif; }
+/* [styles.css 708] */
+.canasta-local-hora:empty { display: none; }
+/* [styles.css 714] */
+/* ---- La vista de confirmar el pedido ----
+   Es otra vista, como la de categoria: ocupa la pagina y esconde lo demas. En
+   pantalla ancha los datos van a un lado y el resumen al otro, pegado al
+   desplazarse, para que el total y el boton no se queden arriba perdidos. */
+body.is-checkout .hero, body.is-checkout .sign-band,
+body.is-checkout .catalog, body.is-checkout .story { display: none; }
+/* [styles.css 716] */
+body.is-checkout .floating-whatsapp { display: none; }
+/* [styles.css 717] */
+.checkout { padding-top: 96px; padding-bottom: 1rem; }
+/* [styles.css 718] */
+.checkout[hidden] { display: none; }
+/* [styles.css 723] */
+/* La cabeza del pago (CabezaPedido.jsx): "Volver a la tienda" a la
+   izquierda y el titulo centrado. Es el aspecto que tenia la cabeza de la
+   tienda; la tienda cambio (vistas.css) y el pago espera a la segunda
+   vuelta. */
+.checkout-cabeza { display: flex; flex-direction: column; align-items: flex-start; gap: .9rem; margin-bottom: 1.6rem; }
+/* [styles.css 724] */
+.checkout-volver { display: inline-flex; align-items: center; gap: .5rem; padding: .5rem .9rem .5rem .7rem; background: none; border: 1px solid var(--masa-linea); border-radius: var(--r-pill); color: var(--horno); cursor: pointer; font: 700 .82rem Arial, sans-serif; transition: background-color var(--dur-fast) var(--ease-ui), border-color var(--dur-fast) var(--ease-ui); }
+/* [styles.css 725] */
+.con-puntero .checkout-volver:hover { background: var(--masa); border-color: var(--ambar); }
+/* [styles.css 726] */
+.checkout-volver svg { width: 16px; height: 16px; }
+/* [styles.css 730] */
+/* La barra de pasos: nodos unidos por una linea. El actual es un nodo horno con
+   la cifra en papel, el hecho un nodo ambar con su marca, y el que falta un
+   nodo vacio; la linea hacia un paso ya alcanzado va en ambar. */
+.checkout-pasos { align-self: center; display: flex; align-items: center; margin: 0; padding: 0; list-style: none; font: 700 .85rem/1.2 var(--letra-texto); }
+/* [styles.css 731] */
+.checkout-pasos li { display: inline-flex; align-items: center; gap: .55rem; color: var(--horno-suave); }
+/* [styles.css 732] */
+.checkout-pasos li + li::before { width: clamp(2rem, 6vw, 4.5rem); height: 3px; margin: 0 .8rem; background: var(--masa-linea); border-radius: 2px; content: ""; }
+/* [styles.css 733] */
+.checkout-pasos .is-actual::before, .checkout-pasos .is-hecho::before { background: var(--ambar); }
+/* [styles.css 734] */
+.checkout-paso-num { display: grid; place-items: center; width: 2rem; height: 2rem; flex: 0 0 auto; background: var(--papel); border: 2px solid var(--masa-linea); border-radius: 50%; color: var(--horno-suave); font-size: .85rem; }
+/* [styles.css 735] */
+.checkout-pasos .is-actual { color: var(--horno); }
+/* [styles.css 736] */
+.checkout-pasos .is-actual .checkout-paso-num { background: var(--horno); border-color: var(--horno); color: var(--papel); }
+/* [styles.css 737] */
+.checkout-pasos .is-hecho { color: var(--horno); }
+/* [styles.css 738] */
+.checkout-pasos .is-hecho .checkout-paso-num { background: var(--ambar); border-color: var(--ambar); color: var(--horno); }
+/* [styles.css 739] */
+.checkout-titulo { align-self: stretch; margin: 0; font: 500 clamp(2.4rem, 5vw, 3.6rem)/1 var(--letra-titulo); text-align: center; }
+/* [styles.css 740] */
+.checkout-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); align-items: start; gap: 1.6rem 2.4rem; }
+/* [styles.css 741] */
+.checkout-datos { min-width: 0; }
+/* [styles.css 746] */
+/* La columna del resumen se queda a la vista al desplazarse. Es de alto
+   limitado y en columna a proposito: con una canasta larga, lo que se desplaza
+   por dentro es la lista, y el total y el boton se quedan siempre abajo. Fijada
+   sin mas, una tarjeta mas alta que la ventana dejaba el boton inalcanzable. */
+.checkout-resumen { position: sticky; top: 110px; display: flex; max-height: calc(100vh - 130px); flex-direction: column; padding: 1.2rem 1.3rem 0; background: var(--papel); border: 1px solid var(--masa-linea); border-radius: var(--r-btn); box-shadow: 0 10px 30px -22px rgba(58, 40, 34, .45); }
+/* [styles.css 747] */
+.checkout-resumen .pedido-resumen { min-height: 0; margin-bottom: .9rem; overflow-y: auto; }
+/* [styles.css 748] */
+.checkout-resumen .canasta-desglose { flex-shrink: 0; margin-bottom: .9rem; }
+/* [styles.css 749] */
+.checkout-resumen .pago-canal { flex-shrink: 0; margin: 0 0 .9rem; }
+/* [styles.css 751] */
+/* El pie llega a los bordes de la tarjeta, que para eso es un pie. */
+.checkout-resumen .canasta-pie { flex-shrink: 0; margin: 0 -1.3rem; padding: 1rem 1.3rem calc(1.2rem + env(safe-area-inset-bottom)); }
+/* [styles.css 752] */
+.checkout-resumen .canasta-nota { margin: .6rem 0 0; }
+/* [styles.css 756] */
+/* El recibo, ya en su propia vista: una columna estrecha y centrada, que es
+   todo lo que necesita un comprobante para leerse. */
+.checkout-recibo { max-width: 540px; margin: 0 auto; }
+/* [styles.css 757] */
+.recibo-cuerpo { margin-bottom: 1.2rem; }
+/* [styles.css 758] */
+.recibo-pie { display: flex; flex-direction: column; align-items: center; padding-top: 1.2rem; border-top: 1px solid var(--masa-linea); }
+/* [styles.css 762] */
+/* En pantalla ancha la cabeza cabe en una sola fila (volver, titulo y pasos),
+   para que el formulario y el resumen se vean enteros sin desplazarse. */
+@media (min-width: 901px) {
+  .checkout-cabeza { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem; margin-bottom: .75rem; }
+  .checkout-volver { justify-self: start; }
+  .checkout-titulo { grid-column: 2; grid-row: 1; font-size: clamp(1.9rem, 3vw, 2.5rem); }
+  .checkout-pasos { grid-column: 2; grid-row: 2; justify-self: center; }
+  .checkout-volver { grid-row: 1; }
+  .checkout-datos .pago-demo { margin-bottom: .6rem; padding: .45rem .85rem; }
+}
+/* [styles.css 771] */
+/* Portatiles de poca altura (1366x768): se aprieta lo vertical para que todo se vea sin desplazar. */
+@media (min-width: 901px) and (max-height: 820px) {
+  .checkout { padding-top: 88px; }
+  .checkout-cabeza { margin-bottom: .5rem; gap: .4rem 1rem; }
+  .checkout-paso-num { width: 1.7rem; height: 1.7rem; }
+  .checkout-datos .canasta-entrega { margin-bottom: .7rem; }
+  .checkout-resumen { top: 100px; }
+}
+/* [styles.css 778] */
+@media (max-width: 900px) {
+  /* Una columna. Aqui lo que se pega abajo es solo el pie con el boton, no el
+     resumen entero: pegado entero taparia media pantalla del telefono. */
+  .checkout-grid { grid-template-columns: 1fr; }
+  .checkout-resumen { position: static; max-height: none; }
+  .checkout-resumen .pedido-resumen { overflow-y: visible; }
+  .checkout-resumen .canasta-pie { position: sticky; bottom: 0; background: var(--papel); box-shadow: 0 -12px 30px -22px rgba(58, 40, 34, .5); }
+}
+/* [styles.css 786] */
+@media (max-width: 680px) {
+  .checkout { padding-top: 110px; }
+}
+/* [styles.css 791] */
+/* Cada opcion lleva debajo lo que cuesta, que es la mitad de la decision. */
+.canasta-opciones span small { display: block; margin-top: .2rem; color: var(--horno-suave); font: 400 .72rem Arial, sans-serif; }
+/* [styles.css 792] */
+.canasta-opciones input:checked + span small { color: var(--horno); }
+/* [styles.css 794] */
+/* Si se pasa a retirar, lo util es saber donde esta el local. */
+.canasta-local { margin-top: .9rem; padding: .7rem .85rem; background: var(--masa); border-left: 3px solid var(--ambar); border-radius: 0 var(--r-chip) var(--r-chip) 0; }
+/* [styles.css 795] */
+.canasta-local[hidden] { display: none; }
+/* [styles.css 796] */
+.canasta-local-titulo { margin: 0; font: 700 .85rem/1.4 Arial, sans-serif; }
+/* [styles.css 797] */
+.canasta-local-dato { margin: .15rem 0 0; color: var(--horno-suave); font: .78rem/1.45 Arial, sans-serif; }
+/* [styles.css 856] */
+/* El enlace para llegar al local, que abre la aplicacion de mapas con la ruta. */
+.mapa-ruta { display: inline-flex; align-items: center; gap: .4rem; min-height: 24px; margin-top: .6rem; color: var(--horno); font: 700 .8rem/1.3 Arial, sans-serif; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+/* [styles.css 857] */
+.mapa-ruta:hover { color: var(--horno); }
+/* [styles.css 858] */
+.mapa-ruta svg { width: 15px; height: 15px; flex: 0 0 auto; }
+/* [styles.css 1030] */
+@keyframes pago-centra { from { opacity: 0; transform: translate(50%, -50%) scale(.97); } to { opacity: 1; transform: translate(50%, -50%); } }
+/* [styles.css 1106] */
+.canasta-entrega { margin: 0 0 1.1rem; padding: 0; border: 0; }
+/* [styles.css 1107] */
+.canasta-entrega[hidden] { display: none; }
+/* [styles.css 1108] */
+.canasta-entrega legend { padding: 0; margin-bottom: .55rem; color: var(--horno-suave); font: 700 .78rem/1.3 Arial, sans-serif; }
+/* [styles.css 1109] */
+.canasta-opciones { display: flex; flex-wrap: wrap; gap: .5rem; }
+/* [styles.css 1110] */
+.canasta-opciones label { display: block; cursor: pointer; }
+/* [styles.css 1111] */
+.canasta-opciones input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+/* [styles.css 1112] */
+.canasta-opciones span { display: grid; place-items: center; padding: .55rem 1.3rem; background: var(--masa); border: 1px solid var(--masa-linea); border-radius: var(--r-btn); color: var(--horno-suave); font: 700 .82rem/1.2 Arial, sans-serif; text-align: center; transition: background-color var(--dur-fast) var(--ease-ui), border-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui); }
+/* [styles.css 1113] */
+.canasta-opciones input:checked + span { background: rgba(232, 168, 124, .16); border-color: var(--horno); color: var(--horno); }
+/* [styles.css 1114] */
+.canasta-opciones input:focus-visible + span { outline: 2px solid var(--horno); outline-offset: 2px; }
+/* [styles.css 1115] */
+.canasta-direccion { margin-top: .7rem; }
+/* [styles.css 1116] */
+.canasta-direccion[hidden] { display: none; }
+/* [styles.css 1117] */
+.canasta-direccion label { display: block; margin-bottom: .35rem; color: var(--horno-suave); font: .78rem/1.3 Arial, sans-serif; }
+/* [styles.css 1119] */
+/* Borde y foco como los de los campos del pago (vease .pago-campo input). */
+.canasta-direccion input { width: 100%; padding: .65rem .8rem; background: var(--papel); border: 1px solid var(--horno-claro); border-radius: var(--r-btn); color: var(--horno); font: .9rem/1.3 Arial, sans-serif; }
+/* [styles.css 1120] */
+.canasta-direccion input:focus-visible { outline: 3px solid var(--horno); outline-offset: 2px; box-shadow: 0 0 0 5px var(--ambar); }
+/* [styles.css 1123] */
+/* Piso y referencia caben juntos en escritorio: son dos datos cortos del mismo
+   asunto, y separados hacen el formulario mas largo de lo que es. */
+.dir-detalle { display: grid; gap: .6rem .8rem; margin-top: .7rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+/* [styles.css 1124] */
+.canasta-direccion textarea { width: 100%; margin-top: 0; padding: .65rem .8rem; background: var(--papel); border: 1px solid var(--horno-claro); border-radius: var(--r-btn); color: var(--horno); font: .9rem/1.45 Arial, sans-serif; resize: vertical; }
+/* [styles.css 1125] */
+.canasta-direccion textarea:focus-visible { outline: 3px solid var(--horno); outline-offset: 2px; box-shadow: 0 0 0 5px var(--ambar); }
+/* [styles.css 1126] */
+.canasta-direccion label small { color: var(--horno-suave); font-weight: 400; }
+/* [styles.css 1127] */
+.canasta-direccion > label:not(:first-child) { margin-top: .7rem; }
+/* [styles.css 1178] */
+.pago-demo, .recibo-simulado { margin: 0 0 1.1rem; padding: .7rem .85rem; background: rgba(232, 168, 124, .16); border-left: 3px solid var(--ambar); border-radius: 0 var(--r-chip) var(--r-chip) 0; color: var(--horno); font: .82rem/1.5 Arial, sans-serif; }
+/* [styles.css 1179] */
+.pago-demo strong { display: block; }
+/* [styles.css 1180] */
+.pago-metodos { margin-bottom: 1rem; }
+/* [styles.css 1181] */
+.pago-detalle[hidden] { display: none; }
+/* [styles.css 1182] */
+.pago-dato { margin: 0 0 .7rem; color: var(--horno-suave); font: .82rem/1.5 Arial, sans-serif; }
+/* [styles.css 1183] */
+.pago-prueba { margin: 0 0 .9rem; padding: .6rem .8rem; background: var(--masa); border: 1px dashed var(--masa-linea); border-radius: var(--r-chip); color: var(--horno-suave); font: .78rem/1.5 Arial, sans-serif; }
+/* [styles.css 1184] */
+.pago-prueba strong { color: var(--horno); font-variant-numeric: tabular-nums; }
+/* [styles.css 1218] */
+.pago-fila { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+/* [styles.css 1219] */
+.recibo-datos div { display: flex; justify-content: space-between; gap: 1rem; padding-bottom: .4rem; border-bottom: 1px solid var(--masa-linea); }
+/* [styles.css 1220] */
+.recibo-datos dt { color: var(--horno-suave); font: .78rem/1.4 Arial, sans-serif; }
+/* [styles.css 1221] */
+.recibo-datos dd { margin: 0; font: 700 .84rem/1.4 Arial, sans-serif; text-align: right; }
+/* [styles.css 1222] */
+.recibo-numero { font-variant-numeric: tabular-nums; -webkit-user-select: text; -ms-user-select: text; user-select: text; }
+/* [styles.css 1228] */
+/* ---- Datos para la factura --------------------------------------------
+   Los campos aparecen solo al decir que la factura va a otro nombre, asi que el
+   bloque crece: por eso el aire va dentro y no en un margen que quede colgando
+   cuando no hay nada que ensenar. */
+.factura-bloque { margin-top: .9rem; }
+/* [styles.css 1229] */
+.factura-mia[hidden], .factura-otra[hidden] { display: none; }
+/* [styles.css 1230] */
+.factura-mia { margin-top: .7rem; padding: .7rem .85rem; background: var(--masa); border-left: 3px solid var(--ambar); border-radius: 0 var(--r-chip) var(--r-chip) 0; }
+/* [styles.css 1231] */
+.factura-dato { margin: 0; font: .85rem/1.5 Arial, sans-serif; }
+/* [styles.css 1232] */
+.factura-dato strong { font-size: .9rem; }
+/* [styles.css 1233] */
+.factura-nota { margin: .5rem 0 0; color: var(--horno-suave); font: .76rem/1.45 Arial, sans-serif; }
+/* [styles.css 1234] */
+.factura-otra { display: grid; gap: .7rem; margin-top: .8rem; }
+/* [styles.css 1236] */
+#factura-ident { font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+/* [styles.css 1237] */
+.pago-error { margin: 0 0 .7rem; text-align: center; }
+/* [styles.css 1238] */
+.pago-girando { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(58, 40, 34, .25); border-top-color: var(--horno); border-radius: 50%; vertical-align: -2px; animation: girar 700ms linear infinite; }
+/* [styles.css 1240] */
+/* Sobre el ticket horno de pagar, el giro va en papel. */
+.button-pagar .pago-girando { border-color: color-mix(in srgb, var(--papel) 30%, transparent); border-top-color: var(--papel); }
+/* [styles.css 1241] */
+@keyframes girar { to { transform: rotate(360deg); } }
+/* [styles.css 1242] */
+.recibo-sello { display: flex; align-items: center; gap: .55rem; margin: 0 0 .8rem; font: 500 1.3rem/1.2 var(--letra-titulo); }
+/* [styles.css 1243] */
+.recibo-sello span { display: grid; width: 30px; height: 30px; flex: none; place-items: center; background: var(--ambar); border-radius: 50%; color: var(--horno); font: 700 .95rem/1 Arial, sans-serif; }
+/* [styles.css 1244] */
+.recibo-datos { display: grid; margin: 0 0 1.3rem; gap: .4rem; }
+/* [styles.css 1245] */
+.recibo-datos div[hidden] { display: none; }
+/* [styles.css 1253] */
+/* ---- Verificacion del correo ---------------------------------------------
+   El recuadro que imita el correo recibido. Ahora es el camino de respaldo y
+   no el normal: con el envio configurado el codigo llega al buzon de verdad y
+   este recuadro se queda oculto. Sale cuando el envio no esta puesto o falla,
+   y entonces el parrafo de maqueta de encima dice por que se esta viendo en
+   pantalla algo que deberia haber llegado al correo. */
+.codigo-falso { margin: 0 0 .9rem; padding: .75rem .9rem; background: var(--masa); border: 1px solid var(--masa-linea); border-left: 3px solid var(--ambar); border-radius: var(--r-btn); }
+/* [styles.css 1254] */
+.codigo-falso-de { margin: 0 0 .25rem; color: var(--horno-suave); font: 700 .72rem Arial, sans-serif; letter-spacing: .02em; text-transform: uppercase; }
+/* [styles.css 1255] */
+.codigo-falso-texto { margin: 0; color: var(--horno); font: .88rem/1.45 Arial, sans-serif; }
+/* [styles.css 1256] */
+.codigo-falso-texto b { font: 700 1.15rem/1 "Courier New", monospace; letter-spacing: .18em; }
+/* [styles.css 1306] */
+/* ---- Canal del comprobante ----------------------------------------------
+   Ya no hay que elegir: el unico canal que este sitio puede usar de verdad es
+   el correo, asi que en vez de un grupo de opciones se dice a donde va. */
+.pago-canal { margin-top: .9rem; }
+/* [styles.css 1307] */
+.pago-canal-titulo { margin: 0; color: var(--horno); font: 500 1rem/1.3 var(--letra-titulo); }
+/* [styles.css 1308] */
+.pago-canal-dato { margin: .4rem 0 0; color: var(--horno-suave); font: .78rem/1.4 Arial, sans-serif; }
+/* [styles.css 1309] */
+.pago-canal-dato strong { color: var(--horno); overflow-wrap: anywhere; }
+/* [styles.css 1310] */
+.recibo-enviado { margin: 1rem 0 .6rem; }
+/* [styles.css 1317] */
+/* El estado del envio comparte caja con el aviso del cobro simulado, pero no
+   siempre dice lo mismo. Cuando el correo salio no hay nada que advertir, asi
+   que pierde el filete ambar y el fondo y se queda como una linea de texto
+   secundario: la caja llamativa se reserva para cuando algo falta o fallo.
+   No se usa color para distinguirlas -la paleta es toda tierra y no hay verde
+   que signifique "bien"-, sino peso visual, que tambien funciona sin color. */
+.recibo-envio-estado.is-bien { padding: 0; background: none; border-left: 0; color: var(--horno-suave); font-size: .78rem; }
+/* [styles.css 1318] */
+.recibo-datos dd { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+/* [styles.css 1319] */
+.recibo-copiar { padding: .2rem .55rem; background: var(--masa); border: 1px solid var(--masa-linea); border-radius: var(--r-pill); color: var(--horno); cursor: pointer; font: 700 .72rem Arial, sans-serif; transition: background-color var(--dur-fast) var(--ease-ui), border-color var(--dur-fast) var(--ease-ui); }
+/* [styles.css 1320] */
+.con-puntero .recibo-copiar:hover { background: var(--papel); border-color: var(--ambar); }
+/* [styles.css 1321] */
+.recibo-copiado { margin: 0 0 .5rem; color: var(--horno-suave); font: .78rem/1.4 Arial, sans-serif; }
+/* [styles.css 1322] */
+.recibo-copiado[hidden] { display: none; }
+/* [styles.css 1366] */
+.recibo-titulo { margin: 0 0 .5rem; color: var(--horno-suave); font: 700 .78rem/1.3 Arial, sans-serif; }
+/* [styles.css 1367] */
+.recibo-lista, .resumen-lista { margin: 0; padding: 0; list-style: none; }
+/* [styles.css 1368] */
+.recibo-lista li, .resumen-lista li { display: flex; justify-content: space-between; gap: 1rem; padding: .45rem 0; border-bottom: 1px solid var(--masa-linea); font: .85rem/1.4 Arial, sans-serif; font-variant-numeric: tabular-nums; }
+/* [styles.css 1369] */
+.canasta-listo { margin-top: .6rem; }
+/* [styles.css 1374] */
+@media (prefers-reduced-motion: reduce) {
+  .pago-girando { animation: none; }
+}
+/* [styles.css 1388] */
+/* ---- Colores forzados ----------------------------------------------------
+   Con el contraste alto de Windows el navegador pinta todos los fondos y
+   bordes con los colores del sistema, y la opcion elegida (que aqui se marca
+   por el fondo) quedaba igual que las demas. Se pinta con Highlight, que es
+   como el sistema marca lo seleccionado; forced-color-adjust: none deja
+   ponerlo, y solo en etiquetas de texto plano, para que nada herede un color
+   que no sea del sistema. La forma de pago ya cambia de forma (el circulo se
+   llena); a su caja se le suma un borde grueso, sin tocar el texto de dentro. */
+@media (forced-colors: active) {
+  .tamano-input:checked + .tamano, .chip-input:checked + .chip, .canasta-opciones input:checked + span { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+  .canasta-opciones input:checked + span small { color: HighlightText; }
+}
+/* [vistas.css 875] */
+/* "Como llegar" al confirmar, y la persona de "Inicia sesion para pagar" sobre su circulo ambar. */
+.mapa-ruta svg path { fill: var(--ambar); }
+/* [vistas.css 876] */
+.mapa-ruta svg circle { fill: var(--horno); }
+/* [cuenta.css 273] */
+.cuenta-resumen-titulo { margin: 0 0 .5rem; color: var(--horno); font: 600 1.1rem/1.3 var(--letra-titulo); }
+/* [cuenta.css 274] */
+.cuenta-resumen-sub { margin: .8rem 0 .3rem; color: var(--horno-suave); font: 700 .72rem/1.4 Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+/* [cuenta.css 275] */
+.cuenta-resumen-nota { margin: .3rem 0; color: var(--horno-suave); font: .85rem/1.5 Arial, sans-serif; }
+/* [cuenta.css 276] */
+.cuenta-resumen-lista { margin: 0; padding: 0; list-style: none; counter-reset: puesto; }
+/* [cuenta.css 277] */
+.cuenta-resumen-lista li { display: flex; justify-content: space-between; gap: .8rem; padding: .2rem 0; color: var(--horno); font: .8rem/1.4 Arial, sans-serif; counter-increment: puesto; }
+/* [cuenta.css 278] */
+.cuenta-resumen-lista li span:first-child::before { content: counter(puesto) ". "; color: var(--horno-suave); }
+/* [cuenta.css 279] */
+.cuenta-resumen-acciones { display: flex; flex-wrap: wrap; gap: .5rem; margin: .9rem 0 0; }

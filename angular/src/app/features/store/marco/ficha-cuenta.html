@@ -1,0 +1,58 @@
+<button #boton class="nav-cuenta" [class.is-dentro]="auth.dentro()" type="button" [attr.aria-expanded]="abierta()" aria-controls="cuenta-menu"
+        [attr.aria-label]="auth.dentro() ? 'Tu cuenta, ' + auth.cuenta()?.nombre : 'Cuenta: iniciar sesión o crear cuenta'"
+        [attr.data-vista-cuenta]="ruta().startsWith('/cuenta') ? 'true' : null"
+        [attr.data-tip]="auth.dentro() ? 'Tu cuenta' : 'Iniciar sesión / Crear cuenta'"
+        (click)="alPulsar()" (keydown)="alTeclearBoton($event)">
+  @if (auth.dentro()) {
+    <span class="nav-cuenta-iniciales" aria-hidden="true">{{ iniciales() }}</span>
+  } @else {
+    <app-icono nombre="persona" clase="nav-cuenta-icono" grosor="1.5" />
+  }
+</button>
+<div #ficha id="cuenta-menu" class="cuenta-menu" [class.is-open]="abierta()" (keydown)="alTeclearFicha($event)">
+  @if (auth.dentro()) {
+    <div class="cuenta-menu-cabeza is-dentro">
+      <span class="cuenta-menu-avatar" aria-hidden="true">{{ iniciales() }}</span>
+      <div>
+        <p class="cuenta-menu-nombre">{{ auth.cuenta()?.nombre }}</p>
+        <p class="cuenta-menu-correo">{{ auth.cuenta()?.correo }}</p>
+      </div>
+    </div>
+    <a class="cuenta-menu-opcion" routerLink="/cuenta" [attr.aria-current]="actual('/cuenta')" (click)="alElegir('/cuenta')">
+      <app-icono nombre="persona" clase="cuenta-icono" /><span>Mis datos</span>
+    </a>
+    <a class="cuenta-menu-opcion" routerLink="/cuenta/pedidos" [attr.aria-current]="actual('/cuenta/pedidos')" (click)="alElegir('/cuenta/pedidos')">
+      <app-icono nombre="recibo" clase="cuenta-icono" /><span>Mis pedidos</span>
+      <!-- Los paréntesis solo para el lector: "Mis pedidos (2)". -->
+      @if (cuantos()) {
+        <span class="cuenta-menu-numero"><span class="sr-only">(</span>{{ cuantos() }}<span class="sr-only">)</span></span>
+      }
+    </a>
+    <a class="cuenta-menu-opcion" routerLink="/cuenta/favoritos" [attr.aria-current]="actual('/cuenta/favoritos')" (click)="alElegir('/cuenta/favoritos')">
+      <app-icono nombre="corazon" clase="cuenta-icono" /><span>Mis favoritos</span>
+    </a>
+    <a class="cuenta-menu-opcion" routerLink="/cuenta/canasta" [attr.aria-current]="actual('/cuenta/canasta')" (click)="alElegir('/cuenta/canasta')">
+      <app-icono nombre="canasta" clase="cuenta-icono" /><span>Mi canasta predeterminada</span>
+    </a>
+    <a class="cuenta-menu-opcion" routerLink="/cuenta/pago" [attr.aria-current]="actual('/cuenta/pago')" (click)="alElegir('/cuenta/pago')">
+      <app-icono nombre="tarjeta" clase="cuenta-icono" /><span>Forma de pago</span>
+    </a>
+    <!-- Solo para quien atiende el local: la API dice si el rol lo permite. -->
+    @if (panel.hayPanel()) {
+      <a class="cuenta-menu-opcion" routerLink="/admin" [attr.aria-current]="ruta().startsWith('/admin') ? 'page' : null" (click)="alElegir(ruta())">
+        <app-icono nombre="barras" clase="cuenta-icono" /><span>Panel</span>
+      </a>
+    }
+    <hr class="cuenta-menu-raya" />
+    <button class="cuenta-menu-opcion is-salir" type="button" (click)="alSalir()">
+      <app-icono nombre="salir" clase="cuenta-icono" /><span>Cerrar sesión</span>
+    </button>
+  } @else {
+    <div class="cuenta-menu-cabeza">
+      <p class="cuenta-menu-hola">Tu cuenta</p>
+      <p class="cuenta-menu-dicho">Guarda tus pedidos y paga más rápido.</p>
+    </div>
+    <a class="cuenta-menu-principal" routerLink="/cuenta/entrar" (click)="alElegir('/cuenta/entrar')">Iniciar sesión</a>
+    <a class="cuenta-menu-secundario" routerLink="/cuenta/crear" (click)="alElegir('/cuenta/crear')">Crear cuenta</a>
+  }
+</div>

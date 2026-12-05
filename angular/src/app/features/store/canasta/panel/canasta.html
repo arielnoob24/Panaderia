@@ -24,8 +24,13 @@
           <p class="canasta-vacio-dicho">Elige algo de la vitrina y aparecerá aquí.</p>
           <button class="canasta-vacio-ir" type="button" (click)="verVitrina()">Ver la vitrina</button>
         </div>
-        <!-- "Guardar como mi canasta predeterminada" sale con sesión (paso 6). -->
+        <!-- "Guardar como mi canasta predeterminada" sale solo con sesión. -->
         <div class="canasta-vaciar-zona" [hidden]="!hayAlgo()">
+          @if (auth.dentro()) {
+            <button class="canasta-guardar-fija" type="button" (click)="guardarComoFija()">
+              {{ fija.lineas().length ? 'Reemplazar mi canasta predeterminada' : 'Guardar como mi canasta predeterminada' }}
+            </button>
+          }
           <button #vaciar class="canasta-vaciar" type="button" (click)="alVaciar()">Vaciar la canasta</button>
         </div>
       </div>
