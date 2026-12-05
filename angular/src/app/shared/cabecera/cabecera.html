@@ -1,6 +1,6 @@
 <header #cabecera class="site-header" [class.is-pegada]="pegada()" [class.is-sobre-oscuro]="sobreOscuro()">
   <div class="container nav-wrap">
-    <a routerLink="/" class="brand" aria-label="El Tradicional, panadería y pastelería. Ir al inicio" (click)="cerrarMenu()">
+    <a routerLink="/" class="brand" aria-label="El Tradicional, panadería y pastelería. Ir al inicio" [state]="{ entrar: true }" (click)="cerrarMenu()">
       <img class="brand-logo" src="assets/img/logo.png" alt="" width="420" height="184" />
     </a>
 
@@ -8,20 +8,20 @@
          pastilla (.nav-indicador). Inicio solo en "/" exacto. -->
     <nav #nav id="main-nav" class="main-nav" [class.is-open]="menuAbierto()" aria-label="Navegación principal">
       <a #primerEnlace routerLink="/" routerLinkActive #inicio="routerLinkActive"
-         [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page" (click)="cerrarMenu()">
+         [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page" [state]="{ entrar: true }" (click)="cerrarMenu()">
         @if (inicio.isActive) { <span class="nav-indicador"></span> }
         Inicio
       </a>
-      <a routerLink="/nosotros" routerLinkActive #nosotros="routerLinkActive" ariaCurrentWhenActive="page" (click)="cerrarMenu()">
+      <a routerLink="/nosotros" routerLinkActive #nosotros="routerLinkActive" ariaCurrentWhenActive="page" [state]="{ entrar: true }" (click)="cerrarMenu()">
         @if (nosotros.isActive) { <span class="nav-indicador"></span> }
         Nosotros
       </a>
       <!-- Tienda queda marcada en todo /tienda/... (cualquier categoría). -->
-      <a routerLink="/tienda" routerLinkActive #tienda="routerLinkActive" ariaCurrentWhenActive="page" (click)="cerrarMenu()">
+      <a routerLink="/tienda" routerLinkActive #tienda="routerLinkActive" ariaCurrentWhenActive="page" [state]="{ entrar: true }" (click)="cerrarMenu()">
         @if (tienda.isActive) { <span class="nav-indicador"></span> }
         Tienda
       </a>
-      <a routerLink="/contacto" routerLinkActive #contacto="routerLinkActive" ariaCurrentWhenActive="page" (click)="cerrarMenu()">
+      <a routerLink="/contacto" routerLinkActive #contacto="routerLinkActive" ariaCurrentWhenActive="page" [state]="{ entrar: true }" (click)="cerrarMenu()">
         @if (contacto.isActive) { <span class="nav-indicador"></span> }
         Contáctanos
       </a>

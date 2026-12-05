@@ -1,0 +1,178 @@
+/* Copia del CSS del sitio React (commit e4cd323): la portada y la cinta de
+   categorias, frontend/src/estilos/vistas.css lineas 41-81, 153-219,
+   254-264 y sus cortes (594-605, 616-630 y 631-666, sin lo de otras vistas).
+   La raiz de React (#raiz) es aqui app-marco-tienda.
+   Si alla cambian, se copian de nuevo. El componente va sin encapsulacion
+   (ViewEncapsulation.None) para que las reglas sirvan tal cual. */
+
+/* ---- #/ : la portada (Hero.jsx, seccion 10 del plan, "Estilo") --------- */
+
+/* Debajo de la barra fija (86 px; 70 en el telefono). */
+.portada { padding-top: 86px; }
+
+/* La cabecera de periodico: fecha, el oficio entre filetes dobles que se
+   dibujan de izquierda a derecha al entrar, y si esta abierto. */
+.periodico { display: flex; align-items: center; gap: 1rem; padding-block: 1.15rem; border-bottom: 1px solid var(--horno); }
+.periodico-doble { animation: traza var(--dur-scene) var(--ease-soft) 150ms both; }
+.periodico-estado { display: inline-flex; align-items: center; gap: .5rem; }
+.periodico .status-dot { margin-top: 0; }
+
+.portada-rejilla { display: grid; grid-template-columns: 1.2fr .8fr; gap: 3rem; align-items: center; padding-block: 2rem 2.6rem; }
+.portada-llegar { min-height: 44px; border-width: 1.5px; }
+/* (Aqui React tiene ".portada-frase { font-style: normal; }", pero no hace
+   efecto alli: .frase, que va despues en el mismo archivo, la deja en
+   cursiva. Se quita para que Angular se vea igual que el sitio publicado.
+   Anotado en MIGRACION_ANGULAR.md 10.4.) */
+/* "Nuestros panes" lleva la hogaza blanca con contorno horno. El filete
+   punteado de dentro se quito el 29 de octubre de 2026: a 1,5 px los puntos
+   salian desiguales y se veia sucio. */
+.portada-panes .ico { fill: var(--papel); }
+/* "Como llegar": el pin mas grande, macizo en ambar con contorno y punto horno. */
+.enlace-llegar.portada-llegar .ico { width: 26px; height: 26px; fill: var(--ambar); stroke: var(--horno); stroke-width: 1.6; }
+.enlace-llegar.portada-llegar .ico circle { fill: var(--horno); }
+/* Desde el 27 de octubre de 2026 "Como llegar" es un boton horno con texto y pin
+   papel (13,7:1): gana presencia sobre la masa sin quitarle el protagonismo a
+   "Nuestros panes". */
+.enlace-llegar.portada-llegar, .enlace-llegar.portada-llegar:hover { background: var(--horno); border-color: var(--horno); color: var(--papel); }
+.enlace-llegar.portada-llegar .ico { color: var(--papel); fill: var(--papel); stroke: var(--papel); }
+.enlace-llegar.portada-llegar .ico circle { fill: var(--horno); stroke: var(--horno); }
+.portada-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 1.2rem 1.6rem; margin-top: 2rem; }
+.portada-foto { width: min(100%, 460px); margin-left: auto; }
+/* La foto de la portada es cuadrada, y el sello cae abajo a la izquierda,
+   asomandose hacia el texto. */
+.portada-arco { aspect-ratio: 1; }
+.portada-arco img { object-position: center 55%; }
+.portada-sello { bottom: 40px; left: -58px; }
+
+/* ---- #/ : la cinta de categorias con las categorias (Cinta.jsx) --------------- */
+
+/* Horno sobre avena: unos 12:1. Los enlaces van en cursiva de titulo y se
+   encienden en su sitio como el menu de arriba (las dos son navegacion),
+   con el raton aparece una pastilla ambar llena que crece un
+   poco; el texto y el icono siguen en horno (7,5:1 sobre el ambar). Las letras saltan en
+   secuencia, sin cambiar el nombre accesible. Un blanco tenue, como el del
+   menu, dejaria el texto claro sobre la pastilla por debajo de 4,5:1. */
+/* Desde el 27 de octubre de 2026 la cinta es clara: fondo avena (la masa con
+   un 6 % de horno), el filete doble en horno por arriba, y texto e iconos en
+   horno (la barra oscura de abajo cerraba la portada y pesaba como la
+   cabecera). Con el puntero la pastilla se llena de ambar. */
+.cinta { position: relative; background: var(--papel); color: var(--horno); border-top: 1px solid var(--masa-linea); box-shadow: 0 -6px 20px rgba(58, 40, 34, .08); }
+.cinta-dentro { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .4rem 2rem; padding-block: 1rem; }
+.cinta-enlace { position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: .45rem; padding: .4rem .85rem; border-radius: var(--r-pill); color: var(--horno); font: italic 400 1.35rem/1.2 var(--letra-titulo); transition: color var(--dur-fast) var(--ease-ui), transform var(--dur-micro) var(--ease-ui); }
+.cinta-enlace .ico { width: 1.35em; height: 1.35em; color: var(--horno); stroke-width: 1.4; transform-origin: center 75%; transition: color var(--dur-fast) var(--ease-ui); }
+/* Iconos con relleno de ambar y trazo de horno, como el alfiler de "Como llegar";
+   con el puntero el fondo del enlace ya es ambar, asi que el relleno pasa a papel. */
+.cinta-enlace .ico path { fill: var(--ambar); transition: fill var(--dur-fast) var(--ease-ui); }
+.cinta-enlace .ico circle { fill: var(--horno); }
+.con-puntero .cinta-enlace:hover .ico path { fill: var(--papel); }
+.cinta-enlace .letras span { display: inline-block; white-space: pre; }
+.cinta-enlace::before { position: absolute; inset: 0; z-index: -1; content: ""; background: var(--ambar); border-radius: var(--r-pill); opacity: 0; pointer-events: none; transform: scale(.85); transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-soft); }
+.con-puntero .cinta-enlace:hover::before { opacity: 1; transform: none; }
+.con-puntero .cinta-enlace:hover, .con-puntero .cinta-enlace:hover .ico { color: var(--horno); }
+.con-puntero .cinta-enlace:hover .letras span { animation: salta var(--dur-slow) var(--ease-soft) both; animation-delay: calc(var(--i) * 28ms); }
+.con-puntero .cinta-enlace-panes:hover .ico { animation: salta-hogaza var(--dur-slow) var(--ease-soft) both; }
+.con-puntero .cinta-enlace-dulces:hover .ico { animation: salta-galleta var(--dur-slow) var(--ease-soft) both; }
+.con-puntero .cinta-enlace-bebidas-frias:hover .ico { animation: baila-botella var(--dur-slow) var(--ease-soft) both; }
+.cinta-enlace:active { transform: scale(.97); }
+@keyframes salta-hogaza { 40% { transform: translateY(-4px) rotate(-7deg); } }
+@keyframes salta-galleta { 40% { transform: translateY(-4px) rotate(7deg); } }
+@keyframes baila-botella { 25%, 65% { transform: rotate(-8deg); } 45%, 85% { transform: rotate(8deg); } }
+.cinta a:focus-visible { outline-color: var(--horno); }
+.cinta-estrella { color: var(--ambar-texto); }
+/* La cinta es lo ultimo de #/ (sin carrusel ni pie debajo): un respiro de
+   masa hasta el borde de la pantalla. */
+.vista-inicio { display: flex; width: 100%; height: 100vh; height: 100svh; min-height: 0; flex-direction: column; }
+app-marco-tienda:has(.vista-inicio) { height: 100vh; height: 100svh; min-height: 0; }
+app-marco-tienda > main:has(.vista-inicio) { min-height: 0; flex: 1 1 0; padding-bottom: 0; }
+.vista-inicio .portada { display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; }
+.vista-inicio .portada > .container { display: flex; min-height: 0; flex: 1; flex-direction: column; }
+.vista-inicio .portada-rejilla { min-height: 0; flex: 1; padding-block: clamp(.4rem, 2.5svh, 2rem); }
+.vista-inicio .portada-foto { width: min(100%, clamp(160px, 52svh, 460px)); }
+/* En pantallas altas el contenido crece con el alto (foto, titular y el aire
+   de los botones) en vez de quedarse en su tamano con un vacio arriba y
+   abajo: reparte mejor el espacio entre el texto y la cinta. En las bajas se
+   achica. Solo de escritorio: tableta y telefono tienen sus reglas abajo. */
+@media (min-width: 901px) {
+  .vista-inicio .portada-foto { width: min(100%, clamp(160px, 58svh, 540px)); }
+  .vista-inicio .portada h1 { font-size: clamp(3.4rem, min(9vw, 15svh), 9.5rem); }
+  .vista-inicio .portada-acciones { margin-top: clamp(1.2rem, 3.8svh, 2.8rem); }
+}
+
+/* Con menos movimiento la portada (y la historia de #/nosotros, que usa sus
+   piezas) esta quieta desde el principio: sin entrada, sin filetes que se
+   dibujan y sin sello que gire. */
+@media (prefers-reduced-motion: reduce) {
+  .sube-en-orden > *, .periodico-doble, .arco img.is-loaded, .sello { animation: none; }
+  .con-puntero .sello:hover svg { transform: none; transition: none; }
+  .con-puntero .enlace-llegar:hover .ico, .enlace-llegar:active, .cinta-enlace:active, .con-puntero .cinta-enlace:hover::before { transform: none; }
+  /* Sin la ola: "Como llegar" y "Conoce nuestro local" solo cambian de color. */
+  .con-puntero .enlace-llegar:hover .letras span { animation: none; }
+  .con-puntero .cinta-enlace:hover .letras span { animation: none; }
+  .con-puntero .cinta-enlace:hover .ico { animation: none; }
+}
+
+
+/* El boton de la vista: ambar liso con borde horno y un filete punteado por
+   dentro, como la linea de las fichas de la tienda (27 de octubre de 2026;
+   el degradado se perdia con el fondo). Lleva el pin y no una flecha. Texto
+   horno sobre ambar: 7,5:1. Con el puntero o el foco sube 2 px, se aclara y
+   la sombra dura crece. */
+.enlace-llegar:is(.nosotros-llegar, .enlace-ambar) { background: var(--ambar); border: 2px solid var(--horno); color: var(--horno); box-shadow: 0 4px 0 var(--horno); transition: background-color var(--dur-fast) var(--ease-ui), box-shadow var(--dur-fast) var(--ease-ui), transform var(--dur-micro) var(--ease-ui); }
+.enlace-llegar:is(.nosotros-llegar, .enlace-ambar)::before { content: ""; position: absolute; inset: 4px; border: 1.5px dotted var(--horno); border-radius: calc(var(--r-btn) - 4px); pointer-events: none; }
+.enlace-llegar:is(.nosotros-llegar, .enlace-ambar) .ico { color: var(--horno); fill: var(--papel); }
+.enlace-llegar:is(.nosotros-llegar, .enlace-ambar) .ico circle { fill: var(--horno); }
+.con-puntero .enlace-llegar:is(.nosotros-llegar, .enlace-ambar):hover, .enlace-llegar:is(.nosotros-llegar, .enlace-ambar):focus-visible { background: var(--ambar-claro); transform: translateY(-2px); box-shadow: 0 6px 0 var(--horno); }
+.enlace-llegar:is(.nosotros-llegar, .enlace-ambar):active { transform: translateY(2px); box-shadow: 0 1px 0 var(--horno); }
+
+@media (max-width: 900px) {
+  .portada-rejilla { grid-template-columns: 1fr; gap: 2.4rem; padding-bottom: 3.4rem; }
+  .portada-foto { width: min(100%, clamp(160px, 52svh, 340px)); margin-inline: auto; }
+  /* El sello, sobre la esquina de abajo a la derecha de la foto y no sobre
+     el pie: colgando bajo el arco tapaba el final de "Miga abierta,
+     corteza tostada" cuando la foto se achica con poca altura (WCAG
+     1.4.10). La foto es la caja de referencia (container-type), asi que
+     100cqw es el alto del arco cuadrado, sea cual sea el pie; 1,1 veces el
+     sello cubre lo que crece al ir girado. */
+  .portada-foto { container-type: inline-size; }
+  .portada-sello { --sello: 112px; top: calc(100cqw - var(--sello) * 1.1); right: -8px; bottom: auto; left: auto; width: var(--sello); height: var(--sello); }
+  .portada-foto figcaption { text-align: left; }
+}
+@media (min-width: 681px) and (max-width: 900px) {
+  .portada-rejilla { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: clamp(1.2rem, 3vw, 2rem); padding-block: 1.4rem; }
+  .portada h1 { font-size: clamp(3rem, 6.4vw, 3.6rem); }
+}
+@media (max-width: 680px) {
+  .vista-inicio { padding-bottom: 0; }
+  .vista-inicio .portada { flex: 1 1 0; }
+  .vista-inicio .portada > .container { width: calc(100% - 2 * var(--borde)); }
+  .vista-inicio .portada-rejilla { align-content: center; gap: clamp(.1rem, 1svh, .6rem); padding-block: .2rem; }
+  .vista-inicio .portada-foto { width: min(100%, clamp(104px, calc((100svh - 470px) * .48), 220px)); }
+  /* En el telefono la foto es estrecha y esta centrada: el sello asoma la
+     mitad por fuera, en el margen, para no tapar el pan. */
+  .vista-inicio .portada-sello { --sello: clamp(68px, 12svh, 96px); right: calc(var(--sello) * -.5); }
+  /* El marco del arco cuelga 11 px bajo la foto: el pie empieza despues. */
+  .vista-inicio .portada-foto figcaption { margin-top: calc(11px + .2rem); font-size: .72rem; }
+  .vista-inicio .periodico { flex-wrap: nowrap; gap: .25rem; padding-block: .3rem; }
+  .vista-inicio .periodico .rotulo { min-width: 0; font-size: clamp(.56rem, 2.45vw, .7rem); letter-spacing: .06em; white-space: nowrap; }
+  .vista-inicio .periodico-estado { justify-content: flex-end; }
+  .vista-inicio .portada h1 { margin: .25rem 0 .4rem; font-size: clamp(2rem, 10vw, 2.75rem); line-height: .86; }
+  .vista-inicio .portada h1 em { padding-left: .45em; }
+  .vista-inicio .portada-frase { font-size: clamp(.92rem, 4vw, 1.18rem); line-height: 1.2; }
+  .vista-inicio .portada-acciones { gap: .45rem .7rem; margin-top: .65rem; }
+  .vista-inicio .enlace-llegar.portada-llegar .ico { width: 22px; height: 22px; }
+  .vista-inicio .portada-llegar { min-height: 36px; padding: .25rem .55rem; font-size: clamp(.95rem, 4vw, 1.12rem); }
+  .vista-inicio .cinta { flex: 0 0 auto; }
+  .vista-inicio .cinta-dentro { flex-wrap: nowrap; gap: 0; padding: .6rem 52px .6rem .25rem; }
+  .vista-inicio .cinta-enlace { min-width: 0; flex: 1 1 0; justify-content: center; gap: .2rem; padding: .3rem .12rem; font-size: clamp(.75rem, 3.2vw, .9rem); }
+  .vista-inicio .cinta-enlace .ico { width: 1.15em; height: 1.15em; }
+  .vista-inicio .cinta-enlace .letras { min-width: 0; }
+  .vista-inicio .cinta-estrella { display: none; }
+  /* En el telefono la cabecera de periodico se queda en la fecha y el estado. */
+  .periodico { flex-wrap: wrap; justify-content: space-between; gap: .3rem 1rem; padding-block: .7rem; }
+  .periodico .rotulo { letter-spacing: .12em; }
+  .periodico-doble, .periodico-oficio { display: none; }
+  .portada-frase { font-size: 1.3rem; }
+  .cinta-dentro { gap: .2rem .6rem; }
+  .cinta-enlace { font-size: 1.08rem; }
+  .cinta-estrella { display: none; }
+}

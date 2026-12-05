@@ -1,0 +1,64 @@
+<div class="vista vista-inicio">
+  <!-- La portada (Hero.jsx): la cabecera de periódico y dos columnas, el
+       texto con los dos caminos a la izquierda y la foto en arco a la derecha. -->
+  <section id="inicio" class="portada con-fondo">
+    <app-fondo-dibujo vista="inicio" />
+    <div class="container">
+      <!-- La cabecera de periódico: la fecha de hoy, el oficio entre dos
+           filetes dobles y si está abierto. -->
+      <div class="periodico">
+        <time class="rotulo periodico-fecha" [attr.datetime]="hoyEnCifras()">{{ hoyEnLetra() }}</time>
+        <span class="linea-doble periodico-doble" aria-hidden="true"></span>
+        <!-- El oficio repite lo que ya dice el logo: el lector se lo salta. -->
+        <span class="rotulo periodico-oficio" aria-hidden="true">Panadería &amp; Pastelería</span>
+        <span class="linea-doble periodico-doble" aria-hidden="true"></span>
+        <span class="rotulo periodico-estado">
+          <span class="status-dot" [class.is-closed]="!horario().abierto"></span>
+          {{ estado() }}
+        </span>
+      </div>
+
+      <div class="portada-rejilla">
+        <div class="portada-texto sube-en-orden">
+          <p class="rotulo rotulo-espiga portada-rotulo"><app-icono nombre="trigo" />Horneado cada mañana</p>
+          <h1 #titulo class="titular" tabindex="-1">El sabor <em>de siempre</em></h1>
+          <p class="frase portada-frase">Pan recién horneado, todos los días.</p>
+          <div class="portada-acciones">
+            <!-- Al catálogo entero: quien pulsa aquí quiere verlo todo. -->
+            <a class="enlace-llegar enlace-ambar portada-panes" routerLink="/tienda" [state]="{ entrar: true }">
+              <app-icono nombre="hogaza" /><app-texto-ola texto="Nuestros panes" />
+            </a>
+            <!-- El camino secundario es un enlace, no un botón. -->
+            <a class="enlace-llegar portada-llegar" routerLink="/contacto" [state]="{ entrar: true }">
+              <app-icono nombre="pin" grosor="1.8" /><app-texto-ola texto="Cómo llegar" />
+            </a>
+          </div>
+        </div>
+        <app-foto-en-arco
+          clase="portada-foto"
+          arcoClase="portada-arco"
+          selloClase="portada-sello"
+          pie="Miga abierta, corteza tostada"
+          sello="Hecho a mano · Pan de la casa · "
+          src="assets/img/hero-900.jpg"
+          srcset="assets/img/hero-900.jpg 1x, assets/img/hero-1600.jpg 2x"
+          alt="Pan de masa madre recién cortado sobre papel de hornear, con luz natural y fondo crema"
+          [ancho]="900"
+          [alto]="1200"
+        />
+      </div>
+    </div>
+  </section>
+
+  <!-- La cinta (Cinta.jsx): las tres categorías, cada una a su tienda. -->
+  <nav class="cinta" aria-label="Comprar por categoría">
+    <div class="container cinta-dentro">
+      @for (c of categorias; track c.id; let primera = $first) {
+        @if (!primera) { <span class="cinta-estrella" aria-hidden="true">✦</span> }
+        <a [class]="'cinta-enlace cinta-enlace-' + c.id" [routerLink]="['/tienda', c.id]" [state]="{ entrar: true }">
+          <app-icono [nombre]="iconoDeCategoria(c.id)" /><app-texto-ola [texto]="c.nombre" />
+        </a>
+      }
+    </div>
+  </nav>
+</div>

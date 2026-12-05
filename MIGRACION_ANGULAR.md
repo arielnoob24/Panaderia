@@ -36,11 +36,11 @@ Debe conectarse a la **API REST existente** e integrar **autenticación con JWT*
 | RF-04 | Consumir la API REST existente con servicios y `HttpClient` | Confirmado |
 | RF-05 | Login y logout con JWT contra el backend | Confirmado |
 | RF-06 | Sitio administrativo accesible solo con sesión válida y rol autorizado | Confirmado |
-| RF-07 | Inicio, catálogo y detalle de producto | `[Supuesto]` |
+| RF-07 | Inicio, catálogo y detalle de producto | `[Supuesto]`. El sitio React no tiene página de detalle: el detalle es la ficha del catálogo (foto, nombre, precio, tamaños y cantidad), y así se migra (decisión de Efraín, 5 de diciembre de 2026). Una página `/producto/:id` queda como candidata en 10.4 (g). |
 | RF-08 | Carrito y confirmación de pedido | `[Supuesto]` |
 | RF-09 | Registro de usuario y formularios (contacto) con validación | `[Supuesto]` |
 | RF-10 | Panel admin: CRUD de productos y consulta de pedidos | `[Supuesto]` |
-| RF-11 | Rutas equivalentes a las páginas actuales; rutas separadas para tienda y admin (`/admin`) | `[Supuesto]` |
+| RF-11 | Rutas equivalentes a las páginas actuales; rutas separadas para tienda y admin (`/admin`) | `[Supuesto]`. Tienda (decisión de Efraín, 5 de diciembre de 2026): `/tienda-catalogo` → `/tienda`, `/tienda-panes` → `/tienda/panes`, `/tienda-dulces` → `/tienda/dulces`, `/tienda-bebidas-frias` → `/tienda/bebidas-frias`. Una categoría que no existe muestra la 404. |
 
 Los formularios conservan la validación y sanitización del Reto 2, ahora con **formularios reactivos**.
 
@@ -291,6 +291,7 @@ npm run apagar                # supabase stop
 | d | ✅ **Fase 3:** `/auth/*` en `supabase/functions/api/index.ts`, probado en local. | Efraín | **Hecho el 3 de diciembre de 2026** (ver 10.1 y "(d) Lo que quedó"). Quedan dos casos borde, anotados abajo y sin implementar. |
 | e | ✅ **Desplegar la función** `api`. | Efraín | **Hecho el 4 de diciembre de 2026** (v18), después de (a), (b), (c) y de la regresión del sitio React. Las dos verificaciones obligatorias pasan. |
 | f | **Pasos 3 a 10 del plan** (sección 6). El paso 2 está hecho. | Efraín | El paso 6 (AuthService, interceptor y guards) ya puede usar `/auth/*` contra Supabase local. Los pasos 3 a 5 se pueden adelantar. |
+| g | **Revisión del flujo como producto vendible**, después de terminar los pasos 3 a 10. El profesor pidió que el flujo de la tienda y del panel sea coherente, funcional y viable como producto real. | Efraín | Mientras se migra no se cambia nada del flujo: lo que no tenga sentido se apunta abajo, en "(g) Para revisar", con una línea. |
 
 **(a) a (e): lo que se hizo** (3 y 4 de diciembre de 2026, desde la red de Efraín, que llega a 5432/6543, con el CLI 2.122.0 de `supabase/pruebas-locales/node_modules`, desde la raíz del worktree de `angular`):
 
@@ -506,6 +507,22 @@ npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuz
   - Imágenes en `angular/public/assets/img/`: `logo.png` y los cuatro íconos (`favicon.ico`, `favicon-32.png`, `favicon-192.png`, `apple-touch-icon.png`), 62 486 B en total. Las fotos de cada vista se copian en su paso.
   - La letra Fraunces viene del paquete `@fontsource-variable/fraunces` 5.3.0, la misma versión exacta del sitio React.
 - La cabecera es `shared/cabecera` (de `Cabecera.jsx`) y va dentro de `features/store/marco`, con "Saltar al contenido" y el `<main>`. `/admin` no la lleva. La cuenta y la canasta entran en `.nav-acciones` en los pasos 5 y 6.
+
+**(f) Paso 4, inicio y catálogo** (5 de diciembre de 2026):
+- **El catálogo sale de la API publicada** (`GET /productos` de la Edge Function v18), con `core/catalogo/catalogo.service.ts` y `HttpClient`. Se pide antes de mostrar la tienda (`resolve` de la ruta) y espera 4 s como mucho. Si la API falla, usa `core/catalogo/productos-respaldo.json`, **copia de `data/productos.json` del commit `e4cd323`**. Las reglas `revisar()` y `normalizar()` son las de `reglasCatalogo.js`.
+- **Rutas:** `/tienda` y `/tienda/:categoria` son una sola ruta (`UrlMatcher` en `store.routes.ts`), así el catálogo no se vuelve a crear al cambiar de categoría. La equivalencia con React está en RF-11.
+- **Fotos copiadas** (de `e4cd323`): `hero-900.jpg` y `hero-1600.jpg` (460 645 B) y las 60 de `assets/img/productos/` que usan los 30 productos (420 y 840 px; 1 694 608 B). En total, 2 155 253 B.
+- **CSS:** cada vista lleva su copia (`inicio.css`, `catalogo.css`, `ficha-producto.css`, `fondo-dibujo.css`). Esos componentes van con `ViewEncapsulation.None` para que las reglas sirvan tal cual (usan `.con-puntero`, `body.is-vista`...). Las piezas que comparten varias vistas (rótulo, titular, frase, enlace con ola, foto en arco y sello, filete doble) van en `src/styles.css`, que carga antes, para que las reglas de cada vista les ganen como en React. Por eso el límite de CSS por componente de `angular.json` (`anyComponentStyle`) sube de 4/8 kB a 12/16 kB: el de la tienda mide 10 kB.
+- **Comprobado en Chrome contra el sitio React publicado** (inicio y tienda, a 1280 y 390 px): los estilos computados de cada elemento coinciden. Quedan cuatro diferencias, a propósito o pendientes:
+  1. **La frase de la portada va en cursiva**, como se ve en React. React tiene `.portada-frase { font-style: normal }`, pero no hace efecto porque `.frase` viene después en el mismo archivo. Se quitó de la copia para que se vea igual. Si se quería recta (dice el comentario: 27 de octubre de 2026), hay que arreglarlo en los dos sitios.
+  2. **`.tamano` con `tabular-nums`**: es lo que pide el CSS fuente. En el CSS que publica React, el minificador pone `font-variant-numeric` antes de `font:` y el atajo lo anula. Solo cambiaría el ancho de los dígitos de los botones de tamaño.
+  3. **La pastilla de "Filtrar por" salta** a la categoría elegida en lugar de viajar (React lo hace con Motion, `layoutId`).
+  4. **Con Atrás y Adelante entre categorías**, el foco vuelve al título, pero la tienda no recupera el desplazamiento de esa entrada, como hace React (`posicionTienda`).
+- Pendiente de otros pasos: el control de cantidad (paso 5), el corazón de favoritos y la cuenta en la cabecera (paso 6). El aviso de que falta una foto (React lo sabía por `import.meta.glob`) no se migró: Angular no sabe qué archivos hay en `public/`.
+
+**(g) Para revisar** (el flujo como producto vendible; no se cambia nada mientras se migra):
+- Una página `/producto/:id` con la foto grande, la descripción, los tamaños y el precio. Hoy el detalle es solo la ficha.
+- Con el respaldo (`data/productos.json`) la tienda puede mostrar como disponible algo que en la base está agotado. Como producto, conviene avisar "catálogo sin conexión" y no dejar pagar hasta que vuelva la API.
 
 ### 10.5 Lo que NO debe hacerse
 

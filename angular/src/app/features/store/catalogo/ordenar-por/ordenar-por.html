@@ -1,0 +1,29 @@
+<!-- La flecha dice el sentido (hacia arriba, de menor a mayor). Es adorno. -->
+<ng-template #flecha let-sentido>
+  @if (sentido) {
+    <svg [attr.class]="'orden-sentido orden-sentido-' + sentido" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5" /><path d="M6 11l6-6 6 6" /></svg>
+  }
+</ng-template>
+
+<div class="orden-boton" role="combobox" tabindex="0"
+     [attr.aria-labelledby]="rotuloId()" [attr.aria-expanded]="abierto()" [attr.aria-controls]="base + '-lista'"
+     [attr.aria-activedescendant]="abierto() ? idDe(activa()) : null"
+     (click)="alPulsar()" (keydown)="alTeclear($event)" (blur)="cerrar()">
+  <ng-container *ngTemplateOutlet="flecha; context: { $implicit: opciones()[elegida()][2] }" />
+  <span>{{ opciones()[elegida()][1] }}</span>
+  <svg class="orden-flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+       stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9.5l6 5.5 6-5.5" /></svg>
+</div>
+<!-- Al pulsar una opción el foco no sale del botón (preventDefault): si
+     saliera, (blur) cerraría la lista antes del clic. -->
+<ul class="orden-lista" [id]="base + '-lista'" role="listbox" [attr.aria-labelledby]="rotuloId()" tabindex="-1"
+    (pointerdown)="$event.preventDefault()">
+  @for (op of opciones(); track op[0]; let i = $index) {
+    <li class="orden-opcion" [id]="idDe(i)" [class.is-activa]="i === activa() && abierto()" role="option"
+        [attr.aria-selected]="i === elegida()" (pointermove)="mirar($event, i)" (click)="elegir(i)">
+      <ng-container *ngTemplateOutlet="flecha; context: { $implicit: op[2] }" />
+      {{ op[1] }}
+    </li>
+  }
+</ul>

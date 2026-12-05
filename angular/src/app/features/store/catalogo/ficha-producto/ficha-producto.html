@@ -1,0 +1,38 @@
+<div class="product-image" [class.is-loading]="foto() === 'cargando'" [class.image-unavailable]="foto() === 'fallo'">
+  <img [src]="src()" [attr.srcset]="srcset()" [attr.sizes]="sizes" [alt]="producto().alt" loading="lazy" width="840" height="630"
+       [class.is-loaded]="foto() === 'lista'" [hidden]="foto() === 'fallo'" (load)="foto.set('lista')" (error)="foto.set('fallo')" />
+  <!-- El único sello es el de agotado: sale de que no haya existencia. -->
+  @if (!producto().disponible) {
+    <span class="product-tag agotado">Agotado</span>
+  }
+  <!-- El corazón de favoritos llega con la cuenta (paso 6). -->
+</div>
+<div class="product-info">
+  <!-- Sin nombre conocido no se pone rótulo: mejor nada que 'bebidas-frias'. -->
+  @if (categoria(); as nombre) {
+    <span class="product-categoria">{{ nombre }}</span>
+  }
+  <h3>{{ producto().nombre }}</h3>
+  <!-- Lo que viene en varios tamaños lleva un grupo de radios. Agotado se
+       ve en sus tamaños, pero no se pueden elegir. -->
+  @if (producto().tamanos.length) {
+    <div class="card-tamanos" role="group" [attr.aria-label]="'Tamaño de ' + producto().nombre">
+      @for (t of producto().tamanos; track t.valor; let i = $index) {
+        <input class="tamano-input" type="radio" [name]="'tam-' + id()" [id]="'tam-' + id() + '-' + i" [value]="t.valor"
+               [attr.data-precio]="t.precio.toFixed(2)" [checked]="elegido() === i" [disabled]="!producto().disponible"
+               (change)="elegir.emit(i)" />
+        <label class="tamano" [for]="'tam-' + id() + '-' + i">{{ t.valor }}</label>
+      }
+    </div>
+  }
+  <div class="product-bottom">
+    <strong>{{ dinero(precio()) }}</strong>
+    <!-- Los puntos de la pizarra, del precio al control. -->
+    <span class="product-puntos" aria-hidden="true"></span>
+    <!-- Lo agotado dice que vuelve mañana. El control de cantidad de lo
+         disponible llega con la canasta (paso 5). -->
+    @if (!producto().disponible) {
+      <span class="card-agotado">Vuelve mañana</span>
+    }
+  </div>
+</div>

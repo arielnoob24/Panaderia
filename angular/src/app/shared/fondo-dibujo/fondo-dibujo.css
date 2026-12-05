@@ -1,0 +1,46 @@
+/* Copia del CSS del sitio React (commit e4cd323): frontend/src/estilos/vistas.css (dibujos del fondo).
+   Solo las reglas de esta pieza; si alla cambian, se copian de nuevo.
+   El componente va sin encapsulacion (ViewEncapsulation.None) para que las
+   reglas sirvan tal cual, con sus clases globales (.con-puntero, body...). */
+
+/* ---- Los dibujos del fondo (FondoDibujo.jsx) ------------------------------ */
+
+/* Detras del contenido y delante del fondo de su seccion: isolation hace que
+   el z-index negativo no se vaya detras de la pagina entera. */
+.con-fondo { position: relative; isolation: isolate; }
+.fondo-dibujo { position: absolute; inset: 0; z-index: -1; overflow: hidden; color: var(--ambar); opacity: .22; pointer-events: none; }
+/* Sobre el horno, la linea es ambar y mas tenue: clara sobre oscuro se ve
+   mas que oscura sobre claro con la misma opacidad. Medido donde un trazo
+   pasa justo por debajo de una letra: con .22 sobre la masa el texto mas
+   flojo (horno suave) queda en 5,2:1; sobre el horno, con .12, el enlace
+   ambar queda en 4,65:1 (con .2 bajaba a 4,0). */
+.banda-oscura .fondo-dibujo { color: var(--ambar); opacity: .12; }
+.fondo-pieza { position: absolute; height: auto; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+/* La linea mide lo mismo aunque la pieza se escale: si no, las grandes
+   pintaban trazo grueso y las chicas casi nada. */
+.fondo-pieza path { vector-effect: non-scaling-stroke; }
+.fondo-pieza.is-arriba-derecha { top: 0; right: 0; }
+.fondo-pieza.is-arriba-izquierda { top: 0; left: 0; }
+.fondo-pieza.is-abajo-derecha { right: 0; bottom: 0; }
+.fondo-pieza.is-abajo-izquierda { bottom: 0; left: 0; }
+.fondo-pieza.is-medio-izquierda { top: 48%; left: 0; }
+.fondo-pieza.is-medio-derecha { top: 48%; right: 0; }
+.fondo-inicio .fondo-pieza.is-patron { top: var(--pieza-y); left: var(--pieza-x); width: var(--pieza-ancho); }
+
+/* Las espigas de la portada, al .2 (casi como el resto de fondos): al .34, donde
+   una pasaba justo bajo la letra, el h1 em bajaba a 2,65:1 y la frase a
+   4,2:1. Medido el peor pixel de 320 a 1440 px con el texto transparente:
+   ver seccion 11 del plan. */
+.fondo-inicio { opacity: .2; }
+.fondo-inicio .fondo-pieza.is-patron path { stroke-width: .65; }
+/* Los panes de la tienda, a la derecha: el texto va a la izquierda. */
+.fondo-tienda .is-arriba-izquierda { top: 150px; right: 30%; left: auto; width: 200px; }
+.fondo-tienda .is-arriba-derecha { top: 30px; right: 4%; width: 260px; }
+
+@media (max-width: 680px) {
+  .fondo-dibujo { opacity: .18; }
+  .fondo-inicio { opacity: .2; }
+  .fondo-inicio .fondo-pieza.is-patron { top: var(--pieza-movil-y); left: var(--pieza-movil-x); width: var(--pieza-movil-ancho); }
+  .fondo-tienda .is-arriba-izquierda { display: none; }
+  .fondo-tienda .is-arriba-derecha { top: 4px; right: -40px; width: 170px; }
+}

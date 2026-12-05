@@ -1,0 +1,53 @@
+// ---- Un producto del catálogo y sus categorías ------------------------
+// La forma es la de GET /productos (y la de data/productos.json del sitio
+// React). Las categorías son las de frontend/src/catalogo/categorias.js.
+
+export interface Tamano {
+  valor: string;
+  precio: number;
+}
+
+export interface Producto {
+  nombre: string;
+  categoria: string;
+  precio: number;
+  foto: string; // raíz del archivo: "assets/img/productos/pan-redondo"
+  alt: string;
+  disponible: boolean;
+  destacado: boolean;
+  etiqueta: { color: string; texto: string } | null;
+  tamanos: Tamano[];
+}
+
+export interface Categoria {
+  id: string;
+  nombre: string;
+  frase: string; // la frase en cursiva bajo el título de la tienda
+}
+
+// El orden es el de la cinta del inicio y el de "Filtrar por".
+export const CATEGORIAS: Categoria[] = [
+  { id: 'panes', nombre: 'Panes', frase: 'Lo que sale del horno cada mañana.' },
+  { id: 'dulces', nombre: 'Dulces y pasteles', frase: 'Para endulzar la tarde.' },
+  { id: 'bebidas-frias', nombre: 'Bebidas', frase: 'Para acompañar el pan.' },
+];
+
+// La frase de "Todo el catálogo", que no es una categoría.
+export const FRASE_CATALOGO = 'Panes, dulces y bebidas de la casa.';
+
+export const nombreCategoria = (id: string): string | undefined =>
+  CATEGORIAS.find((c) => c.id === id)?.nombre;
+
+export const fraseCategoria = (id: string): string =>
+  CATEGORIAS.find((c) => c.id === id)?.frase ?? FRASE_CATALOGO;
+
+// "$0.25": como se escribe el dinero en todo el sitio.
+export const dinero = (n: number): string => '$' + n.toFixed(2);
+
+// "Pan de yuca" -> "pan-de-yuca": el id de un producto sale de su nombre.
+export const idDe = (nombre: string): string =>
+  nombre.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-');
+
+// Cada foto existe en dos anchos (420 y 840 px); el navegador elige.
+export const ANCHOS = [420, 840];
+export const fotoDe = (p: Producto, ancho: number): string => `${p.foto}-${ancho}.jpg`;

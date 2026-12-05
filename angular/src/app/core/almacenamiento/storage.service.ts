@@ -164,6 +164,27 @@ export class StorageService {
     }
   }
 
+  // ---- sessionStorage, sin cifrar: lo que se recuerda solo en esta pestaña --
+  // (el orden y los filtros de la tienda, como en el sitio React).
+
+  leerPestana<T>(nombre: string): T | null {
+    try {
+      const texto = sessionStorage.getItem(nombre);
+      return texto === null ? null : (JSON.parse(texto) as T);
+    } catch {
+      return null;
+    }
+  }
+
+  guardarPestana(nombre: string, valor: unknown): boolean {
+    try {
+      sessionStorage.setItem(nombre, JSON.stringify(valor));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   // ---- la clave -------------------------------------------------------------
 
   private aad(nombre: string): Uint8Array<ArrayBuffer> {

@@ -1,0 +1,156 @@
+/* Copia del CSS del sitio React (commit e4cd323): frontend/assets/css/styles.css (la ficha de producto).
+   Solo las reglas de esta pieza; si alla cambian, se copian de nuevo.
+   El componente va sin encapsulacion (ViewEncapsulation.None) para que las
+   reglas sirvan tal cual, con sus clases globales (.con-puntero, body...). */
+
+/* La ficha entra subiendo (styles.css, linea 201). */
+@keyframes rise { from { opacity: 0; transform: translateY(var(--rise, 8px)); } to { opacity: 1; transform: none; } }
+
+.product-card[hidden] { display: none; }
+/* La ficha es una columna y el pie se va al fondo: en una fila de fichas
+   estiradas a la altura de la mas alta, el precio y el filete quedan a la
+   misma altura aunque una tenga tamanios o un nombre de dos lineas. */
+/* En el estilo editorial (seccion 4 del plan): esquinas rectas, borde fino
+   horno y la foto con un margen de papel alrededor (--margen-papel). */
+.product-card { --margen-papel: .7rem; position: relative; display: flex; flex-direction: column; padding: var(--margen-papel); background: var(--papel); border: 1px solid var(--horno); border-radius: 0; transition: transform var(--dur-slow) var(--ease-soft); }
+/* La sombra de levantarse es dura, de imprenta (6px 6px 0), y es su propia
+   capa que aparece por opacidad: animar box-shadow repinta la ficha entera
+   en cada cuadro. Va por fuera del borde. */
+.product-card::after { position: absolute; inset: -1px; content: ""; box-shadow: 6px 6px 0 var(--horno); opacity: 0; pointer-events: none; transition: opacity var(--dur-slow) var(--ease-soft); }
+.product-card.catalog-enter { animation: rise var(--dur-slow) var(--ease-out) both; animation-delay: var(--catalog-delay, 0ms); }
+.product-grid.is-filtering .product-card { opacity: .35; transform: scale(.985); transition: opacity var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
+.product-image { --crema-foto: color-mix(in srgb, var(--ambar) 18%, var(--masa)); position: relative; aspect-ratio: 4 / 3; overflow: hidden; padding: .5rem; background: var(--crema-foto); border-radius: var(--r-chip) var(--r-chip) 0 0; transition: background-color var(--dur-base) var(--ease-ui); }
+/* Mientras la foto llega, su hueco late. Antes era un color plano y quieto,
+   que no distingue "esta cargando" de "esto se colgo". Late solo el hueco:
+   el nombre y el precio ya estan ahi desde el primer momento y taparlos
+   seria esconder algo que ya se puede leer. */
+.product-image.is-loading { background: var(--masa-carga); animation: latir-carga 1.5s var(--ease-ui) infinite; }
+@keyframes latir-carga { 0%, 100% { background-color: var(--masa-carga); } 50% { background-color: var(--masa); } }
+.product-image img { width: 100%; height: 100%; border-radius: calc(var(--r-chip) - 2px) calc(var(--r-chip) - 2px) 0 0; object-fit: cover; opacity: 0; transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-editorial) var(--ease-out); }
+.product-image img.is-loaded { opacity: 1; }
+/* El sello, como un sello de tinta: doble aro (el de dentro, del color del
+   texto) y versalitas. 11 px de letra como poco (antes 9, no se leia), y el
+   circulo lo justo para dos renglones cortos. Con el puntero encima de la
+   ficha gira un poco (mas abajo). */
+.product-tag { position: absolute; top: 10px; left: 10px; display: grid; width: 76px; height: 76px; padding: 10px; place-items: center; background: var(--horno); color: var(--papel); border-radius: 50%; box-shadow: inset 0 0 0 3px var(--horno), inset 0 0 0 4px var(--sobre-horno); font: 700 .6875rem/1.15 var(--letra-texto); letter-spacing: .06em; text-align: center; text-transform: uppercase; transform: rotate(-10deg); transition: transform var(--dur-slow) var(--ease-soft); }
+.product-tag.yellow { background: var(--ambar); color: var(--horno); box-shadow: inset 0 0 0 3px var(--ambar), inset 0 0 0 4px var(--horno); }
+.product-tag.green { background: var(--horno); box-shadow: inset 0 0 0 3px var(--horno), inset 0 0 0 4px var(--sobre-horno); }
+.product-info { display: flex; flex: 1; flex-direction: column; padding: 1rem .5rem .3rem; }
+/* La categoria encima del nombre, en versalitas como los rotulos: pequena,
+   para que se lea pero no le quite el sitio al nombre. */
+.product-categoria { margin-bottom: .4rem; color: var(--horno); font: 600 .7rem/1.3 var(--letra-texto); letter-spacing: .2em; text-transform: uppercase; }
+/* El nombre en Fraunces, como en la canasta: es el mismo producto y se
+   reconoce por la letra. */
+.product-info h3 { min-height: 2.3em; margin: 0 0 .5rem; font: 500 1.35rem/1.15 var(--letra-titulo); font-variation-settings: "opsz" 36, "SOFT" 50; }
+/* Sin tamanios, el aire minimo hasta el pie lo pone el nombre. */
+.product-info h3:has(+ .product-bottom) { margin-bottom: .9rem; }
+.product-info > p { min-height: 50px; margin: 0; color: var(--horno-suave); font: .85rem/1.5 Arial, sans-serif; }
+/* Lo que viene en varios tamanios enseña una fila de opciones dentro de la
+   ficha. Son radios de verdad, escondidos, con la etiqueta pintada encima: el
+   mismo apaño que los filtros del catalogo, asi se recorren con las flechas y
+   el lector los anuncia como lo que son. */
+.card-tamanos { display: flex; flex-wrap: wrap; gap: .3rem; margin: 0 0 .9rem; }
+.tamano-input { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; pointer-events: none; }
+.tamano { position: relative; padding: .28rem .6rem; background: var(--masa); border: 1px solid var(--horno-claro); border-radius: var(--r-pill); color: var(--horno-suave); cursor: pointer; font: 700 .72rem/1.2 Arial, sans-serif; font-variant-numeric: tabular-nums; transition: background-color var(--dur-fast) var(--ease-ui), border-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui); }
+/* El chip se ve pequeno, pero se toca en 44 px de alto: la zona invisible
+   crece arriba y abajo hasta el minimo tactil, y casi nada a los lados para
+   no pisar al vecino. */
+.tamano::before { position: absolute; inset: min(0px, calc((100% - 44px) / 2)) -2px; content: ""; }
+.con-puntero .tamano:hover { border-color: var(--ambar); color: var(--horno); }
+.tamano-input:checked + .tamano { background: var(--horno); border-color: var(--horno); color: var(--papel); }
+.tamano-input:focus-visible + .tamano { outline: 2px solid var(--horno); outline-offset: 2px; box-shadow: 0 0 0 4px var(--ambar); }
+/* Agotado: se enseñan los tamanios para saber en que viene, pero no se tocan. */
+.tamano-input:disabled + .tamano { cursor: default; opacity: .45; }
+.con-puntero .tamano-input:disabled + .tamano:hover { border-color: var(--horno-claro); color: var(--horno-suave); }
+
+.product-bottom { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-top: auto; padding-top: .75rem; }
+/* El precio es lo segundo que se busca despues del nombre: va mas grande que
+   el, en Fraunces y con cifras de pizarra (todas del mismo ancho). */
+.product-bottom strong { font: 600 1.4rem/1.2 var(--letra-titulo); font-variant-numeric: lining-nums tabular-nums; }
+/* Del precio al control, puntos como en la pizarra de la panaderia: la unica
+   linea punteada de la ficha (sin divisoria encima), como en un ticket. */
+.product-puntos { flex: 1; min-width: .8rem; border-bottom: 2px dotted var(--horno-suave); opacity: .5; transform: translateY(5px); }
+
+/* La ficha entra subiendo (styles.css, @keyframes rise). */
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+/* ---- Lo que se acabo --------------------------------------------------
+   Lo agotado no se esconde: hoy no hay, pero manana si, y la ficha sigue
+   vendiendo para manana. Se apaga en vez de desaparecer: la foto pierde el
+   color, la etiqueta lo dice con palabras y donde estaba el mas queda una
+   frase. Ningun boton que no lleve a ninguna parte. */
+.product-card[data-available="false"] .product-image img { filter: grayscale(1); }
+/* El gris solo no basta: un velo de masa encima la manda al fondo. */
+.product-card[data-available="false"] .product-image::after { position: absolute; inset: 0; content: ""; background: rgba(247, 241, 231, .4); pointer-events: none; }
+/* Dos etiquetas en la misma esquina se pisan: manda la que dice que no hay. */
+.product-card[data-available="false"] .product-tag:not(.agotado) { display: none; }
+/* Horno: el mismo tono con que el sitio dice "cerrado" (el punto del horario). */
+.product-tag.agotado { z-index: 1; background: var(--horno); color: white; }
+/* Sin sombra la ficha se hunde un poco en el fondo, y no se levanta al pasar
+   por encima: no hay nada que tocar. */
+.product-card[data-available="false"] { box-shadow: none; }
+.con-puntero .product-card[data-available="false"]:hover { transform: none; }
+.con-puntero .product-card[data-available="false"]:hover::after { opacity: 0; }
+.con-puntero .product-card[data-available="false"]:hover .product-image img { transform: none; }
+.product-card[data-available="false"]:active, .con-puntero .product-card[data-available="false"]:hover:active { transform: none; }
+.product-card[data-available="false"] h3, .product-card[data-available="false"] .product-bottom strong { color: var(--horno-suave); }
+/* Mide lo que el mas con su marco, para que el filete del pie no quede mas abajo que en las fichas de al lado. */
+.card-agotado { display: inline-flex; min-height: 36px; align-items: center; margin-left: auto; color: var(--horno); font: 700 .78rem Arial, sans-serif; }
+
+/* La ficha se levanta despacio, como algo que se coge del mostrador: es
+   escena, no respuesta. La foto se acerca mas despacio todavia. */
+.con-puntero .product-card:hover { transform: translateY(-5px); }
+.con-puntero .product-card:hover::after { opacity: 1; }
+.con-puntero .product-card:hover .product-image img { transform: scale(1.04); }
+.con-puntero .product-card:hover .product-tag { transform: rotate(4deg) scale(1.05); }
+/* La agotada no se levanta ni le gira el sello: no hay nada que tocar. */
+.con-puntero .product-card[data-available="false"]:hover .product-tag { transform: rotate(-10deg); }
+/* Al pulsar, botones y fichas se hunden un poco (respuesta, seccion 10), con
+   raton o con el dedo. Van despues del hover para ganarle con el mismo peso. */
+.product-card:active, .con-puntero .product-card:hover:active { transform: scale(.97); transition-duration: var(--dur-micro); }
+@container tienda (min-width: 860px) {
+  .product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+  .product-card { --margen-papel: .45rem; }
+  .product-tag { top: 6px; left: 6px; width: 66px; height: 66px; padding: 7px; letter-spacing: .02em; }
+  .product-info { padding: .75rem .3rem .2rem; }
+  .product-categoria { margin-bottom: .25rem; font-size: .6875rem; letter-spacing: .12em; }
+  .product-info h3 { margin-bottom: .35rem; font-size: 1.06rem; }
+  .product-info h3:has(+ .product-bottom) { margin-bottom: .7rem; }
+  .card-tamanos { margin-bottom: .7rem; }
+  .tamano { padding: .24rem .5rem; font-size: .6875rem; }
+  .product-bottom { gap: .45rem; padding-top: .6rem; }
+  .product-bottom strong { font-size: 1.12rem; }
+  .card-agotado { min-height: 32px; font-size: .72rem; }
+}
+@container tienda (min-width: 1080px) {
+  .product-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+@media (max-width: 900px) {
+  /* Tres por fila en la tableta: la ficha mide lo que la del telefono, asi
+     que la foto, el nombre, el precio y el control bajan como en el. */
+  .product-grid { gap: .9rem; }
+  .product-card { --margen-papel: .45rem; }
+  .product-tag { top: 6px; left: 6px; width: 66px; height: 66px; padding: 7px; letter-spacing: .02em; }
+  .product-info { padding: .8rem .3rem .2rem; }
+  .product-categoria { margin-bottom: .2rem; letter-spacing: .12em; }
+  .product-info h3 { margin-bottom: .35rem; font-size: 1.08rem; }
+  .product-info h3:has(+ .product-bottom) { margin-bottom: .7rem; }
+  .card-tamanos { margin-bottom: .7rem; }
+  .tamano { padding: .24rem .5rem; font-size: .6875rem; }
+  .product-bottom { padding-top: .6rem; }
+  .product-bottom strong { font-size: 1.15rem; }
+  .card-agotado { min-height: 34px; }
+}
+
+/* El anillo horno del tamano elegido con el foco no se ve aqui: el del sistema. */
+  .tamano-input:focus-visible + .tamano { outline-color: CanvasText; box-shadow: none; }
+
+/* Telefono estrecho (styles.css 962-970): en el pie se queda el precio y,
+   si esta agotado, el aviso en una linea. El control de cantidad sobre la
+   foto llega con la canasta (paso 5). */
+@media (max-width: 420px) {
+  .product-bottom { align-items: center; flex-wrap: wrap; gap: .45rem; }
+  .card-agotado { margin-left: auto; }
+  .card-agotado { min-height: 0; font-size: .72rem; white-space: nowrap; }
+}

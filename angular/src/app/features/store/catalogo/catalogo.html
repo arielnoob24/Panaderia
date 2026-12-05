@@ -1,0 +1,84 @@
+<section id="catalogo" class="catalog section-pad vista-tienda">
+  <div class="container">
+    <!-- La cabeza de la tienda (VistaCabeza.jsx), con el estilo de la portada. -->
+    <div class="vista-cabeza es-catalogo con-fondo">
+      <app-fondo-dibujo vista="tienda" />
+      <div class="tienda-texto sube-en-orden">
+        <p class="rotulo rotulo-espiga"><app-icono nombre="trigo" />Nuestra vitrina</p>
+        <h1 #tituloH1 class="vista-titulo titular" tabindex="-1">{{ titulo() }}</h1>
+        <p class="frase tienda-frase">{{ frase() }}</p>
+        <!-- "Filtrar por": por dentro son radios (Tab entra una vez y las
+             flechas cambian); lo que se ve y se pulsa es su etiqueta. -->
+        <div class="vista-chips solo-catalogo" role="radiogroup" aria-labelledby="vista-sub-rotulo">
+          <span id="vista-sub-rotulo" class="rotulo">Filtrar por</span>
+          @for (op of filtros; track op.valor) {
+            <input class="chip-input" type="radio" name="vista-sub" [id]="'vista-sub-' + op.valor" [value]="op.valor"
+                   [checked]="subcategoria() === op.valor" (change)="alSub(op.valor)" />
+            <label [class]="'chip chip-' + op.valor" [for]="'vista-sub-' + op.valor">
+              @if (op.valor !== 'todas') { <app-icono [nombre]="iconoDeCategoria(op.valor)" /> }
+              <!-- La pastilla de la elegida: adorno, el radio dice cuál es. -->
+              @if (subcategoria() === op.valor) { <span class="chip-pastilla" aria-hidden="true"></span> }
+              <app-texto-ola [texto]="op.texto" />
+            </label>
+          }
+        </div>
+      </div>
+
+      <!-- Los mandos: buscar, Ordenar por y Mostrar. -->
+      <div class="vista-barra">
+        <span class="linea-doble" aria-hidden="true"></span>
+        <div class="vista-mandos">
+          <label class="vista-mando vista-buscar solo-catalogo">
+            <span class="sr-only">Buscar en el catálogo</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                 aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
+            <input class="vista-busca" type="search" placeholder="Buscar un producto" autocomplete="off"
+                   [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" />
+          </label>
+          <div class="vista-mando">
+            <span id="vista-orden-rotulo">Ordenar por</span>
+            <app-ordenar-por [opciones]="ordenes" [valor]="orden()" rotuloId="vista-orden-rotulo" (cambio)="alOrden($event)" />
+          </div>
+          <!-- "Mostrar solo disponibles": un checkbox de verdad, con la caja
+               y la palomita en CSS y SVG. -->
+          <div class="vista-mando">
+            <span id="vista-mostrar-rotulo">Mostrar</span>
+            <label class="casilla">
+              <input id="vista-mostrar-solo" class="casilla-input" type="checkbox"
+                     aria-labelledby="vista-mostrar-rotulo vista-mostrar-texto"
+                     [checked]="soloDisponibles()" (change)="alSolo($any($event.target).checked)" />
+              <span class="casilla-caja" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"
+                     focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1" /></svg>
+              </span>
+              <span id="vista-mostrar-texto">Solo disponibles</span>
+            </label>
+          </div>
+        </div>
+        <span class="linea-doble" aria-hidden="true"></span>
+      </div>
+      <!-- Lo que se ve de lo que hay. Mudo: ya lo dice el aviso de abajo. -->
+      <p class="vista-cuenta rotulo" aria-hidden="true">{{ cuenta() }}</p>
+      <!-- Una búsqueda sin resultados dice que no hay y por qué. -->
+      <p class="vista-vacio" [hidden]="!vacio()">{{ vacio() }}</p>
+      <!-- Los nombres de las fichas son h3: sin este h2 colgarían del h1. -->
+      <h2 class="sr-only">Productos</h2>
+    </div>
+
+    <p class="catalog-status" role="status" aria-live="polite">{{ dicho() }}</p>
+    <div #cuadricula class="product-grid">
+      <!-- Todas las fichas están siempre; filtrar las esconde y ordenar
+           les cambia el puesto (order), sin volver a crearlas. -->
+      @for (p of productos(); track p.nombre) {
+        <article app-ficha-producto
+                 [producto]="p"
+                 [visible]="cuadro().visibles.has(p)"
+                 [orden]="cuadro().puesto.get(p) ?? 0"
+                 [entrando]="!!entrada() && cuadro().visibles.has(p)"
+                 [retraso]="entrada() && cuadro().visibles.has(p) ? retrasoDiagonal(cuadro().visibles.get(p)!) : undefined"
+                 [elegido]="elegidos()[p.nombre] ?? 0"
+                 (elegir)="alElegir(p, $event)"></article>
+      }
+    </div>
+  </div>
+</section>
