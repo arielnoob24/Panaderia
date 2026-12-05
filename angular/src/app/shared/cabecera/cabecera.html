@@ -1,0 +1,38 @@
+<header #cabecera class="site-header" [class.is-pegada]="pegada()" [class.is-sobre-oscuro]="sobreOscuro()">
+  <div class="container nav-wrap">
+    <a routerLink="/" class="brand" aria-label="El Tradicional, panadería y pastelería. Ir al inicio" (click)="cerrarMenu()">
+      <img class="brand-logo" src="assets/img/logo.png" alt="" width="420" height="184" />
+    </a>
+
+    <!-- Cada opción marca la página actual con aria-current="page" y la
+         pastilla (.nav-indicador). Inicio solo en "/" exacto. -->
+    <nav #nav id="main-nav" class="main-nav" [class.is-open]="menuAbierto()" aria-label="Navegación principal">
+      <a #primerEnlace routerLink="/" routerLinkActive #inicio="routerLinkActive"
+         [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page" (click)="cerrarMenu()">
+        @if (inicio.isActive) { <span class="nav-indicador"></span> }
+        Inicio
+      </a>
+      <a routerLink="/nosotros" routerLinkActive #nosotros="routerLinkActive" ariaCurrentWhenActive="page" (click)="cerrarMenu()">
+        @if (nosotros.isActive) { <span class="nav-indicador"></span> }
+        Nosotros
+      </a>
+      <!-- Tienda queda marcada en todo /tienda/... (cualquier categoría). -->
+      <a routerLink="/tienda" routerLinkActive #tienda="routerLinkActive" ariaCurrentWhenActive="page" (click)="cerrarMenu()">
+        @if (tienda.isActive) { <span class="nav-indicador"></span> }
+        Tienda
+      </a>
+      <a routerLink="/contacto" routerLinkActive #contacto="routerLinkActive" ariaCurrentWhenActive="page" (click)="cerrarMenu()">
+        @if (contacto.isActive) { <span class="nav-indicador"></span> }
+        Contáctanos
+      </a>
+    </nav>
+
+    <div class="nav-acciones">
+      <button #botonMenu class="menu-toggle" type="button" aria-controls="main-nav"
+              [attr.aria-expanded]="menuAbierto()" [attr.aria-label]="menuAbierto() ? 'Cerrar menú' : 'Abrir menú'"
+              (click)="alPulsarMenu()">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</header>

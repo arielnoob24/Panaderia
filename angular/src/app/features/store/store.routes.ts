@@ -1,12 +1,19 @@
 import { Routes } from '@angular/router';
 
-// Rutas de la tienda. Las vistas se migran en los pasos 3 a 5 (inicio,
-// nosotros, contacto, tienda por categoría, canasta, pedido y cuenta).
+// Las páginas de la tienda, dentro del marco (cabecera). Las vistas llegan
+// en los pasos 4 y 5 (inicio, tienda por categoría, detalle, canasta y
+// pedido); nosotros, contacto y la cuenta, después.
 export const STORE_ROUTES: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    title: 'El Tradicional',
+    title: 'El Tradicional | Panadería & Pastelería',
     loadComponent: () => import('./inicio/inicio').then((m) => m.Inicio),
+  },
+  {
+    // La ruta comodín (404), la última.
+    path: '**',
+    title: 'Página no encontrada · El Tradicional',
+    loadComponent: () => import('../../shared/no-encontrada/no-encontrada').then((m) => m.NoEncontrada),
   },
 ];

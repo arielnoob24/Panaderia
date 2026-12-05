@@ -25,6 +25,8 @@
               }
             ],
             "styles": [
+              "node_modules/@fontsource-variable/fraunces/full.css",
+              "node_modules/@fontsource-variable/fraunces/full-italic.css",
               "src/styles.css"
             ]
           },

@@ -4,6 +4,8 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 @Component({
   selector: 'app-inicio',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<h1>El Tradicional</h1>`,
+  template: `<h1 class="container">El Tradicional</h1>`,
+  // Debajo de la cabecera fija, hasta que llegue la portada de verdad.
+  styles: `:host { display: block; padding-top: 110px; }`,
 })
 export class Inicio {}

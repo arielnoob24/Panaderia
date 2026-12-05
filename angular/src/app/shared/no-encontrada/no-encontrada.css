@@ -1,0 +1,6 @@
+/* Debajo de la cabecera fija (86 px) con aire, y el titulo en Fraunces. */
+.no-encontrada { padding: calc(86px + 4rem) 0 4rem; }
+h1 { margin: 0 0 1rem; font: 600 clamp(2rem, 5vw, 3rem)/1.1 var(--letra-titulo); }
+p { max-width: 40rem; color: var(--horno-suave); }
+/* El enlace en el ambar legible sobre claro, subrayado. */
+a { color: var(--ambar-texto); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }

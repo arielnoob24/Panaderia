@@ -11,16 +11,34 @@ describe('App', () => {
     }).compileComponents();
   });
 
-  it('crea la aplicación con su <main>', () => {
+  // Navega y espera a que las páginas (lazy loading) terminen de cargar.
+  async function abrir(url: string): Promise<HTMLElement> {
     const fixture = TestBed.createComponent(App);
-    expect(fixture.componentInstance).toBeTruthy();
-    expect((fixture.nativeElement as HTMLElement).querySelector('main#contenido')).not.toBeNull();
+    await TestBed.inject(Router).navigateByUrl(url);
+    await fixture.whenStable();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('la tienda lleva cabecera, "Saltar al contenido" y <main id="contenido">', async () => {
+    const pagina = await abrir('/');
+    expect(pagina.querySelector('header.site-header')).not.toBeNull();
+    expect(pagina.querySelector('a.skip-link')?.getAttribute('href')).toBe('#contenido');
+    expect(pagina.querySelector('main#contenido')).not.toBeNull();
   });
 
-  it('una ruta que no existe muestra la página 404', async () => {
-    const fixture = TestBed.createComponent(App);
-    await TestBed.inject(Router).navigateByUrl('/no-existe');
-    await fixture.whenStable();
-    expect((fixture.nativeElement as HTMLElement).querySelector('h1')?.textContent).toContain('No encontramos esta página');
+  it('no tiene pie de página, como el sitio React', async () => {
+    const pagina = await abrir('/');
+    expect(pagina.querySelector('footer')).toBeNull();
+  });
+
+  it('una ruta que no existe muestra la 404 con la cabecera', async () => {
+    const pagina = await abrir('/no-existe');
+    expect(pagina.querySelector('h1')?.textContent).toContain('No encontramos esta página');
+    expect(pagina.querySelector('header.site-header')).not.toBeNull();
+  });
+
+  it('/admin no lleva la cabecera de la tienda', async () => {
+    const pagina = await abrir('/admin');
+    expect(pagina.querySelector('header.site-header')).toBeNull();
   });
 });

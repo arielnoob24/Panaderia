@@ -1,8 +1,10 @@
 import { Routes } from '@angular/router';
 
-// Tienda y panel, cada uno en su propio paquete (lazy loading). La tienda
-// trae sus rutas hijas; el panel vive en /admin y en el paso 7 lleva el
-// guard de rol como canMatch, para que sin el rol ni siquiera se descargue.
+// Tienda y panel, cada uno en su propio paquete (lazy loading).
+// - /admin: el panel, sin la cabecera de la tienda. En el paso 7 lleva el
+//   guard de rol como canMatch, para que sin el rol ni se descargue.
+// - todo lo demás: el marco de la tienda (cabecera) con sus páginas hijas,
+//   incluida la 404, que así también lleva la cabecera.
 export const routes: Routes = [
   {
     path: 'admin',
@@ -10,11 +12,7 @@ export const routes: Routes = [
   },
   {
     path: '',
+    loadComponent: () => import('./features/store/marco/marco-tienda').then((m) => m.MarcoTienda),
     loadChildren: () => import('./features/store/store.routes').then((m) => m.STORE_ROUTES),
-  },
-  {
-    path: '**',
-    title: 'Página no encontrada · El Tradicional',
-    loadComponent: () => import('./shared/no-encontrada/no-encontrada').then((m) => m.NoEncontrada),
   },
 ];

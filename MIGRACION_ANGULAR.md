@@ -495,6 +495,18 @@ npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuz
    Si producción **no** las cierra, se implementa el respaldo: después de `updateUserById`, entrar con la clave nueva en un cliente temporal (`authPublica`) y hacer `signOut({ scope: "global" })`. En local ese respaldo cierra todo: logout 204, access 403 `session_not_found` y refresh 400 `refresh_token_not_found`.
 2. **CORS de verdad.** En producción la gateway no tiene el plugin `cors` del Kong local. Hay que comprobar desde `http://localhost:4200` y desde Pages que el `OPTIONS` y las respuestas de `/auth/*` traen su propio origen, como en las pruebas E1 a E5. Hecho el 4 de diciembre, también desde el sitio Angular en Netlify.
 
+**Lo que trajo `main` el 5 de diciembre de 2026** (Ariel, `564ef52` y el merge `759fc71`, traídos a `angular` con `--ff-only`). Las dos decisiones que siguen son de Ariel:
+- **El ORM no está desplegado.** `supabase/functions/api/orm.ts` (Drizzle, solo lectura del catálogo) está en el repo, pero en producción sigue la función `api` v18 del 4 de diciembre, que no lo tiene.
+- **La migración `20261124120000` no está aplicada** en producción. Su fecha es anterior a la última aplicada (`20261201120000`), así que el próximo `db push` necesitará `--include-all`.
+
+**(f) Paso 3, layout común** (5 de diciembre de 2026):
+- **Sin pie de página**, como el sitio React (se quitó el 22 de octubre de 2026, `.claude/plan.md`).
+- **El CSS y las fotos son copia del sitio React, tal como quedaron en el commit `e4cd323`** (último que tocó `frontend/assets/css/styles.css` y las imágenes copiadas). Angular no lee nada de `frontend/`. Si allá cambian, hay que volver a copiarlos.
+  - CSS: lo global (colores, letras, base, foco y cabecera) en `angular/src/styles.css`; lo de cada componente, en su `.css`.
+  - Imágenes en `angular/public/assets/img/`: `logo.png` y los cuatro íconos (`favicon.ico`, `favicon-32.png`, `favicon-192.png`, `apple-touch-icon.png`), 62 486 B en total. Las fotos de cada vista se copian en su paso.
+  - La letra Fraunces viene del paquete `@fontsource-variable/fraunces` 5.3.0, la misma versión exacta del sitio React.
+- La cabecera es `shared/cabecera` (de `Cabecera.jsx`) y va dentro de `features/store/marco`, con "Saltar al contenido" y el `<main>`. `/admin` no la lleva. La cuenta y la canasta entran en `.nav-acciones` en los pasos 5 y 6.
+
 ### 10.5 Lo que NO debe hacerse
 
 - `main` solo avanza en línea recta hasta `angular` (`--ff-only`, sin merge, rebase ni `--force`) y solo cuando Efraín lo decide. Un push a `main` publica en Pages, y desde el 4 de diciembre también en Netlify (los dos sitios) y Render.
