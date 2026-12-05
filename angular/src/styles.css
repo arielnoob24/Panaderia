@@ -271,6 +271,92 @@ h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none; }
   .con-puntero .sello:hover svg { transform: none; transition: none; }
 }
 
+/* ---- Los botones: el ticket de panaderia (.button) ---------------------
+   Copia de frontend/assets/css/styles.css 205-268, 986, 1240 y 1388 (commit
+   e4cd323). Los usan la canasta y sus hojas, y despues el pago y la cuenta.
+   Quedan fuera, hasta su paso, las reglas del pago (.checkout,
+   .pago-girando), de la cuenta (.cuenta-vista) y de las bandas oscuras. */
+/* ---- Los botones: ticket de panaderia (P2, G3 y C1, seccion 10 del plan) --
+   Todos los botones de accion son el mismo vale, de "Nuestros panes" a "Ir a
+   pagar": las cuatro esquinas mordidas hacia dentro (circulos de 9 px) y
+   versalitas en Arial. La forma no va en el boton sino en dos capas detras
+   del texto, cada una con la mascara de las mordidas: ::before es el papel
+   del vale y ::after su sombra dura, la misma forma corrida 4 px. Asi la
+   mascara no se come ni la sombra ni el anillo del foco, que es el outline
+   del boton, fuera de las capas, y no hace falta envolver cada boton.
+   Las mordidas salen de un solo degradado: un circulo en la esquina de una
+   baldosa del tamano del boton, que se repite, cae en las cuatro.
+   Con el puntero el vale se levanta despegandose de su sombra, con un grado
+   de giro, y el icono se inclina; al pulsar se hunde contra ella.
+   Levantarse es escena (--dur-base); hundirse, respuesta (--dur-micro).
+   - button-yellow: ambar con sombra horno (las acciones).
+   - button-pagar: horno con texto papel y sombra ambar, del ancho de su contenido
+     ("Ir a pagar" y el boton final de pagar, K1), para no confundirse con
+     el + ambar.
+   - button-otro: hueco, solo el filete horno siguiendo las mordidas; se
+     rellena de masa con el puntero.
+   La letra va escrita aqui y no heredada: la de body todavia es Georgia. Los
+   textos largos ("Crear cuenta y pagar") envuelven centrados. */
+.button { --mordida: 9px; --fondo-boton: transparent; --sombra-boton: var(--horno); --filete-boton: var(--horno); position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: .6rem; min-height: 44px; padding: .95rem 1.7rem; background: none; border: 0; color: var(--horno); cursor: pointer; font: 700 .78rem/1.2 var(--letra-texto); letter-spacing: .16em; text-align: center; text-transform: uppercase; transition: transform var(--dur-base) var(--ease-soft); }
+.button::before, .button::after { position: absolute; inset: 0; content: ""; pointer-events: none; -webkit-mask: radial-gradient(circle var(--mordida) at var(--mordida) var(--mordida), #0000 98%, #000) calc(-1 * var(--mordida)) calc(-1 * var(--mordida)); mask: radial-gradient(circle var(--mordida) at var(--mordida) var(--mordida), #0000 98%, #000) calc(-1 * var(--mordida)) calc(-1 * var(--mordida)); }
+.button::before { z-index: -1; background: var(--fondo-boton); }
+.button::after { z-index: -2; background: var(--sombra-boton); transform: translate(4px, 4px); transition: transform var(--dur-base) var(--ease-soft), opacity var(--dur-fast) var(--ease-ui); }
+.button > svg, .button > span[aria-hidden] { display: inline-block; flex: 0 0 auto; transition: transform var(--dur-base) var(--ease-soft); }
+.button .ico { width: 24px; height: 24px; stroke-width: 1.5; }
+.button-yellow { --fondo-boton: var(--ambar); }
+/* Papel sobre horno: 13,9:1. Aun asi el texto no va mas fino ni mas
+   pequeno que este. */
+.button-pagar { --fondo-boton: var(--horno); --sombra-boton: var(--ambar); color: var(--papel); }
+.con-puntero :is(.button-yellow, .button-pagar):hover { transform: translate(-2px, -2px) rotate(-1deg); }
+.con-puntero :is(.button-yellow, .button-pagar):hover::after { transform: translate(6px, 6px); }
+.con-puntero .button-yellow:hover > svg, .con-puntero .button-yellow:hover > span[aria-hidden] { transform: rotate(-14deg) scale(1.15); }
+/* La flecha de pagar avanza en vez de inclinarse: dice adonde se va. */
+.con-puntero .button-pagar:hover > span[aria-hidden] { transform: translateX(4px); }
+.button:active, .con-puntero .button:hover:active { transform: scale(.97); transition-duration: var(--dur-micro); }
+:is(.button-yellow, .button-pagar):active::after, .con-puntero :is(.button-yellow, .button-pagar):hover:active::after { transform: translate(2px, 2px); transition-duration: var(--dur-micro); }
+/* El hueco: el filete es la capa de delante recortada en anillo, la forma
+   mordida menos la misma forma 1,5 px mas adentro (con mordidas 1,5 px mas
+   grandes, para que el filete siga la curva con el mismo grueso). La
+   segunda baldosa mide lo que el boton entero aunque se recorte al
+   contenido, y asi sus circulos caen en las mismas esquinas. Detras, la
+   masa del puntero en lugar de la sombra. Es degradado y no dibujo: no se
+   pixela con el zoom. */
+.button-otro::before { padding: 1.5px; background: var(--filete-boton); -webkit-mask: radial-gradient(circle var(--mordida) at var(--mordida) var(--mordida), #0000 98%, #000) calc(-1 * var(--mordida)) calc(-1 * var(--mordida)) border-box, radial-gradient(circle calc(var(--mordida) + 1.5px) at calc(var(--mordida) + 1.5px) calc(var(--mordida) + 1.5px), #0000 98%, #000) calc(-1 * var(--mordida) - 3px) calc(-1 * var(--mordida) - 3px) / calc(100% + 3px) calc(100% + 3px) content-box; -webkit-mask-composite: xor; mask: radial-gradient(circle var(--mordida) at var(--mordida) var(--mordida), #0000 98%, #000) calc(-1 * var(--mordida)) calc(-1 * var(--mordida)) border-box, radial-gradient(circle calc(var(--mordida) + 1.5px) at calc(var(--mordida) + 1.5px) calc(var(--mordida) + 1.5px), #0000 98%, #000) calc(-1 * var(--mordida) - 3px) calc(-1 * var(--mordida) - 3px) / calc(100% + 3px) calc(100% + 3px) content-box; mask-composite: exclude; }
+.button-otro::after { background: var(--masa); opacity: 0; transform: none; }
+.con-puntero .button-otro:hover { transform: translate(-1px, -2px); }
+.con-puntero .button-otro:hover::after { opacity: 1; }
+/* Con el foco del teclado: el anillo de 3 px de siempre, que es el outline
+   del boton y queda fuera de la mascara. En los principales la sombra dura
+   sustituye al halo ambar (seccion 11), que sobre el ambar no se veria. */
+.button:focus-visible { outline: 3px solid var(--horno); outline-offset: 3px; box-shadow: none; }
+/* Apagado (aria-disabled): "Ir a pagar" con la canasta vacia, o "Iniciar
+   sesion" y "Crear la cuenta" mientras trabajan. "Ir a pagar" vacio lleva
+   ademas disabled y no se enfoca; los de la cuenta siguen enfocables y el
+   lector los oye apagados. A la vista, desvaido y sin sombra, sin levantarse ni
+   rellenarse con el raton y sin hundirse al pulsar. El cursor dice si es que
+   no se puede (not-allowed) o que esta ocupado (progress: en la cuenta, al
+   reintentar una parte que no cargo o mientras se paga). */
+.button[aria-disabled="true"], .con-puntero .button[aria-disabled="true"]:hover, .button[aria-disabled="true"]:active, .con-puntero .button[aria-disabled="true"]:hover:active { cursor: not-allowed; opacity: .45; transform: none; }
+.button[aria-disabled="true"]::after, .con-puntero .button[aria-disabled="true"]:hover::after, .button[aria-disabled="true"]:active::after, .con-puntero .button[aria-disabled="true"]:hover:active::after { opacity: 0; }
+.con-puntero .button[aria-disabled="true"]:hover > svg, .con-puntero .button[aria-disabled="true"]:hover > span[aria-hidden] { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  /* Los tickets, quietos: ni se levantan ni se hunden, y la sombra se queda
+     en su sitio. El relleno del secundario si cambia: no es movimiento y
+     dice que el boton responde. */
+  .con-puntero .button:hover, .button:active, .con-puntero .button:hover:active { transform: none; }
+  .con-puntero :is(.button-yellow, .button-pagar):hover::after, :is(.button-yellow, .button-pagar):active::after, .con-puntero :is(.button-yellow, .button-pagar):hover:active::after { transform: translate(4px, 4px); }
+  .con-puntero .button:hover > svg, .con-puntero .button:hover > span[aria-hidden] { transform: none; }
+}
+/* Con colores forzados (contraste alto de Windows), styles.css 1388. */
+@media (forced-colors: active) {
+  /* En este modo el sistema pinta los fondos y las dos capas del ticket
+     (papel y sombra) se perderian: fuera las capas, y el boton se reconoce
+     por un filete recto del color del sistema. */
+  .button::before, .button::after { display: none; }
+  .button { border: 1.5px solid ButtonText; }
+  .button[aria-disabled="true"] { border-color: GrayText; color: GrayText; }
+}
+
 /* ---- El marco de la tienda (vistas.css 16-23; #raiz es app-marco-tienda) --
    Sin pie de pagina: la vista llena la pantalla aunque mida menos. */
 app-marco-tienda { display: flex; min-height: 100vh; flex-direction: column; }

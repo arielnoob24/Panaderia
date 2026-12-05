@@ -1,0 +1,166 @@
+/* ---- El panel de la canasta, la barra de deshacer y las dos hojas --------
+   Copia de frontend/assets/css/styles.css, lineas 1024, 1025, 1026, 1029, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1058, 1059, 1062, 1080, 1081, 1082, 1083, 1084, 1085, 1087, 1088, 1089, 1090, 1091, 1092, 1093, 1094, 1097, 1098, 1099, 1100, 1101, 1105, 1162, 1163, 1164, 1165, 1174, 1175, 1176, 1177, 1282, 1283, 1284, 1288, 1289, 1290, 1291, 1292, 1293, 1294, 1295, 1296, 1297, 1298, 1299, 1327, 1328, 1329, 1330, 1331, 1332, 1333, 1337, 1355, 1361, 1362, 1371, 1374,
+   y de src/estilos/vistas.css, linea 877 (commit e4cd323). */
+
+app-canasta { display: contents; }
+
+/* ---- Canasta ----------------------------------------------------------
+   El sitio no tiene servidor, asi que el pedido sigue saliendo por WhatsApp;
+   lo que cambia es que ahora se envia una sola vez con todo, en vez de un
+   mensaje por producto. Si el JavaScript falla, los botones "Pedir" siguen
+   siendo enlaces normales y el sitio funciona como antes. */
+.canasta-fondo, .cuenta-fondo { position: fixed; inset: 0; z-index: 20; background: rgba(58, 40, 34, .55); opacity: 0; pointer-events: none; transition: opacity var(--dur-base) var(--ease-out); }
+.canasta-fondo.is-open, .cuenta-fondo.is-open { opacity: 1; pointer-events: auto; }
+.canasta-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 21; display: flex; width: min(420px, 100%); flex-direction: column; background: var(--papel); box-shadow: var(--shadow-float); transform: translateX(100%); visibility: hidden; transition: transform var(--dur-fast) var(--ease-out), visibility var(--dur-fast); }
+/* Al abrir, visible en el acto (visibility 0s): con la transicion de antes el panel
+   seguia oculto el primer instante y el foco no podia entrar en la X de cerrar. */
+.canasta-panel.is-open { transform: none; visibility: visible; transition: transform var(--dur-base) var(--ease-out), visibility 0s; }
+.canasta-cabecera, .cuenta-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.4rem 1.5rem 1rem; border-bottom: 1px solid var(--masa-linea); }
+.canasta-cabecera h2, .cuenta-cabecera h2 { margin: 0; font: 500 1.6rem/1.1 var(--letra-titulo); }
+.canasta-cabecera h2:focus, .cuenta-cabecera h2:focus { outline: none; }
+.canasta-cabecera h2:focus-visible, .cuenta-cabecera h2:focus-visible { outline: 2px solid var(--horno); outline-offset: 5px; border-radius: 3px; }
+.canasta-cerrar, .cuenta-cerrar { display: grid; width: 40px; height: 40px; place-items: center; background: none; border: 0; border-radius: 50%; color: var(--horno); cursor: pointer; font: 1.5rem/1 Arial, sans-serif; transition: background-color var(--dur-fast) var(--ease-ui); }
+.con-puntero .canasta-cerrar:hover, .con-puntero .cuenta-cerrar:hover { background: var(--masa); }
+.canasta-cuerpo, .cuenta-cuerpo { flex: 1; overflow-y: auto; padding: 1.2rem 1.5rem; }
+/* La gaveta de la canasta: fondo crema y cada producto en su tarjeta blanca,
+   con foto. Antes eran renglones sueltos sobre blanco, con mucho aire y nada
+   que agarrara la vista; asi cada producto es una pieza que se reconoce. */
+.canasta-panel .canasta-cabecera { padding: 1.1rem 1.3rem .95rem; background: color-mix(in srgb, var(--ambar) 38%, var(--papel)); border-bottom-color: var(--ambar); }
+.canasta-cabecera-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; }
+.canasta-cabecera-cuenta { padding: .25rem .65rem; background: var(--papel); border-radius: var(--r-pill); color: var(--horno); font: 700 .76rem/1.2 Arial, sans-serif; }
+.canasta-cabecera-cuenta[hidden] { display: none; }
+.canasta-panel .canasta-cuerpo { padding: 1rem 1.1rem 1.2rem; background: var(--masa); }
+.canasta-lista { display: grid; gap: .65rem; margin: 0; padding: 0; list-style: none; }
+.canasta-linea { display: grid; grid-template-columns: 68px 1fr; gap: .9rem; align-items: start; padding: .75rem; background: var(--papel); border: 1px solid var(--masa-linea); border-radius: 14px; box-shadow: var(--shadow-contact); }
+.canasta-foto { display: block; width: 68px; height: 68px; overflow: hidden; background: var(--masa-honda); border-radius: 10px; }
+.canasta-foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.canasta-info { min-width: 0; }
+.canasta-fila { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; }
+.canasta-fila-baja { align-items: center; margin-top: .55rem; }
+.canasta-linea h3 { margin: .1rem 0 0; color: var(--horno); font: 600 1.05rem/1.25 var(--letra-titulo); }
+.canasta-precio { margin: .15rem 0 0; color: var(--horno-suave); font: .8rem/1.4 Arial, sans-serif; }
+.canasta-subtotal { color: var(--horno); font: 700 1.08rem/1.2 Arial, sans-serif; font-variant-numeric: tabular-nums; }
+/* La X va en gris y sin fondo, en la esquina: es una salida a mano, no algo
+   que deba llamar la atencion por encima del + y el -. */
+.canasta-quitar { display: grid; width: 32px; height: 32px; flex: 0 0 auto; margin: -.3rem -.35rem 0 0; place-items: center; background: none; border: 0; border-radius: 50%; color: var(--rojo); cursor: pointer; font: 1.35rem/1 Arial, sans-serif; transition: background-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui); }
+.con-puntero .canasta-quitar:hover, .canasta-quitar:focus-visible { background: rgba(166, 58, 46, .1); color: var(--rojo); }
+/* La fila del nombre mide siempre lo que la X, la lleve o no (con una sola unidad no
+   sale): asi todas las lineas de la canasta tienen el mismo alto. */
+.canasta-fila:not(.canasta-fila-baja) { min-height: calc(32px - .3rem); }
+/* Vaciar va debajo de la lista, a la derecha y discreto: es una salida, no lo
+   que se viene a hacer a la canasta. */
+.canasta-vaciar-zona { margin-top: .6rem; text-align: right; }
+.canasta-vaciar-zona[hidden], .canasta-vaciar[hidden] { display: none; }
+.canasta-vaciar { min-height: 44px; padding: .4rem .2rem; background: none; border: 0; color: var(--horno); cursor: pointer; font: 700 .8rem Arial, sans-serif; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.canasta-vaciar:hover { color: var(--horno); }
+.canasta-vacio { display: grid; justify-items: center; gap: .35rem; margin: 3rem 0 1rem; text-align: center; }
+.canasta-vacio[hidden] { display: none; }
+/* La misma canasta del boton de la cabecera, en grande y en horno. */
+.canasta-vacio-dibujo { width: 84px; height: 84px; margin-bottom: .6rem; background: var(--papel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233a2822' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7.6 9.4a4.4 4.4 0 0 1 8.8 0'/%3E%3Cpath d='M3.6 9.4h16.8l-1.5 8.2a2 2 0 0 1-2 1.6H7.1a2 2 0 0 1-2-1.6Z'/%3E%3Cpath d='M9.7 12.7l.6 3.5'/%3E%3Cpath d='M14.3 12.7l-.6 3.5'/%3E%3C/svg%3E") center / 44px no-repeat; border-radius: 50%; box-shadow: var(--shadow-contact); }
+.canasta-vacio-titulo { margin: 0; color: var(--horno); font: 500 1.35rem/1.2 var(--letra-titulo); }
+.canasta-vacio-dicho { margin: 0; color: var(--horno-suave); font: .9rem/1.5 Arial, sans-serif; }
+.canasta-vacio-ir { min-height: 44px; margin-top: .9rem; padding: .65rem 1.4rem; background: var(--horno); border: 0; border-radius: var(--r-pill); color: var(--papel); cursor: pointer; font: 700 .88rem Arial, sans-serif; transition: background-color var(--dur-fast) var(--ease-ui); }
+.con-puntero .canasta-vacio-ir:hover { background: var(--horno-suave); }
+.canasta-pie, .cuenta-pie { padding: 1.2rem 1.5rem calc(1.4rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--masa-linea); }
+.canasta-total { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 1rem; font: .95rem/1.3 Arial, sans-serif; }
+.canasta-total strong { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+/* En la gaveta el pie se despega del cuerpo crema con una sombra hacia arriba,
+   y el total manda: es lo que se viene a mirar antes de pagar. */
+.canasta-panel .canasta-pie { padding: 1rem 1.3rem calc(1.1rem + env(safe-area-inset-bottom)); background: var(--papel); box-shadow: 0 -12px 26px -20px rgba(58, 40, 34, .5); }
+.canasta-panel .canasta-total { align-items: center; margin-bottom: .85rem; color: var(--horno); font-weight: 700; }
+.canasta-total-cuenta { color: var(--horno-suave); font: 400 .82rem Arial, sans-serif; }
+.canasta-panel .canasta-total strong { font: 700 1.5rem/1 Arial, sans-serif; }
+.canasta-panel .canasta-nota { margin-top: .55rem; }
+/* "Tu pedido se guardo hoy a las 14:05 en este navegador." (GuardadoCanasta),
+   bajo la nota de "Ir a pagar" y con su letra: es algo que el sitio tiene
+   apuntado, no parte del pedido. */
+.canasta-guardado { margin: .3rem 0 0; color: var(--horno-suave); font: .72rem/1.45 Arial, sans-serif; text-align: center; }
+.canasta-nota, .cuenta-nota { margin: .7rem 0 0; color: var(--horno-suave); font: .75rem/1.45 Arial, sans-serif; text-align: center; }
+.canasta-enviar, .canasta-pagar { justify-content: center; }
+.canasta-pie { display: flex; flex-direction: column; align-items: center; }
+.canasta-pie > :not(.button) { align-self: stretch; }
+/* ---- Pago simulado ----------------------------------------------------
+   Los tres pasos (canasta, pago, comprobante) viven dentro del mismo panel:
+   cada uno es una columna con su cuerpo desplazable y su pie fijo, y solo
+   uno esta visible. Nada de colores nuevos: el ambar marca lo elegido y lo
+   aprobado, el ambar y el texto marcan lo que esta mal. */
+.canasta-pasos { display: flex; flex: 1; min-height: 0; flex-direction: column; }
+.canasta-paso { display: flex; flex: 1; min-height: 0; flex-direction: column; animation: paso-entra var(--dur-base) var(--ease-out) both; }
+.canasta-paso[hidden] { display: none; }
+@keyframes paso-entra { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+/* ---- "Para pagar hace falta cuenta" --------------------------------------
+   Vive dentro de la canasta y no echa a nadie a otra parte sin explicar por
+   que: el comprobante va al correo de la cuenta. Es una hoja que sube desde
+   abajo, donde se acaba de pulsar "Ir a pagar", sobre la canasta oscurecida:
+   un renglon encima del boton pasaba desapercibido. */
+:is(.pide-cuenta, .confirmar-vaciar) { position: absolute; inset: 0; z-index: 2; display: flex; align-items: flex-end; background: rgba(58, 40, 34, .6); animation: pide-fondo var(--dur-base) var(--ease-out) both; }
+:is(.pide-cuenta, .confirmar-vaciar)[hidden] { display: none; }
+:is(.pide-cuenta-hoja, .confirmar-vaciar-hoja) { display: grid; width: 100%; justify-items: center; gap: .55rem; padding: 1.8rem 1.5rem calc(1.4rem + env(safe-area-inset-bottom)); background: var(--papel); border-radius: 22px 22px 0 0; box-shadow: 0 -14px 34px rgba(58, 40, 34, .3); text-align: center; animation: pide-sube var(--dur-slow) var(--ease-out) both; }
+/* En pantallas bajas (el telefono tumbado, 640x360) la hoja mide mas que la
+   gaveta y, pegada abajo, se salia por arriba con el titulo fuera. Se queda
+   en el alto de la gaveta y lo que sobra se desplaza dentro de ella. */
+:is(.pide-cuenta-hoja, .confirmar-vaciar-hoja) { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+:is(.pide-cuenta-dibujo, .confirmar-vaciar-dibujo) { display: grid; width: 68px; height: 68px; margin-bottom: .3rem; place-items: center; background: var(--ambar); border-radius: 50%; box-shadow: 0 0 0 8px rgba(232, 168, 124, .2); color: var(--horno); }
+:is(.pide-cuenta-dibujo, .confirmar-vaciar-dibujo) svg { width: 34px; height: 34px; }
+:is(.pide-cuenta-hoja, .confirmar-vaciar-hoja) h3 { margin: 0; color: var(--horno); font: 500 1.5rem/1.2 var(--letra-titulo); }
+:is(.pide-cuenta-hoja, .confirmar-vaciar-hoja) p { max-width: 32ch; margin: 0 0 .5rem; color: var(--horno-suave); font: .92rem/1.5 Arial, sans-serif; }
+.pide-cuenta-hoja p strong { color: var(--horno); }
+:is(.pide-cuenta-hoja, .confirmar-vaciar-hoja) .button { justify-content: center; }
+.pide-cuenta-volver { min-height: 44px; padding: .4rem .8rem; background: none; border: 0; color: var(--horno-suave); cursor: pointer; font: 700 .85rem Arial, sans-serif; text-decoration: underline; text-underline-offset: 3px; }
+.pide-cuenta-volver:hover { color: var(--horno); }
+@keyframes pide-fondo { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pide-sube { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .pide-cuenta, .pide-cuenta-hoja, .confirmar-vaciar, .confirmar-vaciar-hoja { animation: none; }
+}
+/* La barra de deshacer. Por encima del panel -z-index 22 contra 21- porque se
+   quita desde la ficha del catalogo y tambien desde la lista de la canasta, y
+   en el segundo caso tiene que verse sobre la gaveta. */
+.deshacer-barra { position: fixed; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%; z-index: 22; display: flex; align-items: center; gap: .9rem; width: min(420px, calc(100vw - 32px)); padding: .7rem .8rem .7rem 1rem; background: var(--horno); border-radius: var(--r-btn); box-shadow: var(--shadow-float); color: var(--sobre-horno); transform: translateX(-50%); animation: deshacer-entra var(--dur-base) var(--ease-out) both; }
+.deshacer-barra[hidden] { display: none; }
+.deshacer-texto { margin: 0; margin-right: auto; font: .85rem/1.35 Arial, sans-serif; }
+.deshacer-boton { flex: 0 0 auto; padding: .45rem .9rem; background: var(--ambar); border: 0; border-radius: var(--r-pill); color: var(--horno); cursor: pointer; font: 700 .85rem Arial, sans-serif; transition: background-color var(--dur-fast) var(--ease-ui); }
+.con-puntero .deshacer-boton:hover { background: var(--ambar-claro); }
+@keyframes deshacer-entra { from { opacity: 0; transform: translate(-50%, 14px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes deshacer-entra-panel { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+/* Lo que cambia la barra va aqui, detras de la regla base: antes estaba en el
+   bloque del telefono, que va mas arriba en la hoja, y perdia contra ella (la
+   barra tapaba el boton flotante de la canasta). */
+@media (max-width: 680px) {
+  /* Por encima del boton flotante: 12 px de margen + 56 de boton + aire. */
+  .deshacer-barra { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  /* Mientras se ve, la barra tapa tambien lo que trae el foco desde abajo:
+     a 320x700 cubria entera la ficha que se tabulaba (WCAG 2.4.11). Se
+     guarda su sitio: 76 px por debajo, unos 60 de barra (algo mas si el
+     texto da dos renglones) y aire para el anillo del foco. Sin :has() se
+     queda en los 92 px de siempre. */
+  html:has(.deshacer-barra:not([hidden])) { scroll-padding-bottom: calc(168px + env(safe-area-inset-bottom)); }
+  /* Lo ultimo de la vista no puede subir mas que el final de la pagina:
+     mientras esta la barra, la pagina se alarga lo mismo por abajo, y asi
+     lo ultimo que se tabula tambien queda por encima de ella. */
+  html:has(.deshacer-barra:not([hidden])) #raiz > main { padding-bottom: calc(168px + env(safe-area-inset-bottom)); }
+}
+/* Con la canasta abierta, la barra va dentro de la gaveta y encima de su pie,
+   para no tapar "Ir a pagar". El pie mide unos 164 px (subtotal, boton,
+   nota y cuando se guardo el pedido); 192 deja aire aunque una de las
+   notas ocupe dos renglones. */
+body:has(.canasta-panel.is-open) .deshacer-barra { right: 16px; left: auto; bottom: calc(192px + env(safe-area-inset-bottom)); width: calc(min(420px, 100vw) - 32px); transform: none; animation-name: deshacer-entra-panel; }
+/* Encima del pie la barra tapa el final de la lista: la ultima linea y
+   "Vaciar la canasta" quedaban debajo al enfocarlos (WCAG 2.4.11). Mientras
+   se ve, la lista guarda abajo el sitio de la barra (unos 28 px la separan
+   del pie, mide 60, u 80 con dos renglones) y algo de aire para el anillo,
+   y el foco se trae por encima de ella. */
+body:has(.deshacer-barra:not([hidden])) .canasta-panel.is-open .canasta-cuerpo { padding-bottom: 136px; scroll-padding-bottom: 136px; }
+@media (prefers-reduced-motion: reduce) {
+  .deshacer-barra, body:has(.canasta-panel.is-open) .deshacer-barra { animation: none; }
+}
+@media (max-width: 680px) {
+  .canasta-panel { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .canasta-panel, .canasta-fondo, .cuenta-panel, .cuenta-fondo { transition: none; }
+  .canasta-paso { animation: none; }
+}
+
+/* De vistas.css. */
+.pide-cuenta-dibujo svg :is(path, circle) { fill: var(--papel); }

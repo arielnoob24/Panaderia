@@ -1,0 +1,21 @@
+<button class="card-menos" type="button" [hidden]="n() === 0"
+        [attr.aria-label]="n() === 1 ? 'Quitar ' + nombre() + ' de la canasta' : 'Quitar uno de ' + nombre()"
+        [attr.data-tip]="n() === 1 ? 'Quitar de la canasta' : 'Uno menos'" (click)="alMenos()">
+  <!-- Con la última unidad, el − es un basurero: quita el producto. -->
+  @if (n() === 1) { <app-icono nombre="basurero" clase="card-icono" grosor="1.4" /> } @else { <span aria-hidden="true">−</span> }
+</button>
+<input #campo class="card-numero" type="text" inputmode="numeric" autocomplete="off" maxlength="3"
+       [value]="tecleado() ?? n()" [hidden]="n() === 0" [attr.aria-label]="'Cantidad de ' + nombre()"
+       [attr.data-tip]="'Escribe cuántos quieres, hasta ' + MAX"
+       (focus)="tecleado.set('' + n())" (input)="alEscribir(campo)" (keydown)="alTeclear($event)" (blur)="alSalir()" />
+<button #mas class="card-mas" type="button"
+        [attr.aria-label]="n() ? 'Añadir otro de ' + nombre() : 'Añadir ' + nombre() + ' a la canasta'"
+        [attr.aria-disabled]="tope() || null"
+        [attr.data-tip]="tope() ? consejoTope : (n() ? 'Uno más' : 'Añadir a la canasta')" (click)="alMas()">
+  @if (agregado()) {
+    <svg class="card-palomita" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"
+         stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+  } @else {+}
+</button>
+<!-- Donde salen los "+1" y "−1" de cada toque (golpes.ts). -->
+<span #golpes class="card-golpes" aria-hidden="true"></span>

@@ -518,11 +518,39 @@ npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuz
   2. **`.tamano` con `tabular-nums`**: es lo que pide el CSS fuente. En el CSS que publica React, el minificador pone `font-variant-numeric` antes de `font:` y el atajo lo anula. Solo cambiaría el ancho de los dígitos de los botones de tamaño.
   3. **La pastilla de "Filtrar por" salta** a la categoría elegida en lugar de viajar (React lo hace con Motion, `layoutId`).
   4. **Con Atrás y Adelante entre categorías**, el foco vuelve al título, pero la tienda no recupera el desplazamiento de esa entrada, como hace React (`posicionTienda`).
-- Pendiente de otros pasos: el control de cantidad (paso 5), el corazón de favoritos y la cuenta en la cabecera (paso 6). El aviso de que falta una foto (React lo sabía por `import.meta.glob`) no se migró: Angular no sabe qué archivos hay en `public/`.
+- Pendiente de otros pasos: el corazón de favoritos y la cuenta en la cabecera (paso 6). El control de cantidad llegó en el paso 5. El aviso de que falta una foto (React lo sabía por `import.meta.glob`) no se migró: Angular no sabe qué archivos hay en `public/`.
+
+**(f) Paso 5, la canasta** (5 de diciembre de 2026):
+- **Decisión de Efraín:** el paso 5 es la canasta entera; confirmar, pagar y el comprobante pasan al paso 6. En React no se paga sin una cuenta con el correo verificado, y `POST /pedidos` pide sesión, así que no se podían probar antes del login.
+- **Qué hay:**
+  - el "− n +" de cada ficha (con el número que se escribe, el tope de 100 y cada tamaño como su propia línea);
+  - el botón de la canasta, en la cabecera en la computadora y flotando abajo en el teléfono;
+  - el panel, con preguntas antes de quitar o vaciar;
+  - la barra de deshacer, que se va sola a los 12 s y se para mientras tiene el foco o el puntero;
+  - "Ir a pagar", que saca la hoja "Inicia sesión para pagar", como React sin sesión.
+- **Dónde:**
+  - `core/pedido/pedido.ts`: el estado y sus acciones, copia del reductor de `estado/pedido.js` y de las reglas de `servicios/guardado.js`;
+  - `core/pedido/pedido.service.ts`: lo guarda en cada cambio;
+  - `features/store/canasta/`: el control, el botón, el panel, las hojas, la barra y `canasta.service.ts`, que reparte el foco entre ellos.
+- **Lo guardado es compatible con React:** la misma clave de `localStorage` (`eltradicional-pedido`), el mismo formato y la misma cookie de "se guardó hoy a las…" (`eltradicional-guardado`, en `StorageService`). Un pedido a medias de un sitio se abre en el otro si comparten dominio.
+- **CSS:** copia de `frontend/assets/css/styles.css` y `src/estilos/vistas.css` del commit `e4cd323`. Las reglas se sacaron con un script que respeta las llaves y los `@media`; cada archivo lleva en su cabecera las líneas de origen:
+  - `control-cantidad.css`, `boton-canasta.css` y `canasta.css`, sin encapsular;
+  - los botones `.button` en `src/styles.css`, porque los usarán también el pago y la cuenta;
+  - fuera quedan, hasta su paso, las reglas del pago (`.checkout`, el desglose, la entrega), de la cuenta y de las bandas oscuras.
+- **La cabecera recibe el botón por `<ng-content>`** desde el marco de la tienda: así `shared/cabecera` no depende de la tienda. En el paso 6, la cuenta entra igual.
+- **Comprobado en Chrome contra el sitio React publicado**, a 1280 y 390 px. Se siguieron los mismos pasos en los dos: añadir dos veces, abrir, preguntar, quitar, deshacer, "Ir a pagar", Escape y Escape. Coinciden los textos, el foco en cada paso, lo guardado y los estilos computados. Quedan tres diferencias:
+  1. **Al abrir la canasta, Angular lleva el foco a la X**, como dice el código de React. El React publicado lo deja en el `body` (visto con movimiento reducido): el panel todavía está escondido cuando React le da el foco.
+  2. **`tabular-nums`** en el contador, la cantidad y el subtotal de cada línea: la misma causa que en el paso 4 (el minificador de React lo anula).
+  3. **Sin Motion:** el número del botón entra, pero no se ve salir el viejo; las líneas no entran ni salen deslizándose, y el botón no se hunde al pulsarlo. Los "+1", el destello y el brinco de la canasta sí están (son CSS y Web Animations).
+- **Pendiente del paso 6:**
+  - los dos botones de la hoja "Inicia sesión para pagar" llevan a `/cuenta/entrar` y `/cuenta/crear`, que hoy dan la 404;
+  - "Guardar como mi canasta predeterminada" sale solo con sesión;
+  - confirmar, pagar y el comprobante (`PedidoService.cumplir()` ya está).
 
 **(g) Para revisar** (el flujo como producto vendible; no se cambia nada mientras se migra):
 - Una página `/producto/:id` con la foto grande, la descripción, los tamaños y el precio. Hoy el detalle es solo la ficha.
 - Con el respaldo (`data/productos.json`) la tienda puede mostrar como disponible algo que en la base está agotado. Como producto, conviene avisar "catálogo sin conexión" y no dejar pagar hasta que vuelva la API.
+- La canasta vive solo en el navegador (`localStorage`): quien entra con su cuenta en otro dispositivo no la encuentra, y la canasta no se entera si un producto se agota mientras espera.
 
 ### 10.5 Lo que NO debe hacerse
 

@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom, timeout } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Producto } from './producto';
+import { Producto, fotoDe } from './producto';
 import { leerCatalogo } from './reglas';
 // El respaldo: COPIA de data/productos.json del sitio React (commit e4cd323).
 // Si allá cambia, hay que copiarlo de nuevo.
@@ -31,6 +31,18 @@ export class CatalogoService {
   cargar(): Promise<void> {
     this.carga ??= this.pedir();
     return this.carga;
+  }
+
+  // La foto pequeña de una línea de la canasta. La línea guarda el nombre con
+  // el tamaño ("Pan de yuca grande"), así que vale el producto cuyo nombre es
+  // el más largo que lo empieza. Sin catálogo todavía, ninguna.
+  fotoDeLinea(nombre: string): string {
+    let elegido: Producto | null = null;
+    for (const p of this.productos()) {
+      if (p.nombre === nombre) return fotoDe(p, 420);
+      if (nombre.startsWith(`${p.nombre} `) && (!elegido || p.nombre.length > elegido.nombre.length)) elegido = p;
+    }
+    return elegido ? fotoDe(elegido, 420) : '';
   }
 
   private async pedir(): Promise<void> {

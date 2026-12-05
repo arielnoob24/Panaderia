@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 // Los dibujos de línea del sitio (frontend/src/comun/iconos.jsx), con el
 // mismo trazo. Son decorativos (aria-hidden): el texto de al lado ya dice
 // qué son. "clase" deja que cada sitio los mida con su CSS (por defecto .ico).
-export type NombreIcono = 'hogaza' | 'pastelito' | 'botella' | 'trigo' | 'pin' | 'cesta';
+export type NombreIcono = 'hogaza' | 'pastelito' | 'botella' | 'trigo' | 'pin' | 'cesta' | 'basurero' | 'persona';
 
 // El icono de cada categoría (la cinta del inicio y "Filtrar por"). Una
 // categoría sin dibujo sale con la hogaza: mejor que sin nada.
@@ -45,6 +45,16 @@ export const iconoDeCategoria = (id: string): NombreIcono => ICONOS_CATEGORIA[id
           <path d="M4 11h16l-1.5 9h-13z" />
           <path d="M7 11c0-4 2.2-7 5-7s5 3 5 7" />
           <path d="M4 11h16M9 14v3M12 14v3M15 14v3" />
+        }
+        <!-- Los dos de la canasta (frontend/src/pedido/iconosPedido.jsx). -->
+        @case ('basurero') {
+          <path d="M4.8 7.1h14.4" />
+          <path d="M9.7 7.1V5.3a1.4 1.4 0 0 1 1.4-1.4h1.8a1.4 1.4 0 0 1 1.4 1.4v1.8" />
+          <path d="M6.5 7.1l.8 11.3a2 2 0 0 0 2 1.9h5.4a2 2 0 0 0 2-1.9l.8-11.3" />
+          <path d="M10.3 10.8v5.8" /><path d="M13.7 10.8v5.8" />
+        }
+        @case ('persona') {
+          <circle cx="12" cy="8.2" r="3.6" /><path d="M5.2 20.2a6.8 6.8 0 0 1 13.6 0" />
         }
       }
     </svg>

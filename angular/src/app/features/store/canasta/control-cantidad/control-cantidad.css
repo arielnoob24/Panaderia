@@ -1,0 +1,150 @@
+/* ---- El control de cantidad de la ficha y de las lineas de la canasta ----
+   Copia de frontend/assets/css/styles.css (commit e4cd323), lineas
+   386, 389, 393, 394, 395, 398, 399, 400, 403, 407, 408, 411, 412, 413, 415, 416, 418, 422, 424, 425, 426, 430, 431, 432, 433, 434, 435, 436, 452, 453, 457, 458, 459, 460, 465, 466, 602, 614, 635, 655, 965, 986, 1068, 1069, 1070, 1071, 1072, 1073, 1074, 1076, 1388.
+   Va sin encapsular: el mismo "- n +" se usa en la ficha y en la canasta. */
+
+/* Pedir desde la ficha se resume en un signo mas. Al usarlo el boton se abre en
+   el control de cantidad: quitar a la izquierda, la cuenta en medio, sumar a la
+   derecha. El mas no se mueve de su sitio; el grupo crece hacia dentro. */
+.card-cantidad { position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: .1rem; margin-left: auto; border: 1px solid transparent; border-radius: var(--r-pill); }
+/* El relleno de la pastilla (el marco ya estaba, transparente) se come hacia fuera con margen negativo:
+   si no, el pie crece al abrirla y el filete de esa ficha sube respecto a las vecinas. */
+.card-cantidad.is-lleno { margin-block: -.15rem; padding: .15rem; }
+/* S1 (seccion 4 del plan): al primer toque el + se estira en "− n +". La
+   pastilla es una capa aparte que crece desde el + hacia la izquierda (solo
+   transform, escena corta); quitar y la cuenta entran deslizandose detras. */
+.card-cantidad::before { position: absolute; inset: -1px; z-index: -1; content: ""; background: var(--papel); border: 1px solid var(--horno); border-radius: var(--r-pill); opacity: 0; pointer-events: none; transform-origin: right center; }
+.card-cantidad.is-lleno::before { opacity: 1; animation: cantidad-estira var(--dur-base) var(--ease-soft) both; }
+@keyframes cantidad-estira { from { transform: scaleX(.3); } to { transform: none; } }
+/* Los "+1" y "−1" de cada toque (comun/golpes.js): salen de encima del +,
+   suben y se desvanecen. No se tocan ni se leen (aria-hidden). */
+.card-golpes { position: absolute; right: 4px; bottom: 100%; width: 0; height: 0; pointer-events: none; }
+.card-golpe { position: absolute; bottom: 0; color: var(--horno); font: 700 1.35rem/1 var(--letra-titulo); text-shadow: 0 1px 0 var(--papel), 0 0 6px var(--papel); white-space: nowrap; }
+.card-cantidad button { position: relative; display: grid; width: 34px; height: 34px; place-items: center; background: none; border: 0; border-radius: 50%; color: var(--horno); cursor: pointer; font: 700 1.2rem/1 Arial, sans-serif; transition: background-color var(--dur-fast) var(--ease-ui), transform var(--dur-fast) var(--ease-ui); }
+/* Igual que los chips: 44 px de alto para el dedo, y a lo ancho lo que mide,
+   porque el menos, el numero y el mas van pegados. */
+.card-cantidad button::before { position: absolute; inset: calc((100% - 44px) / 2) 0; content: ""; }
+/* El + se toca en 44 x 44 aunque se vea de 30 a 34: la zona crece a los
+   lados tambien (hacia fuera; con la pastilla abierta, solo a la derecha para
+   no tapar el numero). */
+.card-cantidad .card-mas::before { inset: calc((100% - 44px) / 2); }
+.card-cantidad.is-lleno .card-mas::before { left: 0; }
+/* Al agregar el + pasa a una palomita un instante (ControlCantidad.jsx):
+   entra con un fundido corto; con menos movimiento solo cambia. */
+.card-palomita { width: 55%; height: 55%; animation: palomita-entra var(--dur-fast) var(--ease-out) both; }
+@keyframes palomita-entra { from { opacity: 0; transform: scale(.6); } }
+@media (prefers-reduced-motion: reduce) {
+  .card-palomita { animation: none; }
+}
+/* El ambar solo no se separa del papel de la ficha: un aro de horno lo marca. */
+.card-cantidad .card-mas { background: var(--ambar); box-shadow: inset 0 0 0 1px var(--horno); }
+.con-puntero .card-cantidad .card-mas:hover, .card-cantidad .card-mas:focus-visible { background: var(--ambar-claro); transform: translateY(-2px); }
+/* Ya dentro del grupo el mas no se levanta: sentado en la pastilla solo cambia de tono. */
+.con-puntero .card-cantidad.is-lleno .card-mas:hover, .card-cantidad.is-lleno .card-mas:focus-visible { transform: none; }
+/* En el tope de 100 el mas sigue enfocable (al pulsarlo dice por que), pero
+   tiene que verse apagado: sin el ambar, que es lo que invita a tocarlo, y sin
+   levantarse. */
+.card-cantidad .card-mas[aria-disabled="true"], .con-puntero .card-cantidad .card-mas[aria-disabled="true"]:hover, .card-cantidad .card-mas[aria-disabled="true"]:focus-visible,
+.canasta-cantidad [data-mas][aria-disabled="true"], .con-puntero .canasta-cantidad [data-mas][aria-disabled="true"]:hover, .canasta-cantidad [data-mas][aria-disabled="true"]:focus-visible { background: var(--masa); box-shadow: inset 0 0 0 1px var(--masa-linea); color: var(--horno-claro); cursor: not-allowed; transform: none; }
+.card-cantidad .card-menos { color: var(--horno); }
+.con-puntero .card-cantidad .card-menos:hover, .card-cantidad .card-menos:focus-visible { background: var(--masa); }
+.card-cantidad .card-icono { width: 17px; height: 17px; }
+/* El numero es un campo, pero no tiene que parecerlo mientras no se use: sin
+   marco ni fondo hasta que se toca, para que el control siga siendo un control
+   de cantidad y no un formulario metido en la ficha. */
+.card-cantidad .card-numero { width: 2.6ch; min-width: 24px; padding: .15rem 0; background: none; border: 1px solid transparent; border-radius: var(--r-chip); color: var(--horno); font: 600 1.05rem/1 var(--letra-titulo); text-align: center; font-variant-numeric: lining-nums tabular-nums; transition: background-color var(--dur-fast) var(--ease-ui), border-color var(--dur-fast) var(--ease-ui); }
+.con-puntero .card-cantidad .card-numero:hover { border-color: var(--masa-linea); }
+.card-cantidad .card-numero:focus { background: var(--papel); border-color: var(--horno); outline: none; }
+.card-cantidad .card-numero:focus-visible { outline: 3px solid var(--horno); outline-offset: 2px; box-shadow: 0 0 0 5px var(--ambar); }
+.card-cantidad button[hidden], .card-cantidad .card-numero[hidden] { display: none; }
+.card-cantidad.is-lleno .card-menos, .card-cantidad.is-lleno .card-numero { animation: cantidad-abre var(--dur-base) var(--ease-soft) both; }
+@keyframes cantidad-abre { from { opacity: 0; transform: translateX(16px) scale(.85); } to { opacity: 1; transform: none; } }
+/* El destello al agregar (seccion 4 del plan; comun/golpes.js pone
+   is-destello en cada + que suma y lo quita al acabar): la pastilla se pinta
+   de horno al instante y vuelve al papel en una escena corta. Solo colores.
+   Va en lista con las animaciones de abrirse, para que el primer toque se
+   estire y destelle a la vez; al reiniciar el destello, las de abrirse
+   siguen donde estaban (se reconocen por el nombre). El + sigue ambar con
+   su aro.
+   Fondo y texto no se funden a la vez: a medio camino los dos quedarian
+   del mismo gris. Hasta el 35 % el fondo baja solo hasta un horno con un
+   20 % de papel (el texto claro sigue en 5,9:1) y el −, el numero y el
+   anillo del + se quedan en claro; ahi todo salta a la vez, el fondo a un
+   papel con un 20 % de horno (horno 9,3:1) y el texto a su
+   color, y el fondo acaba de fundirse al papel. El anillo del + es papel
+   mientras el fondo es oscuro, con un filo horno por fuera que lo separa
+   del papel de la ficha (seccion 11). */
+.card-cantidad.is-lleno.is-destello::before { animation: cantidad-estira var(--dur-base) var(--ease-soft) both, cantidad-destello var(--dur-slow) var(--ease-out); }
+.card-cantidad.is-lleno.is-destello .card-menos, .card-cantidad.is-lleno.is-destello .card-numero { animation: cantidad-abre var(--dur-base) var(--ease-soft) both, cantidad-destello-texto var(--dur-slow) linear; }
+/* Las lineas de la canasta destellan igual (seccion 4 del plan), con las
+   mismas animaciones: su pastilla es el propio control, sin capa ni
+   estirarse, y el − y el numero son [data-menos] y output. */
+.canasta-cantidad.is-destello { animation: cantidad-destello var(--dur-slow) var(--ease-out); }
+.canasta-cantidad.is-destello :is([data-menos], output) { animation: cantidad-destello-texto var(--dur-slow) linear; }
+.card-cantidad.is-lleno.is-destello .card-mas:focus-visible, .canasta-cantidad.is-destello [data-mas]:focus-visible { animation: cantidad-destello-foco var(--dur-slow) linear; }
+@keyframes cantidad-destello {
+  from { background-color: var(--horno); }
+  35% { background-color: color-mix(in srgb, var(--horno) 80%, var(--papel)); animation-timing-function: steps(1, start); }
+  36% { background-color: color-mix(in srgb, var(--horno) 20%, var(--papel)); }
+}
+@keyframes cantidad-destello-texto { from, 35% { color: var(--sobre-horno); animation-timing-function: steps(1, start); } }
+@keyframes cantidad-destello-foco {
+  from, 35% { outline-color: var(--papel); box-shadow: inset 0 0 0 1px var(--horno), 0 0 0 7px var(--horno); animation-timing-function: steps(1, start); }
+}
+/* Al pulsar, el + se hunde un poco, como las fichas (styles.css 600-604). */
+.card-cantidad .card-mas:active, .con-puntero .card-cantidad .card-mas:hover:active, .canasta-cantidad [data-mas]:active { transform: scale(.97); transition-duration: var(--dur-micro); }
+@container tienda (min-width: 860px) {
+  .card-cantidad button { width: 30px; height: 30px; font-size: 1.1rem; }
+  .card-cantidad .card-icono { width: 15px; height: 15px; }
+  .card-cantidad .card-numero { font-size: .95rem; }
+  .card-golpe { font-size: 1.15rem; }
+}
+@media (max-width: 900px) {
+  .card-cantidad button { width: 32px; height: 32px; }
+}
+@media (max-width: 680px) {
+  .canasta-cantidad button { width: 32px; height: 32px; }
+}
+/* Telefono estrecho: el control abierto mide mas que la mitad de la ficha, asi que
+   sale del pie y se pone sobre la foto. En el pie se queda el precio solo. */
+@media (max-width: 420px) {
+  /* La foto empieza tras el margen de papel y mide el ancho de la ficha
+     menos los dos margenes: su pie cae en margen + (ancho - 2 margenes) * 3/4. */
+  .card-cantidad, .card-cantidad.is-lleno { position: absolute; top: 0; right: calc(var(--margen-papel) + .4rem); z-index: 1; margin: calc(var(--margen-papel) + (100% - 2 * var(--margen-papel)) * .75 - 34px - .55rem) 0 0; }
+  .card-cantidad.is-lleno { margin-top: calc(var(--margen-papel) + (100% - 2 * var(--margen-papel)) * .75 - 34px - .7rem); }
+  .card-cantidad.is-lleno::before { box-shadow: 3px 3px 0 var(--horno); }
+  .card-cantidad .card-mas { box-shadow: inset 0 0 0 1px var(--horno), 3px 3px 0 var(--horno); }
+  .card-cantidad.is-lleno .card-mas { box-shadow: inset 0 0 0 1px var(--horno); }
+  .card-cantidad.is-lleno .card-mas[aria-disabled="true"] { box-shadow: inset 0 0 0 1px var(--masa-linea); }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Tampoco se hunde nada al pulsar. */
+  .card-cantidad .card-mas:active, .con-puntero .card-cantidad .card-mas:hover:active, .canasta-cantidad [data-mas]:active { transform: none; }
+  .card-cantidad.is-lleno .card-menos, .card-cantidad.is-lleno output, .card-cantidad.is-lleno .card-numero, .card-cantidad.is-lleno::before { animation: none; }
+  /* Ni destello al agregar (golpes.js tampoco lo pide). */
+  .card-cantidad.is-lleno.is-destello::before, .card-cantidad.is-lleno.is-destello .card-menos, .card-cantidad.is-lleno.is-destello .card-numero, .card-cantidad.is-lleno.is-destello .card-mas:focus-visible,
+  .canasta-cantidad.is-destello, .canasta-cantidad.is-destello :is([data-menos], output), .canasta-cantidad.is-destello [data-mas]:focus-visible { animation: none; }
+  .con-puntero .card-cantidad .card-mas:hover, .card-cantidad .card-mas:focus-visible { transform: none; }
+}
+/* Relativa: de su esquina salen los "+1" y "−1" (.card-golpes, como en la ficha). */
+.canasta-cantidad { position: relative; display: inline-flex; align-items: center; gap: .1rem; padding: .15rem; background: var(--papel); border: 1px solid var(--masa-linea); border-radius: var(--r-pill); }
+.canasta-cantidad button { display: grid; width: 32px; height: 32px; place-items: center; background: none; border: 0; border-radius: 50%; color: var(--horno); cursor: pointer; font: 700 1.2rem/1 Arial, sans-serif; transition: background-color var(--dur-fast) var(--ease-ui); }
+.canasta-cantidad [data-mas] { background: var(--ambar); }
+.con-puntero .canasta-cantidad [data-mas]:hover, .canasta-cantidad [data-mas]:focus-visible { background: var(--ambar-claro); }
+.canasta-cantidad [data-menos] { color: var(--horno); }
+.con-puntero .canasta-cantidad [data-menos]:hover, .canasta-cantidad [data-menos]:focus-visible { background: var(--masa); }
+.canasta-cantidad output { width: 2.6ch; min-width: 24px; font: 700 .95rem/1 Arial, sans-serif; text-align: center; font-variant-numeric: tabular-nums; }
+/* El basurero de la ultima unidad, al mismo tamanio que en la ficha. */
+.canasta-cantidad .card-icono { width: 17px; height: 17px; }
+/* ---- Colores forzados ----------------------------------------------------
+   Con el contraste alto de Windows el navegador pinta todos los fondos y
+   bordes con los colores del sistema, y la opcion elegida (que aqui se marca
+   por el fondo) quedaba igual que las demas. Se pinta con Highlight, que es
+   como el sistema marca lo seleccionado; forced-color-adjust: none deja
+   ponerlo, y solo en etiquetas de texto plano, para que nada herede un color
+   que no sea del sistema. La forma de pago ya cambia de forma (el circulo se
+   llena); a su caja se le suma un borde grueso, sin tocar el texto de dentro. */
+@media (forced-colors: active) {
+  /* El mas en el tope pierde el ambar, que en este modo ya no se ve: lo dice el color de lo desactivado. */
+  .card-cantidad .card-mas[aria-disabled="true"], .canasta-cantidad [data-mas][aria-disabled="true"] { color: GrayText; }
+}

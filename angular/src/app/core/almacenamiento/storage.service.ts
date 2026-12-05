@@ -12,6 +12,8 @@ import { ALMACEN_CLAVES } from './almacen-claves';
 // localStorage, SIN cifrar (leer / guardar): solo datos no sensibles
 // (canasta, preferencias, último filtro).
 //
+// Una cookie, sin cifrar: cuándo se guardó el pedido por última vez.
+//
 // Todo con try/catch: sin almacenamiento (ventana privada, cuota llena) la
 // página sigue funcionando; lo que no se pudo leer cuenta como que no existe.
 //
@@ -24,6 +26,8 @@ import { ALMACEN_CLAVES } from './almacen-claves';
 const PREFIJO_SEGURO = 'et.seguro.';
 const VERSION = 'v1';
 const LARGO_IV = 12;
+const COOKIE_GUARDADO = 'eltradicional-guardado';
+const UN_MES = 60 * 60 * 24 * 30;
 
 const codificar = new TextEncoder();
 const decodificar = new TextDecoder();
@@ -182,6 +186,39 @@ export class StorageService {
       return true;
     } catch {
       return false;
+    }
+  }
+
+  // ---- La marca de la última vez que se guardó el pedido (cookie) ---------
+  // Como servicios/storage.js de React: la misma cookie, que dura un mes. La
+  // canasta la enseña: "Tu pedido se guardó hoy a las 14:05...".
+
+  marcarGuardado(cuando = new Date()): Date {
+    try {
+      document.cookie = `${COOKIE_GUARDADO}=${encodeURIComponent(cuando.toISOString())}; path=/; max-age=${UN_MES}; SameSite=Lax`;
+    } catch {
+      // sin cookies no hay marca; el pedido se guarda igual
+    }
+    return cuando;
+  }
+
+  ultimoGuardado(): Date | null {
+    try {
+      const trozo = document.cookie.split('; ').find((c) => c.startsWith(`${COOKIE_GUARDADO}=`));
+      if (!trozo) return null;
+      const fecha = new Date(decodeURIComponent(trozo.slice(COOKIE_GUARDADO.length + 1)));
+      // Si lo que hay dentro no es una fecha, es como no tener ninguna.
+      return Number.isNaN(fecha.getTime()) ? null : fecha;
+    } catch {
+      return null;
+    }
+  }
+
+  olvidarGuardado(): void {
+    try {
+      document.cookie = `${COOKIE_GUARDADO}=; path=/; max-age=0; SameSite=Lax`;
+    } catch {
+      // si no se pudo escribir, no hay nada que borrar
     }
   }
 

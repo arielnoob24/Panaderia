@@ -29,10 +29,12 @@
     <strong>{{ dinero(precio()) }}</strong>
     <!-- Los puntos de la pizarra, del precio al control. -->
     <span class="product-puntos" aria-hidden="true"></span>
-    <!-- Lo agotado dice que vuelve mañana. El control de cantidad de lo
-         disponible llega con la canasta (paso 5). -->
+    <!-- Lo agotado dice que vuelve mañana; lo disponible lleva el "− n +"
+         de la canasta, con el nombre y el precio del tamaño elegido. -->
     @if (!producto().disponible) {
       <span class="card-agotado">Vuelve mañana</span>
+    } @else {
+      <div app-control-cantidad [nombre]="nombreLinea()" [precio]="precio()"></div>
     }
   </div>
 </div>

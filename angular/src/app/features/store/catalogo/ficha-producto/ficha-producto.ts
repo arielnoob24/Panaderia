@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, input, output, signal } from '@angular/core';
 import { ANCHOS, Producto, dinero, fotoDe, idDe, nombreCategoria } from '../../../../core/catalogo/producto';
+import { ControlCantidad } from '../../canasta/control-cantidad/control-cantidad';
 
 // Cuánto mide la foto en la cuadrícula: dos por fila en el teléfono, tres
 // en la tableta y, en escritorio, ninguna pasa de unos 260 px.
@@ -17,6 +18,7 @@ const SIZES = '(max-width: 680px) calc(50vw - 23px), (max-width: 900px) calc(33v
   changeDetection: ChangeDetectionStrategy.OnPush,
   // Sin encapsulación: ficha-producto.css es copia del CSS del sitio React.
   encapsulation: ViewEncapsulation.None,
+  imports: [ControlCantidad],
   templateUrl: './ficha-producto.html',
   styleUrl: './ficha-producto.css',
   host: {
@@ -47,6 +49,12 @@ export class FichaProducto {
   protected readonly srcset = computed(() => ANCHOS.map((w) => `${fotoDe(this.producto(), w)} ${w}w`).join(', '));
   // Con tamaños, el precio es el del elegido.
   protected readonly precio = computed(() => this.producto().tamanos[this.elegido()]?.precio ?? this.producto().precio);
+  // El nombre de la línea de la canasta: con tamaño, lleva el tamaño
+  // ("Pan de yuca grande"), y así cada tamaño es su propia línea.
+  protected readonly nombreLinea = computed(() => {
+    const t = this.producto().tamanos[this.elegido()];
+    return t ? `${this.producto().nombre} ${t.valor}` : this.producto().nombre;
+  });
 
   // Mientras la foto llega, su hueco late; si no llega, dice "Imagen no disponible".
   protected readonly foto = signal<'cargando' | 'lista' | 'fallo'>('cargando');

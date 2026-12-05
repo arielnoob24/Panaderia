@@ -1,0 +1,57 @@
+/* ---- El boton de la canasta (cabecera en la computadora, flotante abajo
+   en el telefono) ---------------------------------------------------------
+   Copia de frontend/assets/css/styles.css, lineas 126, 542, 543, 549, 551, 552, 553, 554, 557, 558, 559, 560, 564, 655, 986, 1166, 1167,
+   y de src/estilos/vistas.css, lineas 631, 756, 757, 758, 871 (commit e4cd323).
+   De la linea 986 se quita lo de .nav-cuenta: llega con la cuenta (paso 6). */
+
+/* Menos en el telefono (y con mucho zoom) la canasta, que flota abajo sobre
+   la pagina clara y no sobre la barra: ahi vuelve al anillo horno. */
+@media (max-width: 680px) {
+  .site-header .floating-whatsapp:focus-visible { outline-color: var(--horno); }
+}
+.floating-whatsapp { cursor: pointer; position: fixed; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 8; display: flex; gap: .5rem; align-items: center; padding: .85rem 1.15rem; background: var(--ambar); color: var(--horno); border-radius: var(--r-pill); box-shadow: var(--shadow-float); font: 700 .78rem Arial, sans-serif; animation: pop var(--dur-base) var(--ease-out) 1200ms both; transition: background-color var(--dur-fast) var(--ease-ui), box-shadow var(--dur-fast) var(--ease-ui); }
+@keyframes pop { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+.con-puntero .floating-whatsapp:hover { background: var(--ambar-claro); }
+/* El brinco de la canasta al agregar desde una ficha (CanastaProvider.jsx). */
+body .floating-whatsapp.is-canasta.is-latido { animation: canasta-salta 520ms var(--ease-accent); }
+.floating-whatsapp.is-latido .canasta-cuenta { animation: cuenta-infla 520ms var(--ease-accent); }
+@keyframes canasta-salta { 0% { transform: none; } 30% { transform: scale(1.22) rotate(-8deg); } 60% { transform: scale(.94) rotate(4deg); } 100% { transform: none; } }
+@keyframes cuenta-infla { 0%, 20% { transform: none; } 55% { transform: scale(1.5); background: var(--horno-suave); } 100% { transform: none; } }
+/* Ya convertido en canasta, el boton es solo el dibujo: circulo y cuenta en la
+   esquina. Sin JS no lleva esta clase y sigue siendo la pastilla de WhatsApp. */
+.floating-whatsapp.is-canasta { width: 56px; height: 56px; padding: 0; justify-content: center; }
+.floating-whatsapp .canasta-icono { width: 30px; height: 30px; flex: none; transform-origin: 50% 20%; transition: transform var(--dur-fast) var(--ease-out); }
+.con-puntero .floating-whatsapp.is-canasta:hover .canasta-icono { transform: translateY(-2px) rotate(-9deg); }
+.floating-whatsapp .canasta-cuenta { position: absolute; top: -3px; right: -3px; box-shadow: 0 0 0 2px var(--papel); }
+/* En la computadora la canasta va en la cabecera, arriba a la derecha y del
+   tamano del circulo de la cuenta. El JS la mete en .nav-acciones; aqui deja
+   de flotar. En el telefono sigue siendo el boton redondo de abajo. */
+@media (min-width: 681px) {
+  .nav-acciones .floating-whatsapp.is-canasta { position: relative; right: auto; bottom: auto; z-index: auto; width: 44px; height: 44px; box-shadow: none; animation: none; }
+  .nav-acciones .floating-whatsapp .canasta-icono { width: 24px; height: 24px; }
+  .nav-acciones .floating-whatsapp .canasta-cuenta { top: -5px; right: -7px; }
+}
+@media (max-width: 680px) {
+  .floating-whatsapp { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .floating-whatsapp { animation: none; opacity: 1; transform: none; }
+  .con-puntero .floating-whatsapp.is-canasta:hover .canasta-icono { transform: none; }
+}
+.canasta-cuenta { display: grid; min-width: 22px; height: 22px; padding: 0 6px; place-items: center; background: var(--horno); border-radius: var(--r-pill); color: var(--papel); font: 700 .72rem/1 Arial, sans-serif; font-variant-numeric: tabular-nums; }
+.canasta-cuenta[hidden] { display: none; }
+
+/* De vistas.css (van despues, como alli). */
+@media (max-width: 680px) {
+  body:has(.vista-inicio) .floating-whatsapp.is-canasta { right: 8px; bottom: calc(5px + env(safe-area-inset-bottom)); width: 44px; height: 44px; }
+  body:has(.vista-inicio) .floating-whatsapp .canasta-icono { width: 24px; height: 24px; }
+}
+/* El numero de la canasta cambia deslizandose dentro de su pastilla
+   (BotonCanasta.jsx): lo que sale no se ve fuera de ella. El inflado de
+   styles.css al llegar la foto queda para la canasta entera; el numero ya
+   tiene su salto y dos a la vez se pisaban. */
+.canasta-cuenta { overflow: hidden; }
+.canasta-cuenta-numero { display: block; }
+.floating-whatsapp.is-latido .canasta-cuenta { animation: none; }
+/* La canasta, sobre el boton ambar: relleno papel, como la hogaza de la portada. */
+.floating-whatsapp .canasta-icono :is(path, circle) { fill: var(--papel); }

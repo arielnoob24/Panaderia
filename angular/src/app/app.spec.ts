@@ -28,7 +28,8 @@ describe('App', () => {
 
   it('no tiene pie de página, como el sitio React', async () => {
     const pagina = await abrir('/');
-    expect(pagina.querySelector('footer')).toBeNull();
+    // El panel de la canasta lleva su propio <footer> (el subtotal), como en React.
+    expect(pagina.querySelector('footer:not(.canasta-pie)')).toBeNull();
   });
 
   it('una ruta que no existe muestra la 404 con la cabecera', async () => {

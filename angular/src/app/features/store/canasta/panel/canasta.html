@@ -1,0 +1,55 @@
+<div class="canasta-fondo" [class.is-open]="canasta.abierta()" (click)="canasta.cerrar()"></div>
+<!-- Un div y no un aside: es un diálogo. -->
+<div #panel class="canasta-panel" [class.is-open]="canasta.abierta()" role="dialog" aria-modal="true" aria-labelledby="canasta-titulo">
+  <div class="canasta-cabecera" [attr.inert]="hojaArriba() ? '' : null">
+    <div class="canasta-cabecera-titulo">
+      <h2 #titulo id="canasta-titulo" tabindex="-1">Tu canasta</h2>
+      <span class="canasta-cabecera-cuenta" [hidden]="!hayAlgo()">{{ cuantos() }}</span>
+    </div>
+    <button #cerrar class="canasta-cerrar" type="button" aria-label="Cerrar la canasta" (click)="canasta.cerrar()">×</button>
+  </div>
+  <div class="canasta-pasos" [attr.inert]="hojaArriba() ? '' : null">
+    <section class="canasta-paso" data-paso="canasta">
+      <div class="canasta-cuerpo">
+        <ul class="canasta-lista">
+          @for (par of lineas(); track par[0]) {
+            <li app-linea-canasta [id]="par[0]" [linea]="par[1]" [foto]="foto(par[1].nombre)"
+                (menos)="alMenos(par[0], par[1])" (mas)="alMas(par[0], par[1])" (quitarTodo)="pedirQuitar(par[0], $event)"></li>
+          }
+        </ul>
+        <!-- Vacía no se queda en un renglón gris: dice qué hacer y lleva a hacerlo. -->
+        <div class="canasta-vacio" [hidden]="hayAlgo()">
+          <span class="canasta-vacio-dibujo" aria-hidden="true"></span>
+          <p class="canasta-vacio-titulo">Tu canasta está vacía</p>
+          <p class="canasta-vacio-dicho">Elige algo de la vitrina y aparecerá aquí.</p>
+          <button class="canasta-vacio-ir" type="button" (click)="verVitrina()">Ver la vitrina</button>
+        </div>
+        <!-- "Guardar como mi canasta predeterminada" sale con sesión (paso 6). -->
+        <div class="canasta-vaciar-zona" [hidden]="!hayAlgo()">
+          <button #vaciar class="canasta-vaciar" type="button" (click)="alVaciar()">Vaciar la canasta</button>
+        </div>
+      </div>
+      <!-- El pie del panel, no de la página: el sitio no lleva pie general. -->
+      <footer class="canasta-pie">
+        <div class="canasta-total">
+          <span>Subtotal <small class="canasta-total-cuenta">{{ hayAlgo() ? '(' + cuantos() + ')' : '' }}</small></span>
+          <strong>{{ dinero(pedido.subtotal()) }}</strong>
+        </div>
+        <button #enviar class="button button-pagar canasta-enviar" type="button" [disabled]="!hayAlgo()"
+                [attr.aria-disabled]="!hayAlgo()" (click)="irAPagar()">
+          Ir a pagar <span aria-hidden="true">→</span>
+        </button>
+        <p class="canasta-nota">Después eliges cómo lo recibes y cómo pagas.</p>
+        <p class="canasta-guardado" [hidden]="!guardado()">{{ guardado() ? 'Tu pedido se guardó ' + guardado() + ' en este navegador.' : '' }}</p>
+      </footer>
+    </section>
+  </div>
+  <app-confirmar-canasta #hojaVaciar clave="confirmar-vaciar" [abierta]="preguntaVaciar()" titulo="¿Vaciar la canasta?"
+                         [dicho]="'Se va a quitar todo lo que llevas (' + cuantos() + ').'" textoSi="Sí, vaciar"
+                         claseSi="canasta-vaciar-si" claseNo="canasta-vaciar-no" (si)="siVaciar()" (no)="noVaciar()" />
+  <app-confirmar-canasta #hojaQuitar clave="confirmar-quitar" [abierta]="!!quitando()"
+                         [titulo]="'¿Quitar ' + (lineaQuitando()?.nombre || 'el producto') + '?'"
+                         [dicho]="(lineaQuitando()?.cantidad ?? 0) > 1 ? 'Se van a quitar las ' + lineaQuitando()?.cantidad + ' unidades que llevas.' : 'Se va a quitar de tu canasta.'"
+                         textoSi="Sí, quitar" claseSi="canasta-quitar-si" claseNo="canasta-quitar-no" (si)="siQuitar()" (no)="noQuitar()" />
+  <app-pide-cuenta [pide]="canasta.pide()" (volver)="volverDePide()" />
+</div>
