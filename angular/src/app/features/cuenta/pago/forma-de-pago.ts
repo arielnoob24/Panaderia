@@ -47,7 +47,7 @@ import { MarcoCuenta } from '../comun/marco-cuenta';
         </div>
         <div class="cuenta-pie">
           <p class="cuenta-aviso" role="alert" [hidden]="!aviso()">@if (aviso()) { <span class="texto-suave">{{ aviso() }}</span> }</p>
-          <app-boton-guardar #guardar [ocupado]="ocupado()" (pulsar)="alGuardar()" />
+          <button app-boton-guardar #guardar [ocupado]="ocupado()" (pulsar)="alGuardar()"></button>
           <a class="cuenta-salir cuenta-volver-datos" routerLink="/cuenta">Volver a mis datos</a>
         </div>
       </div>

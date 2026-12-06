@@ -7,16 +7,21 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, output, 
 // fundido de Motion: el rótulo cambia en el acto.
 const GUARDADO_MS = 2000;
 
+// Va sobre el mismo <button> (button[app-boton-guardar]): el CSS de React
+// lo busca como hijo directo del pie (.cuenta-pie > .button, a todo lo
+// ancho). Con una caja alrededor no casaba, el botón quedaba angosto y
+// "Volver a mis datos" se partía a su lado (axe, paso 9).
 @Component({
-  selector: 'app-boton-guardar',
+  selector: 'button[app-boton-guardar]',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `:host { display: contents; }`,
-  template: `
-    <button class="button button-yellow cuenta-guardar" [class.is-guardado]="guardado()" type="button"
-            [attr.aria-disabled]="ocupado()" (click)="pulsar.emit()">
-      <span class="cuenta-guardar-rotulo">{{ guardado() ? 'Guardado ✓' : 'Guardar los cambios' }}</span>
-    </button>
-  `,
+  host: {
+    class: 'button button-yellow cuenta-guardar',
+    type: 'button',
+    '[class.is-guardado]': 'guardado()',
+    '[attr.aria-disabled]': 'ocupado()',
+    '(click)': 'pulsar.emit()',
+  },
+  template: `<span class="cuenta-guardar-rotulo">{{ guardado() ? 'Guardado ✓' : 'Guardar los cambios' }}</span>`,
 })
 export class BotonGuardar {
   readonly ocupado = input(false);

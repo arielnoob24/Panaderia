@@ -246,6 +246,10 @@ app-marco-cuenta { display: block; }
 .cuenta-vista .cuenta-ver-pedidos { display: flex; justify-content: center; margin: .8rem 0; text-decoration: none; }
 /* [cuenta.css 73] */
 .cuenta-vista .cuenta-volver-datos { text-align: center; text-decoration: none; }
+/* Paso 9 (no está en React): el enlace quedaba de 19 px de alto a 2 px del
+   botón y axe lo marcaba (WCAG 2.2, 2.5.8, tamaño del objetivo). En bloque y
+   con 44 px de alto se toca sin rozar el botón; se ve igual, centrado debajo. */
+.cuenta-vista .cuenta-volver-datos { display: flex; min-height: 44px; align-items: center; justify-content: center; }
 /* [cuenta.css 74] */
 .cuenta-datos-correo { margin-bottom: .2rem; padding-top: 0; border-top: 0; }
 /* [cuenta.css 75] */

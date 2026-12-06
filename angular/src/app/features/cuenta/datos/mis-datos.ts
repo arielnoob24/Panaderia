@@ -43,7 +43,7 @@ type Campo = (typeof ORDEN)[number];
         </div>
         <div class="cuenta-pie">
           <p class="cuenta-aviso" role="alert" [hidden]="!aviso()">@if (aviso()) { <span class="texto-suave">{{ aviso() }}</span> }</p>
-          <app-boton-guardar #guardar [ocupado]="ocupado()" (pulsar)="alGuardar()" />
+          <button app-boton-guardar #guardar [ocupado]="ocupado()" (pulsar)="alGuardar()"></button>
           <a class="cuenta-editar cuenta-ver-pedidos" routerLink="/cuenta/pedidos">
             {{ pedidos()?.length ? 'Ver mis pedidos (' + pedidos()?.length + ')' : 'Ver mis pedidos' }}
           </a>
