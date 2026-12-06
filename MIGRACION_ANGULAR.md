@@ -608,6 +608,36 @@ npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuz
   - `pruebas/paginas.mjs` (nuevo): nosotros y contacto a 1440, 1024, 800 y 390 px. Comprueba el título, el foco, "hoy", la insignia, los avisos en orden (Firestore simulado), el mapa que se activa con un clic y se suelta, que no haya desborde y que nosotros quepa en una pantalla;
   - `pruebas/recorrido.mjs` amplía confirmar: a domicilio sin dirección, la factura a otro, la cédula, la tarjeta agrupada y mal escrita, el vencimiento y la dirección limpia en el comprobante. También cubre la canasta predeterminada y la forma de pago. `panel.mjs` sigue pasando.
 
+**(f) Paso 9, responsive y accesibilidad** (5 de diciembre de 2026):
+- **El globo de ayuda** (`shared/globo`, una sola vez en `app.ts`), como `Globo.jsx`:
+  - lo pide cualquier cosa con `data-tip` (la canasta, el corazón, el + y el −, la ficha de la cuenta);
+  - con el ratón sale tras medio segundo quieto, con el teclado al momento;
+  - se puede llevar el cursor encima para leerlo y Escape lo esconde sin cerrar la canasta (WCAG 1.4.13);
+  - faltaba desde el paso 3: las plantillas ya tenían los `data-tip`, pero nadie los leía.
+- **axe-core por todo el sitio** (`pruebas/axe.mjs`, contra Supabase local):
+  - 31 estados a 1280 y a 390 px: tienda, canasta abierta, cuenta vacía y con errores, confirmar con errores, comprobante, las 12 pestañas del panel como Administrador y la 404;
+  - **sin hallazgos**. Antes de medir espera a que acaben las entradas animadas: a media entrada el contraste sale bajo y no es real.
+- **Comparado con React caja por caja:**
+  - un script fuera del repo abre las dos versiones (React con `vite` en local, sin tocar `frontend/`) y compara la posición y el tamaño de cada elemento con clase;
+  - cubre inicio, nosotros, contacto, tienda, una categoría, entrar, crear y recuperar a 1440, 1024, 800 y 390 px, y la canasta abierta a 1440 y 390;
+  - **ahora coinciden con menos de 4 px** en todo. Las páginas con sesión no se compararon, porque el React local entra en la base publicada.
+- **Lo que esa comparación y axe encontraron, ya arreglado** (eran reglas de React que no se copiaron, o selectores que dejaron de casar):
+  - "Mostrar" la contraseña salía debajo del campo y no dentro (faltaba `.ver-clave`, `styles.css` 946-947);
+  - de 900 px para abajo el menú no se apretaba (`styles.css` 638) y en el teléfono le faltaba el color del panel (668);
+  - en el teléfono, lo último de cada página quedaba debajo de la canasta flotante (`vistas.css` 723). En nosotros y contacto la regla va al final de su CSS: el CSS de cada página se carga después de `styles.css` y la pisaba;
+  - con colores forzados no se marcaba la página actual del menú (`styles.css` 1404);
+  - faltaba la regla general de "reducir movimiento" (`styles.css` 986-988): había desplazamiento suave y algunas animaciones seguían;
+  - el botón "Guardar los cambios" no iba a todo lo ancho: el CSS lo busca como hijo directo del pie y estaba dentro de `<app-boton-guardar>`. Ahora el componente va sobre el mismo `<button>` (`button[app-boton-guardar]`);
+  - "Volver a mis datos" medía 19 px de alto pegado al botón (WCAG 2.2, 2.5.8). Ahora mide 44 px; **esto no está en React**, que tiene el mismo enlace.
+- **Cómo se buscó lo que faltaba:** un script compara cada regla de los CSS de React con los de Angular, solo las que usan clases de las plantillas Angular. Lo que queda sin copiar está adaptado o es a propósito:
+  - `section[id]` en vez de la lista de ids;
+  - `.portada-frase`, explicado en `inicio.css`;
+  - `body.is-vista`, pisado por la regla de la vista.
+- **Probado:**
+  - `ng test` 83 de 83;
+  - `paginas.mjs`, que ahora también cubre el globo, menos movimiento y colores forzados;
+  - `recorrido.mjs`, `panel.mjs` y `axe.mjs`, todos en verde.
+
 **(g) Para revisar** (el flujo como producto vendible; no se cambia nada mientras se migra):
 - Una página `/producto/:id` con la foto grande, la descripción, los tamaños y el precio. Hoy el detalle es solo la ficha.
 - Con el respaldo (`data/productos.json`) la tienda puede mostrar como disponible algo que en la base está agotado. Como producto, conviene avisar "catálogo sin conexión" y no dejar pagar hasta que vuelva la API.
@@ -626,6 +656,9 @@ npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuz
 - El WhatsApp de contacto es un número de ejemplo (`+593 99 000 0000`), igual que en React: hay que poner el real antes de vender.
 - En confirmar, el correo opcional de la factura no se valida (React tampoco lo hace): uno mal escrito se descubre cuando la factura no llega.
 - Los avisos del local se cambian en la consola de Firebase. Quien atiende ya usa el panel; tenerlos en el panel sería un lugar menos que aprender.
+
+- En el sitio React, "Volver a mis datos" (forma de pago, mis pedidos y el panel) mide 19 px de alto junto al botón de guardar: axe lo marca (WCAG 2.2, 2.5.8). En Angular ya se corrigió.
+- El CSS copiado de React depende del orden en que se carga (una regla posterior pisa a la anterior con el mismo peso). En Angular el CSS de cada página llega después de `styles.css`, así que una regla de teléfono del global puede perder contra la de la página, como pasó con nosotros y contacto. Al tocar el CSS conviene revisar el orden, o subir el peso de las reglas de `@media`.
 
 ### 10.5 Lo que NO debe hacerse
 
