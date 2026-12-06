@@ -606,3 +606,26 @@ a.nav-cuenta { text-decoration: none; }
   .principios-titulo, .contacto-subtitulo { font-size: .72rem; letter-spacing: .14em; }
   app-marco-tienda > main:has(.vista-nosotros, .vista-contacto) { padding-bottom: 92px; }
 }
+
+/* ---- El globo de ayuda (shared/globo): copia de frontend/assets/css/styles.css
+   835-853 (e4cd323). Faltaba hasta el paso 9. */
+/* El cuadrito que sale al dejar el cursor quieto sobre algo. Va en el cuerpo y
+   se coloca por JS, para que ninguna tarjeta con overflow lo recorte. */
+.globo { position: absolute; z-index: 60; max-width: 220px; padding: .42rem .6rem; background: var(--horno); border-radius: var(--r-chip); box-shadow: var(--shadow-float); color: var(--sobre-horno); font: 400 .78rem/1.35 Arial, sans-serif; opacity: 0; pointer-events: none; text-align: center; transform: translateY(4px); transition: opacity var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
+/* Abierto recibe el puntero: se puede llevar el cursor encima para leerlo sin
+   que se vaya (WCAG 1.4.13). El JS no lo cierra si el cursor entra en el. */
+.globo.is-open { opacity: 1; pointer-events: auto; transform: none; transition: opacity var(--dur-fast) var(--ease-ui), transform var(--dur-fast) var(--ease-ui); }
+/* Puente invisible sobre los 10 px que lo separan de lo que senala: sin el, el
+   cursor salia al vacio a mitad de camino y el globo se cerraba. */
+.globo::before { position: absolute; right: 0; left: 0; height: 10px; content: ""; }
+.globo:not(.is-abajo)::before { top: 100%; }
+.globo.is-abajo::before { bottom: 100%; }
+.globo[hidden] { display: none; }
+/* La puntita que lo amarra a lo que señala, arriba o abajo segun donde quepa. */
+.globo::after { position: absolute; left: 50%; width: 8px; height: 8px; background: var(--horno); content: ""; transform: translateX(-50%) rotate(45deg); }
+.globo:not(.is-abajo)::after { bottom: -4px; }
+.globo.is-abajo::after { top: -4px; }
+/* [styles.css 851-853] */
+@media (prefers-reduced-motion: reduce) {
+  .globo, .globo.is-open { transform: none; transition-duration: 1ms; }
+}

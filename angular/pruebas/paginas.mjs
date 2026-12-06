@@ -1,4 +1,4 @@
-// ---- Recorrido de /nosotros y /contacto (paso 8) ------------------------------------
+// ---- Recorrido de /nosotros y /contacto (paso 8) y del globo de ayuda (paso 9) --
 // Uso: con ng serve --configuration local corriendo, node pruebas/paginas.mjs
 // Firestore se contesta aquí con un aviso de mentira: la prueba no sale a la red.
 // Deja capturas en la carpeta que diga CAPTURAS (si se da).
@@ -60,6 +60,34 @@ for (const [ancho, alto] of [[1440, 900], [1024, 768], [800, 1000], [390, 844]])
   await pausa(150);
   ok(!(await marco.getAttribute('class')).includes('is-activo'), 'contacto: al salir se suelta');
 }
+
+// El globo de ayuda (paso 9): con el ratón sale tras medio segundo quieto,
+// con el teclado al momento, y Escape lo esconde (WCAG 1.4.13).
+await pagina.setViewportSize({ width: 1280, height: 900 });
+await pagina.goto(`${SITIO}/tienda`);
+const canasta = pagina.locator('a[app-boton-canasta]');
+await canasta.waitFor();
+const globo = pagina.locator('#globo-ayuda');
+await canasta.hover();
+await pausa(200);
+ok(!(await globo.isVisible()), 'globo: no sale al pasar de largo');
+await pausa(600);
+ok(await globo.isVisible() && (await globo.innerText()) === 'Tu canasta', 'globo: con el cursor quieto dice "Tu canasta"');
+ok(await canasta.getAttribute('aria-describedby') === 'globo-ayuda', 'globo: el botón lo nombra en aria-describedby');
+const caja = await globo.boundingBox();
+await pagina.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2, { steps: 4 });
+await pausa(250);
+ok(await globo.isVisible(), 'globo: se puede llevar el cursor encima para leerlo');
+await pagina.keyboard.press('Escape');
+await pausa(250);
+ok(!(await globo.isVisible()), 'globo: Escape lo esconde');
+await pagina.mouse.move(2, 400);
+const corazon = pagina.getByRole('button', { name: /^Favorito:/ }).first();
+await corazon.focus();
+await pagina.keyboard.press('Shift+Tab');
+await pagina.keyboard.press('Tab');
+await pausa(100);
+ok(await globo.isVisible() && /favoritos/.test(await globo.innerText()), 'globo: con el teclado sale al momento');
 
 // Sin Firestore (falla la red): no hay avisos y no se rompe nada.
 await pagina.unroute('https://firestore.googleapis.com/**');
