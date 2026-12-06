@@ -9,7 +9,7 @@
 > `.claude/CLAUDE.md`. Las secciones 1 a 14 describen el sitio **como está
 > hoy** (React); la 15 es la historia corta de cómo se llegó aquí.
 
-Última actualización: 24 de noviembre de 2026.
+Última actualización: 6 de diciembre de 2026.
 
 ---
 
@@ -1686,3 +1686,12 @@ Pendiente de la fase 7:
 - **Render dormido**: A y B (`PENDIENTES.md` 2.5). B es `despertarApi()` (`servicios/api.js`, llamado en `main.jsx`): si `VITE_API_URL` es de `onrender.com`, al abrir la página pide `/salud` sin esperar. A: despertarlo a mano antes de presentar.
 - **Pendientes y cierre**: `PENDIENTES.md` en la raíz (Ariel / Efraín, con comandos), README con la arquitectura y la tabla del temario.
 - **Integración hecha**: Ariel desplegó la Edge Function (CORS de Netlify) y puso `DATABASE_URL` y las claves de Supabase en Render, sin `sslmode`. Netlify usa `VITE_API_URL=https://el-tradicional-api.onrender.com/api`. Probado de punta a punta en el sitio publicado: catálogo desde Express, crear cuenta (201), pedido ET-46D9 (201), Mis pedidos con el resumen SQLite y el CRUD de `/api/productos` con la cuenta administradora (`efrainbrito00@gmail.com`). Queda: `migrate diff` contra la base real (Prisma 7 necesita `node --env-file=.env`), borrar PRO031 (producto de prueba) y subir a la página con el cambio de ramas en Netlify y Render.
+
+## Cambios del 6 de diciembre de 2026 (el sitio en Angular, aprobado)
+
+- **Migración a Angular terminada** (pasos 3 a 10 de `MIGRACION_ANGULAR.md`, hasta `e2b3122`; aprobada por Efraín el 6 de diciembre). Vive en `angular/` y convive con `frontend/` (React), que no cambió. El detalle de cada paso está en `MIGRACION_ANGULAR.md` 10.4, "(f) Paso 3" a "(f) Paso 10"; cómo ejecutarlo, construirlo y probarlo, en `angular/README.md`.
+- **Las 16 páginas de React tienen su ruta** (tabla en `angular/README.md`), con la canasta flotante, la 404 y el panel `/admin` (12 secciones, `canMatch` por rol, se descarga solo para quien atiende).
+- **Login propio** contra `/auth/*` de la API (v18): JWT HS256, guardado cifrado con AES-GCM en `sessionStorage`, interceptor y guards de sesión y de rol. Formularios reactivos con las reglas del negocio como validadores y lo escrito limpio antes de mandarlo.
+- **El CSS y las fotos son copia de React** (`e4cd323`), con su archivo y línea de origen. Se añadieron reglas de React que faltaban (Mostrar dentro del campo, menú a 900 px, sitio bajo la canasta en el teléfono, colores forzados, menos movimiento). "Volver a mis datos" pasa a 44 px en Angular; en React sigue en 19 px.
+- **Verificado:** `ng build` sin avisos (inicial 333,82 kB), `ng test` 87 de 87, y en Chrome contra Supabase local `recorrido`, `panel`, `paginas` y `axe` (WCAG 2.2 A y AA a 1280 y 390 px), todos en "Todo bien.".
+- **Pendiente:** los dos casos borde de `/auth/*` (10.4) y (g), la revisión del flujo como producto vendible, con la lista en "(g) Para revisar".

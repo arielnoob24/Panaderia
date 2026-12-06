@@ -192,7 +192,7 @@ Los formularios conservan la validación y sanitización del Reto 2, ahora con *
 ## 10. Estado y traspaso
 
 > Para quien continúe. Todo lo necesario está aquí; no hace falta preguntar nada de lo que este documento ya decide.
-> Al día el 4 de diciembre de 2026: (a), (b), (c), (d) y (e) hechos. La migración y la función `api` con `/auth/*` están en producción, `main` llegó hasta `angular` y el sitio Angular está publicado en Netlify. Falta (f): los pasos 3 a 10 del plan, y los dos casos borde.
+> Al día el 6 de diciembre de 2026: de (a) a (f) hechos. La migración y la función `api` con `/auth/*` están en producción, y los pasos 3 a 10 del plan de Angular están terminados (`e2b3122`). Faltan los dos casos borde y (g), la revisión del flujo.
 
 ### 10.1 Qué está hecho
 
@@ -290,7 +290,7 @@ npm run apagar                # supabase stop
 | c | ✅ **Aplicar la migración en producción** y verificarla con consultas de solo lectura. | Efraín | **Hecho el 3 de diciembre de 2026**, después de (a). Las verificaciones cuadran. |
 | d | ✅ **Fase 3:** `/auth/*` en `supabase/functions/api/index.ts`, probado en local. | Efraín | **Hecho el 3 de diciembre de 2026** (ver 10.1 y "(d) Lo que quedó"). Quedan dos casos borde, anotados abajo y sin implementar. |
 | e | ✅ **Desplegar la función** `api`. | Efraín | **Hecho el 4 de diciembre de 2026** (v18), después de (a), (b), (c) y de la regresión del sitio React. Las dos verificaciones obligatorias pasan. |
-| f | **Pasos 3 a 10 del plan** (sección 6). El paso 2 está hecho. | Efraín | El paso 6 (AuthService, interceptor y guards) ya puede usar `/auth/*` contra Supabase local. Los pasos 3 a 5 se pueden adelantar. |
+| f | ✅ **Pasos 3 a 10 del plan** (sección 6). El paso 2 ya estaba hecho. | Efraín | **Hecho el 5 de diciembre de 2026**, hasta `e2b3122`; aprobado por Efraín el 6 de diciembre. Detalle de cada paso en "(f) Paso 3" a "(f) Paso 10", abajo. |
 | g | **Revisión del flujo como producto vendible**, después de terminar los pasos 3 a 10. El profesor pidió que el flujo de la tienda y del panel sea coherente, funcional y viable como producto real. | Efraín | Mientras se migra no se cambia nada del flujo: lo que no tenga sentido se apunta abajo, en "(g) Para revisar", con una línea. |
 
 **(a) a (e): lo que se hizo** (3 y 4 de diciembre de 2026, desde la red de Efraín, que llega a 5432/6543, con el CLI 2.122.0 de `supabase/pruebas-locales/node_modules`, desde la raíz del worktree de `angular`):
