@@ -137,6 +137,11 @@ h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none; }
   .site-header .main-nav > a { padding-inline: .55rem; }
   .site-header .brand-logo { height: 52px; }
 }
+/* [styles.css 635-638] (faltaba hasta el paso 9): de 900 px para abajo el menú
+   se aprieta un poco, en vez de desbordarse. */
+@media (max-width: 900px) {
+  .main-nav { gap: 1.5rem; font-size: .92rem; }
+}
 
 /* El boton del menu del telefono: tres rayas que se vuelven una X. */
 .menu-toggle { display: none; padding: 8px; background: none; border: 0; color: inherit; cursor: pointer; }
@@ -154,6 +159,8 @@ h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none; }
   .menu-toggle { display: block; }
   .main-nav { position: absolute; top: calc(100% + .5rem); right: 16px; left: auto; display: flex; visibility: hidden; width: min(250px, calc(100vw - 32px)); flex-direction: column; align-items: stretch; gap: .15rem; padding: .55rem; opacity: 0; pointer-events: none; background: var(--horno); color: var(--sobre-horno); border: 1px solid rgba(255, 255, 255, .3); border-radius: var(--r-card); box-shadow: var(--shadow-float); transform: translateY(-8px) scale(.98); transform-origin: top right; transition: opacity var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out), visibility var(--dur-micro) var(--ease-out); }
   .main-nav.is-open { visibility: visible; opacity: 1; pointer-events: auto; transform: none; transition: opacity var(--dur-fast) var(--ease-ui), transform var(--dur-fast) var(--ease-ui), visibility 0s; }
+  /* [styles.css 668] (faltaba): en el panel oscuro del teléfono, texto claro. */
+  .main-nav { color: var(--sobre-horno); }
   .main-nav > a:hover { color: var(--papel); }
   .main-nav a { padding: .6rem .7rem; }
 }
@@ -355,6 +362,9 @@ h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none; }
   .button::before, .button::after { display: none; }
   .button { border: 1.5px solid ButtonText; }
   .button[aria-disabled="true"] { border-color: GrayText; color: GrayText; }
+  /* [styles.css 1403-1404] (faltaba hasta el paso 9): el sistema se come la
+     pastilla papel de la página actual; un filete la marca. */
+  .nav-indicador { border: 2px solid CanvasText; }
 }
 
 /* ---- El marco de la tienda (vistas.css 16-23; #raiz es app-marco-tienda) --
@@ -604,7 +614,11 @@ a.nav-cuenta { text-decoration: none; }
 @media (max-width: 680px) {
   .principios-cabeza, .contacto-cabeza { gap: .7rem; }
   .principios-titulo, .contacto-subtitulo { font-size: .72rem; letter-spacing: .14em; }
-  app-marco-tienda > main:has(.vista-nosotros, .vista-contacto) { padding-bottom: 92px; }
+  /* [vistas.css 721-723] (faltaba hasta el paso 9): la canasta flota abajo a
+     la derecha; lo último de cada vista no se queda debajo de ella. */
+  app-marco-tienda > main { padding-bottom: 92px; }
+  /* (El de nosotros y contacto, vistas.css 724, va al final de su CSS: el
+     suyo se carga después de este y lo pisaría.) */
 }
 
 /* ---- El globo de ayuda (shared/globo): copia de frontend/assets/css/styles.css
@@ -628,4 +642,13 @@ a.nav-cuenta { text-decoration: none; }
 /* [styles.css 851-853] */
 @media (prefers-reduced-motion: reduce) {
   .globo, .globo.is-open { transform: none; transition-duration: 1ms; }
+}
+
+/* ---- Menos movimiento, para todo el sitio (styles.css 986-988, e4cd323) ----
+   Faltaba hasta el paso 9: cada pieza tenía su regla, pero no la general.
+   Con "reducir movimiento" no hay desplazamiento suave y toda transición o
+   animación dura un instante (las que avisan algo siguen llegando al final). */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; }
 }

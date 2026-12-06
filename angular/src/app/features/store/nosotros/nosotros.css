@@ -139,3 +139,8 @@ app-marco-tienda > main:has(.vista-nosotros) { padding-bottom: 0; }
 @keyframes salta-galleta { 40% { transform: translateY(-4px) rotate(7deg); } }
 @keyframes baila-botella { 25%, 65% { transform: rotate(-8deg); } 45%, 85% { transform: rotate(8deg); } }
 @keyframes da-la-vuelta { to { transform: rotate(1turn); } }
+/* [vistas.css 724] Al final a propósito: en el teléfono deja sitio a la
+   canasta flotante, por encima del padding-bottom: 0 de arriba. */
+@media (max-width: 680px) {
+  app-marco-tienda > main:has(.vista-nosotros) { padding-bottom: 92px; }
+}

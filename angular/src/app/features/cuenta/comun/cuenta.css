@@ -102,6 +102,10 @@ app-marco-cuenta { display: block; }
 .cuenta-conclave { position: relative; }
 /* [styles.css 945] */
 .cuenta-conclave input { padding-right: 5.6rem; }
+/* [styles.css 946] (faltaba hasta el paso 9: "Mostrar" salía debajo del campo) */
+.ver-clave { position: absolute; top: 50%; right: .2rem; min-width: 44px; min-height: 36px; padding: 0 .7rem; background: none; border: 0; border-radius: var(--r-btn); color: var(--horno); cursor: pointer; font: 700 .8rem Arial, sans-serif; transform: translateY(-50%); }
+/* [styles.css 947] */
+.con-puntero .ver-clave:hover { background: var(--masa); color: var(--horno); }
 /* [styles.css 1136] */
 .cuenta-acciones .cuenta-editar { margin-top: 0; }
 /* [styles.css 1140] */

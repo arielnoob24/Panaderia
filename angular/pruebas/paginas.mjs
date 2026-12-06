@@ -89,6 +89,21 @@ await pagina.keyboard.press('Tab');
 await pausa(100);
 ok(await globo.isVisible() && /favoritos/.test(await globo.innerText()), 'globo: con el teclado sale al momento');
 
+// Con "reducir movimiento" (paso 9): nada se mueve y no hay desplazamiento suave.
+await pagina.emulateMedia({ reducedMotion: 'reduce' });
+await pagina.goto(`${SITIO}/nosotros`);
+await pagina.getByRole('heading', { level: 1, name: /El tiempo es/ }).waitFor();
+await pausa(100);
+ok(await pagina.evaluate(() => document.getAnimations().every((a) => a.playState !== 'running')), 'menos movimiento: ninguna animación corriendo');
+ok(await pagina.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior) === 'auto', 'menos movimiento: sin desplazamiento suave');
+await pagina.emulateMedia({ reducedMotion: 'no-preference' });
+
+// Con colores forzados (contraste alto de Windows), la página actual del menú
+// lleva un filete: la pastilla papel no se ve en ese modo.
+await pagina.emulateMedia({ forcedColors: 'active' });
+ok(await pagina.evaluate(() => getComputedStyle(document.querySelector('.main-nav .nav-indicador')).borderTopWidth) === '2px', 'colores forzados: la página actual se marca');
+await pagina.emulateMedia({ forcedColors: 'none' });
+
 // Sin Firestore (falla la red): no hay avisos y no se rompe nada.
 await pagina.unroute('https://firestore.googleapis.com/**');
 await pagina.route('https://firestore.googleapis.com/**', (r) => r.abort());

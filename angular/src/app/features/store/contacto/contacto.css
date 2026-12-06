@@ -162,3 +162,8 @@ app-marco-tienda > main:has(.vista-contacto) { padding-bottom: 0; }
 .avisos-local-lista { margin: 0; padding: 0; list-style: none; color: var(--horno); font: .95rem/1.45 Arial, sans-serif; }
 /* [vistas.css 901] */
 .avisos-local-lista li + li { margin-top: .25rem; }
+/* [vistas.css 724] Al final a propósito: en el teléfono deja sitio a la
+   canasta flotante, por encima del padding-bottom: 0 de arriba. */
+@media (max-width: 680px) {
+  app-marco-tienda > main:has(.vista-contacto) { padding-bottom: 92px; }
+}
