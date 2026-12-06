@@ -3,6 +3,7 @@
 // panadería y si hoy es feriado. No tocan la página, solo calculan.
 
 export interface Horario {
+  dia: number; // 0 es domingo, como getDay()
   festivo: boolean;
   abre: string;
   cierra: string;
@@ -58,6 +59,7 @@ export function horarioDeHoy(ahora = new Date()): Horario {
   const [abre, cierra] = (dia >= 1 && dia <= 5 ? '08:00-20:00' : '09:00-21:00').split('-');
   const minuto = ahora.getHours() * 60 + ahora.getMinutes();
   return {
+    dia,
     festivo,
     abre,
     cierra,
@@ -65,6 +67,14 @@ export function horarioDeHoy(ahora = new Date()): Horario {
     antesDeAbrir: minuto < aMinutos(abre),
   };
 }
+
+// "Abierto · cierra 20:00": la insignia del horario en /contacto.
+export const estadoDelPie = ({ festivo, abierto, antesDeAbrir, abre, cierra }: Horario): string => {
+  if (festivo) return 'Cerrado · día festivo';
+  if (abierto) return `Abierto · cierra ${cierra}`;
+  if (antesDeAbrir) return `Cerrado · abre ${abre}`;
+  return 'Cerrado · abre mañana';
+};
 
 // Lo que se dice en /confirmar a quien pasa a retirar.
 export const textoRetiro = ({ festivo, abierto, antesDeAbrir, abre, cierra }: Horario): string => {

@@ -1,0 +1,164 @@
+/* Copia del CSS del sitio React: /contacto, de frontend/src/estilos/vistas.css
+   (commit e4cd323, más los avisos del local, 895-901, que llegaron después)
+   y de frontend/assets/css/styles.css 534-541 (la insignia de abierto, el
+   día de hoy y cada contacto). Cada regla con su línea de origen. Lo que
+   comparte con /nosotros está en src/styles.css. Sin encapsular;
+   app-marco-tienda hace de #raiz. */
+/* [styles.css 534] */
+.open-label { display: inline-flex; gap: .5rem; align-items: center; padding: .3rem .75rem .3rem .6rem; background: var(--papel); border: 1px solid var(--masa-linea); border-radius: var(--r-pill); color: var(--horno); font: 700 .74rem/1.3 var(--letra-texto); }
+/* [styles.css 535] */
+.open-label.is-closed { color: var(--horno); }
+/* [styles.css 537] */
+.open-label .status-dot { margin-top: 0; }
+/* [styles.css 539] */
+.dia-hoy { margin-left: .5rem; padding: .1rem .38rem; background: var(--ambar); border-radius: var(--r-hair); color: var(--horno); font-size: .68em; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; vertical-align: .08em; }
+/* [styles.css 541] */
+.contacto { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; }
+/* [vistas.css 509] */
+.vista-contacto { display: flex; min-height: 100vh; min-height: 100svh; flex-direction: column; padding-top: 86px; overflow-x: clip; }
+/* [vistas.css 510] */
+app-marco-tienda > main:has(.vista-contacto) { padding-bottom: 0; }
+/* [vistas.css 511] */
+.contacto-vista { flex: 0 0 auto; margin-block: auto; padding-block: clamp(.75rem, 3.5svh, 3rem) clamp(3.4rem, 9svh, 6rem); }
+/* [vistas.css 516] */
+.contacto-rejilla { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); grid-template-areas: "texto mapa" "horario escribir"; gap: clamp(1.4rem, 5svh, 3.4rem) clamp(2.5rem, 6vw, 6rem); align-items: center; }
+/* [vistas.css 517] */
+.contacto-texto { grid-area: texto; }
+/* [vistas.css 518] */
+.contacto-texto .titular { margin: clamp(.3rem, 1.2svh, .9rem) 0 clamp(.4rem, 1.6svh, 1.1rem); font-size: clamp(2.6rem, min(6.4vw, 10svh), 6.4rem); }
+/* [vistas.css 520] */
+.contacto-direccion { font-size: clamp(1.1rem, 2.8svh, 1.6rem); }
+/* [vistas.css 521] */
+.contacto-mapa-enlace { margin-top: clamp(.8rem, 3svh, 2rem); }
+/* [vistas.css 524] */
+.contacto-texto > .open-label { display: none; }
+/* [vistas.css 529] */
+.contacto-mapa { grid-area: mapa; position: relative; }
+/* [vistas.css 530] */
+.contacto-mapa-marco { height: clamp(200px, 50svh - 100px, 420px); margin: 11px; background: var(--masa-honda); box-shadow: 0 0 0 10px var(--masa), 0 0 0 11px var(--horno); }
+/* [vistas.css 531] */
+.contacto-mapa-marco iframe { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; animation: descubre var(--dur-scene) var(--ease-soft) 200ms both; }
+/* [vistas.css 535] */
+.contacto-mapa-marco.is-activo iframe { pointer-events: auto; }
+/* [vistas.css 540] */
+.contacto-sello { top: -16px; right: -26px; width: clamp(96px, 14svh, 120px); height: auto; aspect-ratio: 1; pointer-events: none; }
+/* [vistas.css 544] */
+.contacto-horario { grid-area: horario; align-self: stretch; }
+/* [vistas.css 545] */
+.contacto-escribir { grid-area: escribir; align-self: stretch; }
+/* [vistas.css 546] */
+.contacto-horario, .contacto-escribir { animation: sube var(--dur-editorial) var(--ease-soft) 700ms both; }
+/* [vistas.css 547] */
+.contacto-escribir { animation-delay: 820ms; }
+/* [vistas.css 548] */
+.contacto-cabeza { margin-bottom: clamp(.5rem, 1.8svh, 1.1rem); }
+/* [vistas.css 549] */
+.contacto-cabeza .linea-doble { animation: traza var(--dur-scene) var(--ease-soft) 900ms both; }
+/* [vistas.css 550] */
+.contacto-horario .open-label { margin-bottom: clamp(.3rem, 1.2svh, .8rem); }
+/* [vistas.css 555] */
+.carta-horario { max-width: 30rem; margin: 0; }
+/* [vistas.css 558] */
+.carta-horario div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; padding-block: clamp(.05rem, .5svh, .3rem); }
+/* [vistas.css 559] */
+.carta-horario dt { display: flex; flex: 1 1 auto; align-items: baseline; white-space: nowrap; color: var(--horno-suave); font: 400 clamp(1.05rem, 2.6svh, 1.25rem)/1.35 var(--letra-titulo); }
+/* [vistas.css 560] */
+.carta-horario dt::after { min-width: 1.2rem; flex: 1; margin-left: .6rem; content: ""; border-bottom: 2px dotted var(--horno-claro); }
+/* [vistas.css 561] */
+.carta-horario dd { margin: 0; white-space: nowrap; color: var(--horno); font: 600 clamp(1.05rem, 2.6svh, 1.25rem)/1.35 var(--letra-titulo); font-variant-numeric: lining-nums tabular-nums; }
+/* [vistas.css 562] */
+.carta-horario .is-today dt { color: var(--horno); font-weight: 600; }
+/* [vistas.css 563] */
+.contacto-horario-nota { margin: clamp(.2rem, .8svh, .6rem) 0 0; color: var(--horno-suave); font: italic 400 1rem/1.4 var(--letra-titulo); }
+/* [vistas.css 565] */
+.contacto-lista { display: flex; flex-wrap: wrap; gap: .8rem 2.2rem; }
+/* [vistas.css 566] */
+.contacto-nota { max-width: 52ch; margin: clamp(.5rem, 1.8svh, 1.1rem) 0 0; color: var(--horno-suave); font: .85rem/1.5 var(--letra-texto); }
+/* [vistas.css 570] */
+.contacto-escribir { display: flex; flex-direction: column; justify-content: center; padding: clamp(.4rem, 1.3svh, 1.4rem) clamp(1rem, 2.4vw, 1.8rem); background: var(--horno); border-radius: var(--r-card); color: var(--sobre-horno); }
+/* [vistas.css 571] */
+.contacto-escribir :is(.contacto-subtitulo, .rotulo) { color: var(--sobre-horno); }
+/* [vistas.css 572] */
+.contacto-escribir .linea-doble { border-color: var(--sobre-horno-tenue); }
+/* [vistas.css 577] */
+.contacto-escribir .enlace-llegar { background: transparent; border: 1.5px solid var(--sobre-horno); color: var(--sobre-horno); transition: background-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui), border-color var(--dur-fast) var(--ease-ui), transform var(--dur-micro) var(--ease-ui); }
+/* [vistas.css 578] */
+.contacto-escribir .enlace-llegar .ico { color: var(--ambar); }
+/* [vistas.css 579] */
+.con-puntero .contacto-escribir .enlace-llegar:hover { background: var(--papel-tenue); border-color: var(--papel); color: var(--papel); }
+/* [vistas.css 580] */
+.contacto-escribir .enlace-llegar:focus-visible { outline-color: var(--papel); }
+/* [vistas.css 581] */
+.contacto-escribir .contacto-nota { color: var(--sobre-horno-tenue); }
+/* [vistas.css 584] */
+@media (prefers-reduced-motion: reduce) {
+  .contacto-mapa-marco iframe, .contacto-horario, .contacto-escribir, .contacto-cabeza .linea-doble { animation: none; }
+}
+/* [vistas.css 616] */
+@media (min-width: 681px) and (max-width: 900px) {
+  .contacto-rejilla { column-gap: clamp(1.5rem, 4vw, 2.5rem); }
+  .contacto-cabeza { gap: .8rem; }
+  .contacto-subtitulo { font-size: .8rem; letter-spacing: .14em; }
+  .carta-horario dt, .carta-horario dd { font-size: 1.05rem; }
+  .fondo-contacto .is-abajo-izquierda { display: none; }
+  .contacto-sello { right: -6px; }
+}
+/* [vistas.css 631] */
+@media (max-width: 680px) {
+  .vista-contacto { padding-top: 70px; }
+  .contacto-vista { padding-block: clamp(.4rem, 1.4svh, 1rem) clamp(1.75rem, 3.5svh, 2.2rem); }
+  .contacto-rejilla { grid-template-columns: minmax(0, 1fr); grid-template-areas: "texto" "mapa" "horario" "escribir"; gap: clamp(.5rem, 1.6svh, 1rem); }
+  .contacto-texto { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "rotulo rotulo" "titulo direccion" "boton boton"; column-gap: 1rem; align-items: end; }
+  .contacto-texto .rotulo-espiga { grid-area: rotulo; }
+  .contacto-texto .titular { grid-area: titulo; margin: .3rem 0 0; font-size: clamp(1.9rem, min(10vw, 6svh), 2.75rem); }
+  .contacto-texto .titular em { padding-left: .45em; }
+  .contacto-direccion { grid-area: direccion; font-size: clamp(.88rem, 2.2svh, 1.05rem); line-height: 1.3; }
+  .contacto-mapa-enlace { grid-area: boton; justify-self: start; margin-top: clamp(.5rem, 1svh, .8rem); }
+  .contacto-mapa-marco { height: clamp(120px, 40svh - 175px, 200px); margin: 7px; box-shadow: 0 0 0 6px var(--masa), 0 0 0 7px var(--horno); }
+  .contacto-sello { top: -10px; right: -6px; width: clamp(60px, 9svh, 80px); }
+  .contacto-cabeza { margin-bottom: clamp(.3rem, 1svh, .6rem); }
+  .carta-horario dt, .carta-horario dd { font-size: clamp(.95rem, 2.4svh, 1.1rem); }
+  .contacto-horario-nota { font-size: .9rem; }
+  .contacto-lista { gap: .4rem .9rem; }
+  .contacto .rotulo { font-size: .62rem; letter-spacing: .16em; }
+  .contacto-valor { gap: .3rem; padding: .2rem .45rem; font-size: clamp(.85rem, 3.9vw, 1.05rem); }
+  .contacto-valor .ico { width: 20px; height: 20px; }
+  .contacto-nota { font-size: .75rem; }
+}
+/* [vistas.css 733] */
+@media (max-width: 680px) and (max-height: 800px) {
+  .contacto-texto { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "rotulo estado" "titulo titulo" "direccion direccion" "boton boton"; align-items: center; }
+  .contacto-texto > .open-label { display: inline-flex; grid-area: estado; justify-self: end; padding: .2rem .6rem .2rem .5rem; font-size: .66rem; }
+  .contacto-horario > .open-label { display: none; }
+  .contacto-texto .titular { margin: .25rem 0 .1rem; font-size: clamp(1.6rem, 8.4vw, 2.2rem); line-height: 1.05; }
+  .contacto-texto .titular em { display: inline; padding-left: 0; }
+  .contacto-direccion br { display: none; }
+  .contacto-mapa-marco { height: clamp(90px, 40svh - 170px, 200px); }
+  .contacto-escribir { padding-block: .35rem; }
+  .contacto-vista { padding-top: .25rem; }
+  .contacto-rejilla { gap: .35rem; }
+  .contacto-mapa-enlace { min-height: 44px; margin-top: .45rem; padding-block: .7rem; }
+  .contacto-cabeza { margin-bottom: .25rem; }
+  .carta-horario div { padding-block: 0; }
+}
+/* [vistas.css 798] */
+.fondo-contacto .is-abajo-izquierda { right: clamp(8px, 2vw, 40px); bottom: 4px; left: auto; width: clamp(44px, 7svh, 64px); }
+/* [vistas.css 799] */
+.fondo-contacto .is-arriba-derecha { top: 0; right: 40%; width: 200px; }
+/* [vistas.css 801] */
+@media (max-width: 680px) {
+  .fondo-contacto .is-abajo-izquierda { left: auto; right: -40px; bottom: auto; top: 40px; width: 200px; }
+  .fondo-contacto .is-arriba-derecha { display: none; }
+}
+/* [vistas.css 813] */
+@media (max-width: 680px) {
+  .contacto-escribir { padding: .6rem .9rem; }
+}
+/* [vistas.css 898] */
+.avisos-local { margin: clamp(.6rem, 1.6svh, 1rem) 0 0; padding: .7rem .9rem; border-left: 3px solid var(--ambar); border-radius: 0 var(--r-chip) var(--r-chip) 0; background: var(--papel); }
+/* [vistas.css 899] */
+.avisos-local-titulo { margin: 0 0 .3rem; color: var(--horno); font: 700 .72rem/1.4 Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+/* [vistas.css 900] */
+.avisos-local-lista { margin: 0; padding: 0; list-style: none; color: var(--horno); font: .95rem/1.45 Arial, sans-serif; }
+/* [vistas.css 901] */
+.avisos-local-lista li + li { margin-top: .25rem; }

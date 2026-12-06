@@ -1,0 +1,60 @@
+<div class="vista vista-contacto">
+  <section id="visitanos" class="contacto-vista con-fondo" aria-labelledby="contacto-titulo">
+    <app-fondo-dibujo vista="contacto" />
+    <div class="container contacto-rejilla">
+      <div class="contacto-texto sube-en-orden">
+        <p class="rotulo rotulo-espiga"><app-icono nombre="trigo" />Dónde estamos</p>
+        <!-- En los teléfonos bajos el estado sube aquí y el del horario se
+             quita; solo uno de los dos se ve (y se lee) a la vez (contacto.css). -->
+        <span app-estado-abierto></span>
+        <h1 #titulo id="contacto-titulo" class="titular" tabindex="-1">Visítanos <em>en Tena</em></h1>
+        <address class="frase contacto-direccion">Esquina de Eloy Alfaro<br /> y Gabriel Espinosa, Tena</address>
+        <!-- Llegar es el botón principal de la vista: el único relleno ámbar. -->
+        <!-- Escrito aquí, no con app-enlace-llegar: .sube-en-orden anima a los
+             hijos directos. Sale del sitio: otra pestaña, y el lector lo oye. -->
+        <a class="enlace-llegar enlace-ambar contacto-mapa-enlace" [href]="mapa" target="_blank" rel="noopener">
+          <app-icono nombre="pin" grosor="1.8" /><app-texto-ola texto="Ver en el mapa" /><span class="sr-only"> (abre en una pestaña nueva)</span>
+        </a>
+      </div>
+      <div class="contacto-mapa">
+        <!-- loading="lazy": en el teléfono queda más abajo y pesa. -->
+        <div #marco class="contacto-mapa-marco" [class.is-activo]="mapaActivo()"
+             (click)="mapaActivo.set(true)" (pointerleave)="salir($event)">
+          <iframe [src]="mapaEmbebido"
+                  title="Mapa de la ubicación de El Tradicional, en Eloy Alfaro y Gabriel Espinosa, Tena"
+                  loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+        <!-- Arriba a la derecha, donde Google no pone mandos ni créditos. -->
+        <app-sello texto="Eloy Alfaro · Gabriel Espinosa · " clase="contacto-sello" />
+      </div>
+      <div class="contacto-horario">
+        <div class="contacto-cabeza">
+          <span class="linea-doble" aria-hidden="true"></span>
+          <h2 class="contacto-subtitulo">Horario de atención</h2>
+          <span class="linea-doble" aria-hidden="true"></span>
+        </div>
+        <span app-estado-abierto></span>
+        <!-- Una carta: el día, los puntos guía (un borde del dt) y la hora. -->
+        <dl class="carta-horario">
+          @for (fila of filas; track fila.rotulo) {
+            <div [attr.data-dias]="fila.dias.join(',')" [class.is-today]="fila.dias.includes(hoy().dia)">
+              <dt>{{ fila.rotulo }}@if (fila.dias.includes(hoy().dia)) {<span class="dia-hoy">hoy</span>}</dt>
+              <dd>{{ fila.horas }}</dd>
+            </div>
+          }
+        </dl>
+        <p class="contacto-horario-nota">En feriados nacionales cerramos.</p>
+        <app-avisos-local />
+      </div>
+      <!-- Después del horario: primero se busca dónde y si está abierto. -->
+      <div class="contacto-escribir">
+        <div class="contacto-cabeza">
+          <span class="linea-doble" aria-hidden="true"></span>
+          <h2 class="contacto-subtitulo">Escríbenos</h2>
+          <span class="linea-doble" aria-hidden="true"></span>
+        </div>
+        <div class="contacto-lista"><app-contactos /></div>
+      </div>
+    </div>
+  </section>
+</div>

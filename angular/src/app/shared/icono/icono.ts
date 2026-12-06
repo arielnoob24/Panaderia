@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 // Los dibujos de línea del sitio (frontend/src/comun/iconos.jsx), con el
 // mismo trazo. Son decorativos (aria-hidden): el texto de al lado ya dice
 // qué son. "clase" deja que cada sitio los mida con su CSS (por defecto .ico).
-export type NombreIcono = 'hogaza' | 'pastelito' | 'botella' | 'trigo' | 'pin' | 'cesta' | 'basurero' | 'persona'
+export type NombreIcono = 'hogaza' | 'pastelito' | 'botella' | 'trigo' | 'pin' | 'whatsapp' | 'cesta' | 'basurero' | 'persona'
   | 'corazon' | 'recibo' | 'canasta' | 'tarjeta' | 'barras' | 'salir';
 
 // El icono de cada categoría (la cinta del inicio y "Filtrar por"). Una
@@ -41,6 +41,11 @@ export const iconoDeCategoria = (id: string): NombreIcono => ICONOS_CATEGORIA[id
         @case ('pin') {
           <path d="M12 21.4c0 0 6.8-5.6 6.8-11A6.8 6.8 0 0 0 5.2 10.4c0 5.4 6.8 11 6.8 11Z" />
           <circle cx="12" cy="10.2" r="2.5" />
+        }
+        <!-- WhatsApp, en /contacto (comun/Contactos.jsx). -->
+        @case ('whatsapp') {
+          <path d="M3.7 20.3l1.3-3.8a8.3 8.3 0 1 1 3.1 3.1Z" />
+          <path d="M9.5 8.6c-.5.6-.5 1.5 0 2.2a8 8 0 0 0 3.7 3.7c.7.5 1.6.5 2.2 0" />
         }
         @case ('cesta') {
           <path d="M4 11h16l-1.5 9h-13z" />

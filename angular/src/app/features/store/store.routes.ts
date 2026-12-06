@@ -21,8 +21,7 @@ export const rutaTienda: UrlMatcher = (segmentos: UrlSegment[]) => {
   return null;
 };
 
-// Las páginas de la tienda, dentro del marco (cabecera). Nosotros y
-// contacto llegan en el paso 8.
+// Las páginas de la tienda, dentro del marco (cabecera).
 export const STORE_ROUTES: Routes = [
   {
     path: '',
@@ -36,6 +35,14 @@ export const STORE_ROUTES: Routes = [
     // API no contesta, usa el respaldo.
     resolve: { cargado: () => inject(CatalogoService).cargar().then(() => true) },
     loadComponent: () => import('./catalogo/catalogo').then((m) => m.Catalogo),
+  },
+  {
+    path: 'nosotros',
+    loadComponent: () => import('./nosotros/nosotros').then((m) => m.Nosotros),
+  },
+  {
+    path: 'contacto',
+    loadComponent: () => import('./contacto/contacto').then((m) => m.Contacto),
   },
   {
     path: 'cuenta',

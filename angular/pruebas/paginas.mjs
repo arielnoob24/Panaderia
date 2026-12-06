@@ -1,0 +1,73 @@
+// ---- Recorrido de /nosotros y /contacto (paso 8) ------------------------------------
+// Uso: con ng serve --configuration local corriendo, node pruebas/paginas.mjs
+// Firestore se contesta aquí con un aviso de mentira: la prueba no sale a la red.
+// Deja capturas en la carpeta que diga CAPTURAS (si se da).
+import { SITIO, abrirNavegador, ok, pausa, terminar } from './comun.mjs';
+
+const CAPTURAS = process.env.CAPTURAS || '';
+const { navegador, pagina, errores } = await abrirNavegador();
+await pagina.route('https://firestore.googleapis.com/**', (r) => r.fulfill({
+  status: 200,
+  contentType: 'application/json',
+  body: JSON.stringify([
+    { document: { name: 'x/avisos/b', fields: { texto: { stringValue: 'Segundo aviso' }, orden: { integerValue: '2' }, activo: { booleanValue: true } } } },
+    { document: { name: 'x/avisos/a', fields: { texto: { stringValue: 'Hoy cerramos a las 14:00' }, orden: { integerValue: '1' }, activo: { booleanValue: true } } } },
+  ]),
+}));
+
+const cabeSinDesplazar = () => pagina.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1);
+const sinDesborde = () => pagina.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+
+for (const [ancho, alto] of [[1440, 900], [1024, 768], [800, 1000], [390, 844]]) {
+  await pagina.setViewportSize({ width: ancho, height: alto });
+  console.log(`\n${ancho}x${alto}`);
+
+  await pagina.goto(`${SITIO}/nosotros`);
+  await pagina.getByRole('heading', { level: 1, name: /El tiempo es/ }).waitFor();
+  await pausa(1500);
+  ok(await pagina.title() === 'Nosotros | El Tradicional', 'nosotros: título de la pestaña');
+  ok(await pagina.getByRole('listitem').filter({ hasText: 'Masa madre viva' }).count() === 1, 'nosotros: los tres principios');
+  ok(await pagina.evaluate(() => document.querySelector('.nosotros-arco img')?.complete && document.querySelector('.nosotros-arco img').naturalWidth > 0), 'nosotros: la foto carga');
+  ok(await sinDesborde(), 'nosotros: sin desborde a lo ancho');
+  if (ancho >= 1024) ok(await cabeSinDesplazar(), 'nosotros: cabe en una pantalla');
+  if (CAPTURAS) await pagina.screenshot({ path: `${CAPTURAS}/nosotros-${ancho}.png` });
+
+  await pagina.getByRole('link', { name: 'Conoce nuestro local' }).click();
+  await pagina.waitForURL('**/contacto');
+  await pagina.getByRole('heading', { level: 1, name: /Visítanos/ }).waitFor();
+  await pausa(1500);
+  ok(await pagina.title() === 'Visítanos | El Tradicional', 'contacto: título de la pestaña');
+  ok(await pagina.evaluate(() => document.activeElement?.id === 'contacto-titulo'), 'contacto: el foco va al título');
+  ok(await pagina.locator('.carta-horario .is-today .dia-hoy').count() === 1, 'contacto: "hoy" en una fila');
+  ok(/^(Abierto · cierra|Cerrado · )/.test((await pagina.locator('.contacto-horario > .open-label, .contacto-texto > .open-label').first().innerText()).trim()), 'contacto: la insignia de abierto');
+  const avisos = await pagina.locator('.avisos-local-lista li').allInnerTexts();
+  ok(avisos.join('|') === 'Hoy cerramos a las 14:00|Segundo aviso', 'contacto: avisos del local en orden');
+  ok(await pagina.getByRole('link', { name: /Ver en el mapa \(abre en una pestaña nueva\)/ }).getAttribute('target') === '_blank', 'contacto: el mapa abre en otra pestaña');
+  ok(await pagina.getByRole('link', { name: /WhatsApp: \+593 99 000 0000/ }).count() === 1, 'contacto: WhatsApp con su nombre');
+  ok(await sinDesborde(), 'contacto: sin desborde a lo ancho');
+  if (CAPTURAS) await pagina.screenshot({ path: `${CAPTURAS}/contacto-${ancho}.png` });
+
+  // El mapa solo toma el puntero tras un clic, y lo suelta al tocar fuera.
+  const marco = pagina.locator('.contacto-mapa-marco');
+  await marco.scrollIntoViewIfNeeded();
+  ok(!(await marco.getAttribute('class')).includes('is-activo'), 'contacto: el mapa empieza quieto');
+  const caja = await marco.boundingBox();
+  await pagina.mouse.click(caja.x + 20, caja.y + caja.height - 20);
+  await pausa(150); // sin zone.js, la vista se pinta en la tarea siguiente
+  ok((await marco.getAttribute('class')).includes('is-activo'), 'contacto: con un clic el mapa se activa');
+  await pagina.mouse.move(2, 2);
+  await pagina.mouse.down(); await pagina.mouse.up();
+  await pausa(150);
+  ok(!(await marco.getAttribute('class')).includes('is-activo'), 'contacto: al salir se suelta');
+}
+
+// Sin Firestore (falla la red): no hay avisos y no se rompe nada.
+await pagina.unroute('https://firestore.googleapis.com/**');
+await pagina.route('https://firestore.googleapis.com/**', (r) => r.abort());
+await pagina.goto(`${SITIO}/contacto`);
+await pagina.getByRole('heading', { level: 1, name: /Visítanos/ }).waitFor();
+await pausa(800);
+ok(await pagina.locator('.avisos-local').count() === 0, 'contacto: sin Firestore no hay nota de avisos');
+// El fallo de red abortado lo pinta Chrome en la consola: no es del sitio.
+const deLaRed = (e) => /ERR_FAILED|Failed to load resource/.test(e);
+await terminar(navegador, errores.filter((e) => !deLaRed(e)));

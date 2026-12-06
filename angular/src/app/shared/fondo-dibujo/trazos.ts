@@ -1,8 +1,7 @@
 // ---- Los dibujos de línea del fondo: trigo y pan -------------------------
 // Los mismos de frontend/src/comun/trazos.jsx. Cada función devuelve un
 // trazo: su forma (d) y dónde va (transform: mover, girar y escalar).
-// Aquí solo están los que usan el inicio y la tienda; los de nosotros,
-// contacto y la cuenta llegan con sus vistas.
+// La gavilla son varios trazos (React la dibuja como un <g>): devuelve una lista.
 
 export interface Trazo {
   d: string;
@@ -37,6 +36,22 @@ function trazoEspiga(granos = 7): string {
 }
 const ESPIGA = trazoEspiga();
 
+// La mazorca: el cuerpo con sus hileras de granos y las hojas que la abrazan
+// desde abajo, abiertas como cuando se acaba de deshojar.
+const MAZORCA = [
+  'M0 -82C14 -82 19 -44 17 -2C15 30 9 50 0 58C-9 50 -15 30 -17 -2C-19 -44 -14 -82 0 -82Z',
+  'M-8 -76C-12 -40 -12 12 -6 50M0 -82V58M8 -76C12 -40 12 12 6 50',
+  ...Array.from({ length: 12 }, (_, i) => {
+    const y = -70 + i * 10.5;
+    const a = r(Math.min(16, 9 + Math.sin(((i + 1) / 13) * Math.PI) * 8));
+    return `M${-a} ${r(y)}Q0 ${r(y + 4)} ${a} ${r(y)}`;
+  }),
+  'M0 58C-22 44 -34 6 -30 -46C-22 -6 -12 24 -4 44',
+  'M0 58C22 44 34 6 30 -46C22 -6 12 24 4 44',
+  'M0 58C-10 48 -26 34 -40 -6C-22 18 -10 34 -2 48',
+  'M0 58C2 70 -2 84 -8 96',
+].join('');
+
 // La hogaza: redonda, apoyada en su base, con las greñas del corte.
 const HOGAZA = [
   'M-52 12C-52 -30 -26 -46 0 -46C26 -46 52 -30 52 12C52 20 46 24 38 24H-38C-46 24 -52 20 -52 12Z',
@@ -67,3 +82,13 @@ export const hogaza = (en: Lugar): Trazo => ({ d: HOGAZA, transform: lugar(en) }
 export const barra = (en: Lugar): Trazo => ({ d: BARRA, transform: lugar(en) });
 export const enrollado = (en: Lugar): Trazo => ({ d: ENROLLADO, transform: lugar(en) });
 export const grano = (en: Lugar): Trazo => ({ d: GRANO, transform: lugar(en) });
+export const mazorca = (en: Lugar): Trazo => ({ d: MAZORCA, transform: lugar(en) });
+
+// Tres espigas abiertas en abanico, atadas por el tallo: la gavilla. Cada
+// trazo lleva primero el lugar de la gavilla y después el suyo dentro de ella.
+export const gavilla = (en: Lugar): Trazo[] => [
+  { d: ESPIGA, transform: `${lugar(en)} rotate(-18)` },
+  { d: ESPIGA, transform: `${lugar(en)} translate(6 -6)` },
+  { d: ESPIGA, transform: `${lugar(en)} translate(10 0) rotate(16)` },
+  { d: 'M-14 34C-2 40 12 40 24 32M-12 42C0 48 14 47 24 40', transform: lugar(en) },
+];

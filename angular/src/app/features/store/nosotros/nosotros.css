@@ -1,0 +1,141 @@
+/* Copia del CSS del sitio React (commit e4cd323): /nosotros, de
+   frontend/src/estilos/vistas.css (cada regla con su línea de origen). Lo
+   que comparte con /contacto está en src/styles.css. El componente va sin
+   encapsular para que las reglas sirvan tal cual; app-marco-tienda hace de
+   #raiz. Los dos @keyframes del final son los de vistas.css 184-185 y 303
+   (inicio.css también trae los dos primeros, pero se quita al salir del inicio). */
+/* [vistas.css 28] */
+.vista-nosotros { overflow-x: clip; }
+/* [vistas.css 229] */
+.vista-nosotros { display: flex; min-height: 100vh; min-height: 100svh; flex-direction: column; padding-top: 86px; }
+/* [vistas.css 230] */
+app-marco-tienda > main:has(.vista-nosotros) { padding-bottom: 0; }
+/* [vistas.css 241] */
+.nosotros-historia { --aire: clamp(.5rem, 2.5svh, 2.5rem); --aire-medio: clamp(.4rem, 1.9svh, 1.9rem); display: flex; flex: 1 0 auto; flex-direction: column; justify-content: center; padding-block: var(--aire); }
+/* [vistas.css 242] */
+.nosotros-rejilla { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "foto texto" "foto principios"; gap: var(--aire-medio) clamp(3.5rem, 6vw, 6rem); align-content: center; }
+/* [vistas.css 243] */
+.nosotros-texto { grid-area: texto; align-self: end; }
+/* [vistas.css 247] */
+.nosotros-texto .titular { margin: clamp(.3rem, 1.2svh, .9rem) 0 clamp(.4rem, 1.6svh, 1.1rem); font-size: clamp(2.6rem, min(6.4vw, 9svh), 6.4rem); }
+/* [vistas.css 248] */
+.nosotros-texto .frase { margin-bottom: clamp(.4rem, 1.4svh, 1.1rem); font-size: clamp(1.1rem, 2.8svh, 1.6rem); }
+/* [vistas.css 250] */
+.nosotros-madrugada { max-width: 62ch; margin: 0; color: var(--horno-suave); font: 1.05rem/1.6 var(--letra-texto); }
+/* [vistas.css 251] */
+.nosotros-llegar { margin-top: clamp(.6rem, 2.4svh, 1.8rem); }
+/* [vistas.css 253] */
+.nosotros-texto { padding-bottom: clamp(.6rem, 2.8svh, 2.2rem); }
+/* [vistas.css 269] */
+.nosotros-foto { grid-area: foto; align-self: center; width: min(clamp(200px, 76svh - 164px, 540px), 40vw); }
+/* [vistas.css 271] */
+.nosotros-arco { aspect-ratio: 4 / 5; }
+/* [vistas.css 272] */
+.nosotros-arco img { object-position: center 40%; }
+/* [vistas.css 275] */
+.nosotros-foto figcaption { margin-top: clamp(.4rem, 1.2svh, .8rem); text-align: left; }
+/* [vistas.css 278] */
+.nosotros-sello { right: -44px; bottom: 40px; width: clamp(96px, 15svh, 124px); height: auto; aspect-ratio: 1; }
+/* [vistas.css 283] */
+.nosotros-principios { --icono: clamp(32px, 5svh, 44px); --icono-aire: clamp(.3rem, 1.2svh, .9rem); grid-area: principios; align-self: start; }
+/* [vistas.css 286] */
+.principios-titulo { text-align: left; }
+/* [vistas.css 288] */
+.principios { --hueco: clamp(1.5rem, 2.6vw, 3rem); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--hueco); margin: clamp(.6rem, 2.2svh, 1.8rem) 0 0; padding: 0; list-style: none; }
+/* [vistas.css 289] */
+.principio { position: relative; text-align: left; }
+/* [vistas.css 292] */
+.principio + .principio::before { position: absolute; top: 0; bottom: 0; left: calc(var(--hueco) / -2); width: 1px; content: ""; background: currentColor; opacity: .16; }
+/* [vistas.css 293] */
+.principio-icono { display: block; width: var(--icono); height: var(--icono); margin: var(--icono-aire) 0 clamp(.3rem, 1.1svh, .8rem); color: var(--ambar); transform-origin: center 80%; }
+/* [vistas.css 294] */
+.principio h3 { margin: 0 0 .4rem; font: 500 clamp(1.1rem, 2.6svh, 1.35rem)/1.2 var(--letra-titulo); }
+/* [vistas.css 295] */
+.principio p { max-width: 26ch; margin: 0; color: var(--horno-suave); font: .95rem/1.45 var(--letra-texto); }
+/* [vistas.css 299] */
+.principio-aguja { transform-box: view-box; transform-origin: 12px 12px; }
+/* [vistas.css 300] */
+.con-puntero .principio-masa:hover .principio-icono { animation: salta-galleta var(--dur-slow) var(--ease-soft) both; }
+/* [vistas.css 301] */
+.con-puntero .principio-tiempo:hover .principio-aguja { animation: da-la-vuelta var(--dur-slow) var(--ease-soft) both; }
+/* [vistas.css 302] */
+.con-puntero .principio-origen:hover .principio-icono { animation: baila-botella var(--dur-slow) var(--ease-soft) both; }
+/* [vistas.css 307] */
+.nosotros-principios .linea-doble { animation: traza var(--dur-scene) var(--ease-soft) 560ms both; }
+/* [vistas.css 308] */
+.nosotros-principios .principio { animation: sube var(--dur-editorial) var(--ease-soft) both; animation-delay: calc(780ms + var(--n, 0) * 120ms); }
+/* [vistas.css 311] */
+@media (prefers-reduced-motion: reduce) {
+  .nosotros-principios .linea-doble, .nosotros-principios .principio { animation: none; }
+  .con-puntero .principio:hover .principio-icono, .con-puntero .principio:hover .principio-aguja { animation: none; }
+}
+/* [vistas.css 320] */
+@media (min-width: 901px) and (max-width: 1180px) {
+  .nosotros-foto { width: min(clamp(200px, 76svh - 164px, 540px), 37vw); }
+  .nosotros-texto .titular { font-size: clamp(2.6rem, min(5.6vw, 9svh), 6.4rem); }
+  .nosotros-sello { right: -32px; }
+  .principios { --hueco: 1.25rem; }
+  .principio h3 { font-size: 1.05rem; }
+  .principio p { font-size: .88rem; }
+}
+/* [vistas.css 594] */
+@media (max-width: 900px) {
+  .nosotros-rejilla { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); grid-template-areas: "foto texto" "principios principios"; column-gap: clamp(2.5rem, 6vw, 3.5rem); }
+  .nosotros-texto { align-self: center; }
+  .nosotros-foto { width: min(100%, clamp(150px, 53svh - 177px, 420px)); }
+  .nosotros-sello { right: -20px; width: clamp(88px, 13svh, 104px); }
+}
+/* [vistas.css 631] */
+@media (max-width: 680px) {
+  .vista-nosotros { padding-top: 70px; }
+  .nosotros-historia { --aire: clamp(.4rem, 1.6svh, 1.2rem); --aire-medio: clamp(.35rem, 1.2svh, .9rem); }
+  .nosotros-rejilla { grid-template-columns: minmax(0, 1fr); grid-template-areas: "foto" "texto" "principios"; }
+  .nosotros-texto { align-self: auto; }
+  .nosotros-texto .titular { margin: .45rem 0 0; font-size: clamp(1.9rem, min(10vw, 5.2svh), 2.75rem); }
+  .nosotros-texto .titular em { padding-left: .45em; }
+  .nosotros-texto .frase { margin: clamp(.35rem, 1svh, .8rem) 0 0; font-size: clamp(1rem, 2.6svh, 1.25rem); line-height: 1.35; }
+  .nosotros-madrugada { display: none; }
+  .nosotros-llegar { min-height: 36px; margin-top: clamp(.5rem, 1.6svh, 1rem); padding: .25rem .55rem; font-size: clamp(.95rem, 4vw, 1.12rem); }
+  .nosotros-foto { width: auto; margin: 7px; }
+  .nosotros-arco { height: clamp(150px, 100svh - 580px, 300px); aspect-ratio: auto; box-shadow: 0 0 0 6px var(--masa), 0 0 0 7px var(--horno); }
+  .nosotros-foto figcaption, .nosotros-foto .sello { display: none; }
+  .nosotros-principios { --icono: clamp(28px, 4.6svh, 36px); --icono-aire: clamp(.25rem, 1svh, .6rem); padding: .5rem .6rem; }
+  .principios { --hueco: 1rem; margin-top: clamp(.5rem, 1.4svh, 1.2rem); }
+  .principio h3 { margin: 0; font-size: clamp(.78rem, 3.3vw, 1.05rem); overflow-wrap: anywhere; hyphens: auto; }
+  .principio p { display: none; }
+}
+/* [vistas.css 790] */
+.fondo-nosotros .is-abajo-derecha { right: 1%; bottom: -50px; width: 300px; }
+/* [vistas.css 791] */
+.fondo-nosotros .is-arriba-izquierda { top: 6px; right: 4%; left: auto; width: 300px; }
+/* [vistas.css 801] */
+@media (max-width: 680px) {
+  .fondo-nosotros .is-abajo-derecha { right: -60px; width: 280px; }
+  .fondo-nosotros .is-arriba-izquierda { display: none; }
+}
+/* [vistas.css 846] */
+.nosotros-principios { padding: clamp(.8rem, 2.4svh, 1.6rem) clamp(1rem, 2vw, 1.6rem); background: var(--horno); border-radius: var(--r-card); color: var(--sobre-horno); }
+/* [vistas.css 847] */
+.nosotros-principios .principios-titulo { color: var(--sobre-horno); }
+/* [vistas.css 848] */
+.nosotros-principios .principio h3 { color: var(--papel); }
+/* [vistas.css 849] */
+.nosotros-principios .principio p { color: var(--sobre-horno-tenue); }
+/* [vistas.css 850] */
+.nosotros-principios .linea-doble { border-color: var(--sobre-horno-tenue); }
+/* [vistas.css 857] */
+.principio-icono { color: var(--horno); }
+/* [vistas.css 858] */
+.principio-icono :is(path, circle) { fill: var(--ambar); }
+/* [vistas.css 859] */
+.principio-icono circle:not(:only-of-type) { fill: var(--horno); }
+/* [vistas.css 860] */
+.principio-icono .principio-aguja { fill: none; }
+/* [vistas.css 861] */
+.principio-origen .principio-icono path:first-child { fill: none; stroke: var(--ambar); }
+/* [vistas.css 862] */
+.principio-tiempo .principio-icono circle { fill: var(--ambar); }
+/* [vistas.css 184, 185 y 303] */
+@keyframes salta-galleta { 40% { transform: translateY(-4px) rotate(7deg); } }
+@keyframes baila-botella { 25%, 65% { transform: rotate(-8deg); } 45%, 85% { transform: rotate(8deg); } }
+@keyframes da-la-vuelta { to { transform: rotate(1turn); } }

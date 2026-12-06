@@ -112,17 +112,8 @@ app-marco-tienda > main:has(.vista-inicio) { min-height: 0; flex: 1 1 0; padding
 }
 
 
-/* El boton de la vista: ambar liso con borde horno y un filete punteado por
-   dentro, como la linea de las fichas de la tienda (27 de octubre de 2026;
-   el degradado se perdia con el fondo). Lleva el pin y no una flecha. Texto
-   horno sobre ambar: 7,5:1. Con el puntero o el foco sube 2 px, se aclara y
-   la sombra dura crece. */
-.enlace-llegar:is(.nosotros-llegar, .enlace-ambar) { background: var(--ambar); border: 2px solid var(--horno); color: var(--horno); box-shadow: 0 4px 0 var(--horno); transition: background-color var(--dur-fast) var(--ease-ui), box-shadow var(--dur-fast) var(--ease-ui), transform var(--dur-micro) var(--ease-ui); }
-.enlace-llegar:is(.nosotros-llegar, .enlace-ambar)::before { content: ""; position: absolute; inset: 4px; border: 1.5px dotted var(--horno); border-radius: calc(var(--r-btn) - 4px); pointer-events: none; }
-.enlace-llegar:is(.nosotros-llegar, .enlace-ambar) .ico { color: var(--horno); fill: var(--papel); }
-.enlace-llegar:is(.nosotros-llegar, .enlace-ambar) .ico circle { fill: var(--horno); }
-.con-puntero .enlace-llegar:is(.nosotros-llegar, .enlace-ambar):hover, .enlace-llegar:is(.nosotros-llegar, .enlace-ambar):focus-visible { background: var(--ambar-claro); transform: translateY(-2px); box-shadow: 0 6px 0 var(--horno); }
-.enlace-llegar:is(.nosotros-llegar, .enlace-ambar):active { transform: translateY(2px); box-shadow: 0 1px 0 var(--horno); }
+/* El botón ámbar de la vista (vistas.css 254-264) está en src/styles.css:
+   lo usan también /nosotros y /contacto. */
 
 @media (max-width: 900px) {
   .portada-rejilla { grid-template-columns: 1fr; gap: 2.4rem; padding-bottom: 3.4rem; }

@@ -1,0 +1,62 @@
+<div class="vista vista-nosotros">
+  <section id="historia" class="nosotros-historia con-fondo" aria-labelledby="nosotros-titulo">
+    <app-fondo-dibujo vista="nosotros" />
+    <!-- El texto va antes que la foto, para que el lector llegue primero al
+         título; la rejilla pone la foto a la izquierda y, en el teléfono, arriba. -->
+    <div class="container nosotros-rejilla">
+      <div class="nosotros-texto sube-en-orden">
+        <p class="rotulo rotulo-espiga"><app-icono nombre="trigo" />Nuestra historia</p>
+        <h1 #titulo id="nosotros-titulo" class="titular" tabindex="-1">El tiempo es <em>nuestro ingrediente</em></h1>
+        <p class="frase">No hacemos pan rápido. Hacemos pan que vale la espera.</p>
+        <p class="nosotros-madrugada">Cada madrugada, nuestro equipo llega cuando la ciudad todavía duerme.</p>
+        <!-- El enlace va escrito aquí y no con app-enlace-llegar: .sube-en-orden
+             anima a los hijos directos, y un host sin caja no se movería. -->
+        <a class="enlace-llegar nosotros-llegar" routerLink="/contacto" [state]="{ entrar: true }">
+          <app-icono nombre="pin" grosor="1.8" /><app-texto-ola texto="Conoce nuestro local" />
+        </a>
+      </div>
+      <app-foto-en-arco
+        clase="nosotros-foto"
+        arcoClase="nosotros-arco"
+        selloClase="nosotros-sello"
+        pie="Despacio sabe mejor"
+        sello="Masa madre · Hecho despacio · "
+        src="assets/img/historia-amasado-430.jpg"
+        srcset="assets/img/historia-amasado-430.jpg 430w, assets/img/historia-amasado-760.jpg 760w"
+        sizes="(max-width: 680px) 100vw, (max-width: 900px) 320px, 540px"
+        alt="Un panadero bolea la masa sobre una mesa de madera enharinada, junto a un banneton, una cuchilla de greñar y un tarro de masa madre"
+        [ancho]="760"
+        [alto]="950"
+      />
+      <!-- Los principios van bajo el texto, en su columna; siguen siendo su
+           propia sección con su h2. -->
+      <section class="nosotros-principios" aria-labelledby="principios-titulo">
+        <div class="principios-cabeza">
+          <h2 id="principios-titulo" class="principios-titulo">Tres cosas que no cambiamos</h2>
+          <span class="linea-doble" aria-hidden="true"></span>
+        </div>
+        <!-- Sin números: no es una secuencia. role="list" porque Safari quita
+             el rol de lista con list-style: none. El icono se mueve con el
+             puntero (nosotros.css): el tarro salta, la aguja da la vuelta y
+             la espiga se mece. -->
+        <ol class="principios" role="list">
+          <li class="principio principio-masa" style="--n: 0">
+            <svg class="principio-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 2.6h6" /><path d="M9.6 2.6v2.8L8.1 7.1A3 3 0 0 0 7.1 9.4V19a2.4 2.4 0 0 0 2.4 2.4h5A2.4 2.4 0 0 0 16.9 19V9.4a3 3 0 0 0-1-2.3l-1.5-1.7V2.6" /><path d="M7.1 13h9.8" /><circle cx="10.2" cy="16.2" r="1" /><circle cx="13.6" cy="17.8" r=".75" /></svg>
+            <h3>Masa madre viva</h3>
+            <p>Un cultivo que cuidamos todos los días</p>
+          </li>
+          <li class="principio principio-tiempo" style="--n: 1">
+            <svg class="principio-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.6" /><path class="principio-aguja" d="M12 6.9V12l3.3 2" /></svg>
+            <h3>Fermentación natural</h3>
+            <p>Temperatura y reposo para una miga inolvidable</p>
+          </li>
+          <li class="principio principio-origen" style="--n: 2">
+            <svg class="principio-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21.6V7.4" /><path d="M12 7.4c.2-2.6 1.9-4.4 4.4-5 .3 2.8-1.5 4.7-4.4 5Z" /><path d="M12 7.4c-.2-2.6-1.9-4.4-4.4-5-.3 2.8 1.5 4.7 4.4 5Z" /><path d="M12 13c.2-2.6 1.9-4.4 4.4-5 .3 2.8-1.5 4.7-4.4 5Z" /><path d="M12 13c-.2-2.6-1.9-4.4-4.4-5-.3 2.8 1.5 4.7 4.4 5Z" /><path d="M12 18.6c.2-2.6 1.9-4.4 4.4-5 .3 2.8-1.5 4.7-4.4 5Z" /><path d="M12 18.6c-.2-2.6-1.9-4.4-4.4-5-.3 2.8 1.5 4.7 4.4 5Z" /></svg>
+            <h3>Origen cercano</h3>
+            <p>Productores que conocemos por su nombre</p>
+          </li>
+        </ol>
+      </section>
+    </div>
+  </section>
+</div>

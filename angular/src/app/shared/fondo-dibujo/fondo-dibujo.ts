@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, input } from '@angular/core';
-import { Trazo, barra, enrollado, espiga, grano, hogaza } from './trazos';
+import { Trazo, barra, enrollado, espiga, gavilla, grano, hogaza, mazorca } from './trazos';
 
 // ---- El fondo dibujado de cada vista --------------------------------------
 // Como frontend/src/comun/FondoDibujo.jsx: trigo y pan en línea fina, detrás
@@ -47,6 +47,17 @@ const PIEZAS: Record<string, Pieza[]> = {
     trazos: [espiga({ giro, escala })],
     estilo: `--pieza-x: ${x}; --pieza-y: ${y}; --pieza-ancho: ${ancho}; --pieza-movil-x: ${mx}; --pieza-movil-y: ${my}; --pieza-movil-ancho: ${mancho}`,
   })),
+  // /nosotros, sobre la masa: la gavilla grande junto al texto y unas
+  // espigas sueltas arriba a la derecha, lejos del rótulo.
+  nosotros: [
+    { donde: 'abajo-derecha', caja: '-150 -190 300 290', trazos: gavilla({ giro: -10, escala: 1.2 }) },
+    { donde: 'arriba-izquierda', caja: '-140 -60 280 120', trazos: [espiga({ x: -40, y: 20, giro: 70, escala: 0.6 }), espiga({ x: 40, y: 10, giro: 100, escala: 0.55 }), grano({ x: 110, y: -30, giro: 40 }), grano({ x: -120, y: -36, giro: -20 })] },
+  ],
+  // /contacto: maíz cruzado abajo a la izquierda y una hogaza a la derecha.
+  contacto: [
+    { donde: 'abajo-izquierda', caja: '-110 -120 220 240', trazos: [mazorca({ x: -20, giro: -20 }), mazorca({ x: 30, y: 10, giro: 22, escala: 0.9 })] },
+    { donde: 'arriba-derecha', caja: '-80 -60 160 110', trazos: [hogaza({ escala: 1 })] },
+  ],
   // La tienda: panes a los lados del título.
   tienda: [
     { donde: 'arriba-izquierda', caja: '-110 -70 220 140', trazos: [barra({ giro: -14, escala: 1 }), grano({ x: 80, y: 46, giro: 20 }), grano({ x: -86, y: -46, giro: -40 })] },
