@@ -638,6 +638,15 @@ npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuz
   - `paginas.mjs`, que ahora también cubre el globo, menos movimiento y colores forzados;
   - `recorrido.mjs`, `panel.mjs` y `axe.mjs`, todos en verde.
 
+**(f) Paso 10, pruebas, build y README** (5 de diciembre de 2026):
+- **Ninguna página de React sin su equivalente:** las 16 de `frontend/*.html` tienen su ruta en Angular (la tabla está en `angular/README.md`). También están la canasta (el panel flotante), la 404 y el aviso de `/admin` para una cuenta de cliente.
+- **Pruebas:**
+  - `ng test`: 87 de 87, sin avisos. El paso 10 añadió `features/store/paginas.spec.ts`: nosotros, contacto (el día de hoy, la insignia, el mapa) y el globo de ayuda;
+  - en Chrome contra Supabase local: `recorrido.mjs`, `panel.mjs`, `paginas.mjs` y `axe.mjs`, los cuatro en "Todo bien.".
+- **`ng build` de producción limpio, sin avisos:** el paquete inicial pesa 333,82 kB (89,22 kB comprimido), y cada página y el panel se cargan aparte.
+- **`angular/README.md`** reemplaza al que trae el CLI: cómo ejecutarlo (contra la API publicada o la local), construirlo y probarlo, dónde está cada cosa y la equivalencia de rutas con React.
+- **Queda pendiente:** entrar con la cuenta de prueba `USU0000006` en la API publicada, porque la contraseña la escribe Efraín.
+
 **(g) Para revisar** (el flujo como producto vendible; no se cambia nada mientras se migra):
 - Una página `/producto/:id` con la foto grande, la descripción, los tamaños y el precio. Hoy el detalle es solo la ficha.
 - Con el respaldo (`data/productos.json`) la tienda puede mostrar como disponible algo que en la base está agotado. Como producto, conviene avisar "catálogo sin conexión" y no dejar pagar hasta que vuelva la API.
