@@ -15,7 +15,8 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
   selector: 'app-campo-cuenta',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule],
-  host: { class: 'cuenta-campo' },
+  // El id va en la entrada (cuenta-<id>), no en el <app-campo-cuenta>.
+  host: { class: 'cuenta-campo', '[attr.id]': 'null' },
   template: `
     <label [for]="idCampo()">
       {{ etiqueta() }}

@@ -12,7 +12,7 @@
 // crear la cuenta, verificar el correo, pagar, el comprobante, Mis pedidos
 // (con su resumen en SQLite), salir, entrar y recuperar la contraseña.
 // EmailJS se corta: el comprobante no sale a ningún correo real.
-import { SITIO, abrirNavegador, codigoDe, ok, terminar } from './comun.mjs';
+import { SITIO, abrirNavegador, codigoDe, ok, pausa, terminar } from './comun.mjs';
 
 const correo = `angular-${Date.now()}@ejemplo.com`;
 const CLAVE = 'Prueba123';
@@ -56,9 +56,57 @@ try {
   await enRuta('/confirmar');
   ok(await h1() === 'Confirmar el pedido', 'venía de pagar: va directo a confirmar');
 
+  console.log('== El formulario de confirmar (reactivo, con sus reglas)');
+  const pagar = pagina.locator('button.canasta-pagar'); // el texto cambia con la forma de pago
+  const enfocado = () => pagina.evaluate(() => document.activeElement?.id);
+  // A domicilio sin dirección: el aviso y el foco en la dirección.
+  // (La cuenta se creó con una dirección y confirmar la trae: se borra.)
+  await pagina.getByLabel(/A domicilio/).check();
+  ok(await pagina.locator('#canasta-dir').inputValue() === 'Calle de prueba 1', 'a domicilio trae la dirección de la cuenta');
+  await pagina.locator('#canasta-dir').fill('');
+  await pagar.click();
+  await pausa(150);
+  const foco1 = await enfocado();
+  ok(foco1 === 'canasta-dir' && await pagina.locator('#canasta-dir-error').isVisible(), `a domicilio sin dirección: aviso y foco (${foco1})`);
+  await pagina.locator('#canasta-dir').fill('  Av. 15 de Noviembre   y Tarqui  ');
+  await pausa(150);
+  ok(!(await pagina.locator('#canasta-dir-error').isVisible()), 'al escribir la dirección se quita el aviso');
+  // La factura a otro: la cédula solo admite cifras y se comprueba.
+  await pagina.getByLabel('A nombre de otra persona').check();
+  await pagina.locator('#factura-ident').fill('17-1003 4064');
+  await pausa(150);
+  ok(await pagina.locator('#factura-ident').inputValue() === '1710034064', 'la cédula se queda en cifras');
+  await pagar.click();
+  await pausa(150);
+  ok(await enfocado() === 'factura-nombre', 'sin nombre en la factura: el foco va al nombre');
+  await pagina.locator('#factura-nombre').fill('Comercial La Esquina');
+  await pagar.click();
+  await pausa(150);
+  ok((await pagina.locator('#factura-ident-error').innerText()).includes('no es válida'), 'la cédula mal hecha se dice');
+  await pagina.locator('#factura-ident').fill('1710034065');
+  // La tarjeta: el número se agrupa al teclear y se valida.
+  await pagina.getByLabel('Tarjeta', { exact: true }).check();
+  await pagina.locator('#pago-numero').click();
+  await pagina.locator('#pago-numero').pressSequentially('4242424242424241');
+  await pausa(150);
+  const numeroVisto = await pagina.locator('#pago-numero').inputValue();
+  ok(numeroVisto === '4242 4242 4242 4241', `el número se agrupa de 4 en 4 (${numeroVisto})`);
+  await pagar.click();
+  await pausa(150);
+  ok(await enfocado() === 'pago-numero' && (await pagina.locator('#pago-numero-error').innerText()).includes('no es válido'), 'tarjeta mala: error y foco');
+  await pagina.locator('#pago-numero').fill('');
+  await pagina.locator('#pago-numero').pressSequentially('4242424242424242');
+  await pagina.locator('#pago-vence').pressSequentially('1230');
+  await pagina.locator('#pago-cvv').pressSequentially('123');
+  await pagina.locator('#pago-titular').fill('Ana Prueba');
+  await pausa(150);
+  ok(await pagina.locator('#pago-vence').inputValue() === '12/30', 'el vencimiento sale como MM/AA');
+
   console.log('== Pagar y el comprobante');
-  await pagina.getByRole('button', { name: /Confirmar el pedido ·/ }).click();
+  await pagar.click();
   await enRuta('/comprobante');
+  // Lo que se mandó va limpio: la dirección sin espacios de más.
+  ok((await pagina.locator('main').innerText()).includes('Av. 15 de Noviembre y Tarqui'), 'la dirección llega limpia al comprobante');
   const numero = await pagina.locator('.recibo-numero').innerText();
   ok(/^\S+$/.test(numero), `comprobante con número ${numero}`);
   ok((await pagina.locator('.recibo-envio-estado').innerText()).includes('Comprobante enviado'), 'el correo (cortado) se da por enviado');
@@ -78,6 +126,7 @@ try {
   console.log('== Favoritos con sesión y la canasta predeterminada');
   await pagina.goto(`${SITIO}/tienda`);
   await pagina.getByRole('button', { name: 'Favorito: Pan redondo' }).first().click();
+  await pausa(150); // sin zone.js, la vista se pinta en la tarea siguiente
   ok(await pagina.getByRole('button', { name: 'Favorito: Pan redondo' }).first().getAttribute('aria-pressed') === 'true', 'con sesión el corazón guarda');
 
   console.log('== Salir y volver a entrar');
