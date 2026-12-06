@@ -587,6 +587,27 @@ npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuz
   - **recorrido en Chrome contra Supabase local** (`angular/pruebas/panel.mjs`): crea un Administrador **solo en la base local** (con SQL en su contenedor) y una cuenta de cliente. Abre el panel desde la ficha, carga las 12 pestañas, crea un proveedor, le pone lo que vende, crea una orden, la deja con Escape (el foco vuelve) y la aprueba, la recibe en bodega, mueve un pedido, guarda un producto y lo deja como estaba, y comprueba un precio mal escrito. Con la cuenta de cliente, `/admin` dice que no; sin sesión, lleva a entrar. Sin errores de consola. `recorrido.mjs` sigue pasando (lo común de los dos está en `pruebas/comun.mjs`).
   - No se comparó con el panel del React publicado: pide una cuenta del personal en producción.
 
+**(f) Paso 8, nosotros, contacto y formularios reactivos** (5 de diciembre de 2026):
+- **`/nosotros` y `/contacto`** (`features/store/nosotros`, `features/store/contacto`), migradas de `Nosotros.jsx` y `Contacto.jsx` con su CSS copiado de `vistas.css` y `styles.css` (cada regla con su línea de origen). Lo que comparten va en `src/styles.css`, igual que el botón ámbar, que antes estaba en `inicio.css`.
+- **Piezas nuevas en `shared/`:**
+  - `sello`: antes estaba dentro de la foto en arco;
+  - `estado-abierto`: va sobre un `<span>`, porque el CSS lo busca como hijo directo;
+  - `avisos-local`, `contactos`, `enlace-llegar`;
+  - la gavilla y la mazorca en los dibujos de fondo;
+  - el icono de WhatsApp.
+- **El horario:** `core/horario.service.ts` es un solo reloj que se pone al día cada minuto, como `useHorario.js`; `horario.ts` ahora da el día de la semana y `estadoDelPie`.
+- **Avisos del local:** `core/avisos-local.ts` lee Firestore por REST (solo lectura, 4 s de espera). Si no contesta, no se muestra nada. El proyecto y la clave web de Firebase son públicos, los mismos de `frontend/vite.config.js`, y van en los `environment`.
+- **Los enlaces que se animan al entrar** ("Conoce nuestro local", "Ver en el mapa") van escritos en la vista y no con `app-enlace-llegar`: `.sube-en-orden` anima a los hijos directos, y un componente sin caja no se movería.
+- **Formularios reactivos:**
+  - `/confirmar` es un `FormGroup` con tres bloques (entrega, tarjeta y factura) y la forma de pago. Las reglas de `cobro.ts` son sus validadores, y lo que no se pide se deshabilita (un control deshabilitado no se valida). Lo escrito se guarda limpio (`limpiarLinea` / `limpiarTexto`, con su tope), y la cédula se queda en cifras.
+  - Mi canasta predeterminada y Forma de pago dejaron `ngModel` y `(change)`. El producto elegido se comprueba contra la lista de hoy: un valor puesto a mano en la página no entra.
+  - Los filtros de la tienda y el control de cantidad siguen con señales: no son formularios que se envíen.
+- **Arreglado de paso:** `app-campo-pago` y `app-campo-cuenta` dejaban el `id` también en su caja, así que había dos elementos con el mismo id y el foco al primer error iba a la caja, que no lo recibe.
+- **Probado:**
+  - `ng test`: 83 de 83 (se añadió `core/horario.spec.ts`: el horario, los avisos con `fetch` simulado y la limpieza);
+  - `pruebas/paginas.mjs` (nuevo): nosotros y contacto a 1440, 1024, 800 y 390 px. Comprueba el título, el foco, "hoy", la insignia, los avisos en orden (Firestore simulado), el mapa que se activa con un clic y se suelta, que no haya desborde y que nosotros quepa en una pantalla;
+  - `pruebas/recorrido.mjs` amplía confirmar: a domicilio sin dirección, la factura a otro, la cédula, la tarjeta agrupada y mal escrita, el vencimiento y la dirección limpia en el comprobante. También cubre la canasta predeterminada y la forma de pago. `panel.mjs` sigue pasando.
+
 **(g) Para revisar** (el flujo como producto vendible; no se cambia nada mientras se migra):
 - Una página `/producto/:id` con la foto grande, la descripción, los tamaños y el precio. Hoy el detalle es solo la ficha.
 - Con el respaldo (`data/productos.json`) la tienda puede mostrar como disponible algo que en la base está agotado. Como producto, conviene avisar "catálogo sin conexión" y no dejar pagar hasta que vuelva la API.
@@ -600,6 +621,11 @@ npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuz
 - Solo la confirmación de Pedidos se retira sola a los 8 s; las de órdenes, ajustes, nómina, facturas y contabilidad se quedan. Sería más claro que todas se portaran igual.
 - Productos dice que un cambio "tarda hasta un minuto" en verse en la tienda (la memoria del catálogo): quien cambia un precio no sabe cuándo ya se ve.
 - Una pestaña del panel que no existe (`/admin/otra`) da la 404 en Angular y llevaba al inicio en React; ninguna de las dos dice "esa sección no existe".
+
+- Contacto da el horario fijo y "En feriados nacionales cerramos", pero no dice cuáles; el sitio ya los calcula (`horario.ts`). Una lista de los próximos feriados evitaría el viaje en vano.
+- El WhatsApp de contacto es un número de ejemplo (`+593 99 000 0000`), igual que en React: hay que poner el real antes de vender.
+- En confirmar, el correo opcional de la factura no se valida (React tampoco lo hace): uno mal escrito se descubre cuando la factura no llega.
+- Los avisos del local se cambian en la consola de Firebase. Quien atiende ya usa el panel; tenerlos en el panel sería un lugar menos que aprender.
 
 ### 10.5 Lo que NO debe hacerse
 
