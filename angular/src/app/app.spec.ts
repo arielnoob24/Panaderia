@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
@@ -7,7 +9,7 @@ describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter(routes)],
+      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
   });
 
@@ -38,8 +40,9 @@ describe('App', () => {
     expect(pagina.querySelector('header.site-header')).not.toBeNull();
   });
 
-  it('/admin no lleva la cabecera de la tienda', async () => {
+  it('/admin sin sesión lleva a entrar (rolGuard), con la cabecera como en React', async () => {
     const pagina = await abrir('/admin');
-    expect(pagina.querySelector('header.site-header')).toBeNull();
+    expect(TestBed.inject(Router).url).toBe('/cuenta/entrar');
+    expect(pagina.querySelector('header.site-header')).not.toBeNull();
   });
 });

@@ -2,7 +2,8 @@ import { inject } from '@angular/core';
 import { Routes, UrlMatcher, UrlSegment } from '@angular/router';
 import { CatalogoService } from '../../core/catalogo/catalogo.service';
 import { CATEGORIAS } from '../../core/catalogo/producto';
-import { sesionGuard } from '../../core/auth/auth.guards';
+import { rolGuard, sesionGuard } from '../../core/auth/auth.guards';
+import { rutaAdmin } from '../admin/ruta-admin';
 import { comprobanteGuard, confirmarGuard } from '../pedido/pedido.guards';
 
 // "/tienda" y "/tienda/:categoria" son UNA sola ruta: así el catálogo no se
@@ -52,6 +53,18 @@ export const STORE_ROUTES: Routes = [
     path: 'comprobante',
     canActivate: [comprobanteGuard],
     loadComponent: () => import('../pedido/comprobante/comprobante').then((m) => m.Comprobante),
+  },
+  {
+    // El panel: con el rol de quien atiende el local (canMatch: sin él, la
+    // ruta no coincide y su código ni se descarga).
+    matcher: rutaAdmin,
+    canMatch: [rolGuard],
+    loadComponent: () => import('../admin/panel').then((m) => m.Panel),
+  },
+  {
+    // /admin con una cuenta de cliente: el aviso de que el panel no es para él.
+    matcher: rutaAdmin,
+    loadComponent: () => import('../admin/sin-panel').then((m) => m.SinPanel),
   },
   {
     // La ruta comodín (404), la última.

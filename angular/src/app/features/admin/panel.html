@@ -1,0 +1,30 @@
+<app-marco-cuenta paso="admin" titulo="Panel" [pestana]="pestana()">
+  @if (!panel.listo()) {
+    <div class="cuenta-formulario"><p class="admin-vacio" role="status">Mirando qué puedes ver…</p></div>
+  } @else if (!panel.secciones().length) {
+    <app-aviso-sin-panel />
+  } @else if (actual(); as s) {
+    <div class="cuenta-formulario admin-hoja">
+      <nav class="admin-pestanas" aria-label="Secciones del panel">
+        @for (x of panel.secciones(); track x.id) {
+          <a class="admin-pestana" [routerLink]="'/admin/' + x.id" [attr.aria-current]="x.id === s.id ? 'page' : null">{{ x.nombre }}</a>
+        }
+      </nav>
+      <p class="admin-rol">Entraste como {{ panel.rol().toLowerCase() }}.</p>
+      @switch (s.id) {
+        @case ('resumen') { <app-admin-resumen /> }
+        @case ('pedidos') { <app-admin-pedidos /> }
+        @case ('productos') { <app-admin-productos /> }
+        @case ('inventario') { <app-admin-inventario /> }
+        @case ('compras') { <app-admin-compras /> }
+        @case ('bodega') { <app-admin-bodega /> }
+        @case ('produccion') { <app-admin-produccion /> }
+        @case ('ajustes') { <app-admin-ajustes /> }
+        @case ('equipo') { <app-admin-equipo /> }
+        @case ('facturas') { <app-admin-facturas /> }
+        @case ('nomina') { <app-admin-nomina /> }
+        @case ('contabilidad') { <app-admin-contabilidad /> }
+      }
+    </div>
+  }
+</app-marco-cuenta>

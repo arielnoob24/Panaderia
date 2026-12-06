@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, ViewEncapsulation, inject, input, viewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, ViewEncapsulation, effect, inject, input, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { VistaService } from '../../../core/vista.service';
 import { SIN_CABECERA, sitioDeAntes } from '../../../core/cuenta/donde-venia';
@@ -46,6 +46,16 @@ export class MarcoCuenta implements AfterViewInit {
 
   protected readonly sinCabecera = SIN_CABECERA.has(this.router.url.split(/[?#]/)[0]);
   protected readonly volverA = sitioDeAntes();
+  private dentro = false;
+
+  constructor() {
+    // Si el título de la pestaña cambia después de llegar (las pestañas del
+    // panel), se cambia sin mover el foco.
+    effect(() => {
+      const texto = this.pestana() || this.titulo();
+      if (this.dentro) this.vista.ponerTitulo(`${texto} | El Tradicional`);
+    });
+  }
 
   protected clases(): string {
     return `vista cuenta-vista cuenta-vista-${this.paso()}${this.sinCabecera ? ' cuenta-sin-barra' : ''}`;
@@ -53,10 +63,6 @@ export class MarcoCuenta implements AfterViewInit {
 
   ngAfterViewInit(): void {
     this.vista.entrar(`${this.pestana() || this.titulo()} | El Tradicional`, this.h1().nativeElement);
-  }
-
-  /** Para el panel: cambia el título de la pestaña sin mover el foco. */
-  ponerPestana(texto: string): void {
-    this.vista.ponerTitulo(`${texto} | El Tradicional`);
+    this.dentro = true;
   }
 }

@@ -12,49 +12,13 @@
 // crear la cuenta, verificar el correo, pagar, el comprobante, Mis pedidos
 // (con su resumen en SQLite), salir, entrar y recuperar la contraseña.
 // EmailJS se corta: el comprobante no sale a ningún correo real.
-// playwright-core se toma de fuera del repo (como frontend/pruebas/arranque.mjs).
-import { createRequire } from 'node:module';
-import { join } from 'node:path';
-
-const SITIO = process.env.SITIO || 'http://localhost:4200';
-const API = 'http://127.0.0.1:54321/functions/v1/api';
-const BUZON = 'http://127.0.0.1:54324';
-const CACHE = process.env.PANADERIA_HERRAMIENTAS || join(process.env.LOCALAPPDATA || '', 'panaderia-herramientas');
-const { chromium } = createRequire(join(CACHE, 'package.json'))('playwright-core');
-
-if (![SITIO, API, BUZON].every((u) => /^http:\/\/(127\.0\.0\.1|localhost):/.test(u))) throw new Error('Solo en local.');
-
-let fallos = 0;
-const ok = (cond, que) => { console.log(`${cond ? '  ok ' : '  MAL'} ${que}`); if (!cond) fallos += 1; };
-const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
-
-// El último código de 6 cifras que llegó a mailpit para ese correo.
-async function codigoDe(para, habia) {
-  for (let i = 0; i < 40; i++) {
-    const r = await (await fetch(`${BUZON}/api/v1/search?query=${encodeURIComponent(`to:"${para}"`)}`)).json();
-    const m = r.messages ?? [];
-    if (m.length > habia) {
-      const ultimo = m.sort((a, b) => String(b.Created).localeCompare(String(a.Created)))[0];
-      const msg = await (await fetch(`${BUZON}/api/v1/message/${ultimo.ID}`)).json();
-      return { codigo: String(msg.Text || msg.HTML || '').match(/\b(\d{6})\b/)?.[1], total: m.length };
-    }
-    await pausa(500);
-  }
-  return { codigo: undefined, total: habia };
-}
+import { SITIO, abrirNavegador, codigoDe, ok, terminar } from './comun.mjs';
 
 const correo = `angular-${Date.now()}@ejemplo.com`;
 const CLAVE = 'Prueba123';
 const NUEVA = 'Nueva4567';
 
-const navegador = await chromium.launch({ channel: process.env.NAVEGADOR || 'chrome', headless: true });
-const pagina = await (await navegador.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
-pagina.setDefaultTimeout(15000);
-const errores = [];
-pagina.on('pageerror', (e) => errores.push(e.message));
-// El 401 de la clave mala lo pinta el navegador en la consola: es el esperado.
-pagina.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('status of 401')) errores.push(m.text()); });
-await pagina.route('https://api.emailjs.com/**', (r) => r.fulfill({ status: 200, body: 'OK' }));
+const { navegador, pagina, errores } = await abrirNavegador();
 
 const h1 = () => pagina.locator('h1').first().innerText();
 const enRuta = (ruta) => pagina.waitForURL((u) => new URL(u).pathname === ruta);
@@ -155,7 +119,4 @@ try {
   console.log(`  en ${pagina.url()}`);
 }
 
-ok(errores.length === 0, `sin errores en la consola${errores.length ? ': ' + errores.slice(0, 3).join(' | ') : ''}`);
-await navegador.close();
-console.log(fallos ? `\n${fallos} fallo(s).` : '\nTodo bien.');
-process.exit(fallos ? 1 : 0);
+await terminar(navegador, errores);

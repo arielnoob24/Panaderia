@@ -569,6 +569,24 @@ npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuz
   - **recorrido en Chrome contra Supabase local** (`angular/pruebas/recorrido.mjs`, con `ng serve --configuration local`): tienda, corazón sin sesión, "Ir a pagar", crear la cuenta, código de mailpit, pago, comprobante, Mis pedidos con el resumen en SQLite, corazón con sesión, salir, clave mala, entrar, recargar con la sesión y recuperar la contraseña. Todo bien, sin errores de consola. EmailJS cortado en la prueba.
   - Pendiente: entrar con `USU0000006` contra la API publicada (la clave la escribe Efraín).
 
+**(f) Paso 7, el panel (/admin)** (5 de diciembre de 2026):
+- **Qué hay:** las 12 secciones del panel de React, con lo mismo que hacen allá: Resumen, Pedidos (avanzar, entregar y cancelar), Productos (disponible, recomendado y precios), Inventario (con el kárdex de cada material), Compras (proveedores, lo que vende cada uno y órdenes de compra), Bodega (recibir), Producción (tandas), Ajustes (reportar y aprobar), Equipo (alta, cargo y sueldo, acceso al panel, baja), Facturas (anular y clientes), Nómina (roles de pago) y Contabilidad (asientos y saldos).
+- **Dónde:** `features/admin/`:
+  - `panel.ts` + `panel.html`: las pestañas según los permisos de `GET /admin/yo` (`PanelService`, del paso 6) y la sección de la dirección;
+  - `ruta-admin.ts`: `/admin` y `/admin/<sección>` son una sola ruta (como la tienda), así el panel no se rehace al cambiar de pestaña. La sección llega como `input()` por `withComponentInputBinding`. Una sección que no existe cae en la 404; en React llevaba al inicio;
+  - `sin-panel.ts`: lo que ve una cuenta de cliente en `/admin`;
+  - `comun/`: `Carga` (lo de `useCarga.js`), `Llamada` (trabajando y error de cada botón), `Seccion` y `Cargando`, `Confirma` (el "¿Seguro?" que React repetía en 8 sitios) y `admin.css` (copia de `src/estilos/admin.css`);
+  - `secciones/`: una por archivo; Compras se parte en `compras.ts` y `ordenes.ts`, como en React.
+- **El guard de rol es `canMatch`** (`rolGuard`) en `store.routes.ts`: sin sesión lleva a entrar; con una de cliente la ruta del panel no coincide y su paquete (126 kB) ni se descarga, y la ruta siguiente enseña `sin-panel`. El rol del token es solo para la interfaz: la API vuelve a mirar el permiso en cada ruta.
+- **Ahora va dentro del marco de la tienda, con la cabecera**, como en React (antes de este paso estaba aparte). Por eso se quitó la ruta `admin` de `app.routes.ts` y cambió la prueba de `app.spec.ts`.
+- **Formularios reactivos** en todas las altas y cambios (`FormGroup`, y `FormRecord` para las listas de precios y cantidades), con las mismas comprobaciones de React antes de ir a la API; los textos se mandan limpios (`limpiarLinea`). Las reglas de verdad (cédula, RUC, correo, existencias) las pone la base y su mensaje sale tal cual.
+- **Foco y lector de pantalla como en React:** el "Sí" recibe el foco al preguntar; Escape o "No" devuelven el foco al botón que preguntó; lo que sale de una lista lleva el foco al título de la sección; lo ocupado es `aria-disabled`; cada cambio se anuncia en la región de avisos.
+- `MarcoCuenta` ahora cambia el título de la pestaña cuando cambia su `pestana` (sin mover el foco), para "Pedidos | Panel"; se quitó `ponerPestana()`, que no usaba nadie.
+- **Probado:**
+  - `ng test`: 78 de 78 (se añadió `admin.spec.ts`: la ruta del panel y los textos de fallo);
+  - **recorrido en Chrome contra Supabase local** (`angular/pruebas/panel.mjs`): crea un Administrador **solo en la base local** (con SQL en su contenedor) y una cuenta de cliente. Abre el panel desde la ficha, carga las 12 pestañas, crea un proveedor, le pone lo que vende, crea una orden, la deja con Escape (el foco vuelve) y la aprueba, la recibe en bodega, mueve un pedido, guarda un producto y lo deja como estaba, y comprueba un precio mal escrito. Con la cuenta de cliente, `/admin` dice que no; sin sesión, lleva a entrar. Sin errores de consola. `recorrido.mjs` sigue pasando (lo común de los dos está en `pruebas/comun.mjs`).
+  - No se comparó con el panel del React publicado: pide una cuenta del personal en producción.
+
 **(g) Para revisar** (el flujo como producto vendible; no se cambia nada mientras se migra):
 - Una página `/producto/:id` con la foto grande, la descripción, los tamaños y el precio. Hoy el detalle es solo la ficha.
 - Con el respaldo (`data/productos.json`) la tienda puede mostrar como disponible algo que en la base está agotado. Como producto, conviene avisar "catálogo sin conexión" y no dejar pagar hasta que vuelva la API.
@@ -578,6 +596,10 @@ npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuz
 - Entrar con una cuenta sin verificar dice "correo o contraseña no son correctos": quien olvidó verificar no sabe qué pasa.
 - Mis pedidos dice "Quedan guardados en este navegador y en ninguna otra parte", pero ahora también vienen de la base (`GET /pedidos`): el texto ya no es cierto.
 - Favoritos y canasta predeterminada viven solo en el navegador, por correo: en otro dispositivo la cuenta no los tiene.
+- En el panel, una orden de compra pide que la cuenta esté ligada a un empleado ("Tu cuenta no está ligada a un empleado..."). El dueño se entera recién al crear la orden; convendría avisarlo al entrar a Compras, o ligarlo desde Equipo.
+- Solo la confirmación de Pedidos se retira sola a los 8 s; las de órdenes, ajustes, nómina, facturas y contabilidad se quedan. Sería más claro que todas se portaran igual.
+- Productos dice que un cambio "tarda hasta un minuto" en verse en la tienda (la memoria del catálogo): quien cambia un precio no sabe cuándo ya se ve.
+- Una pestaña del panel que no existe (`/admin/otra`) da la 404 en Angular y llevaba al inicio en React; ninguna de las dos dice "esa sección no existe".
 
 ### 10.5 Lo que NO debe hacerse
 
