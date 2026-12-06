@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { AvisosService } from '../../../core/avisos.service';
 import { CatalogoService } from '../../../core/catalogo/catalogo.service';
 import { dinero, idDe } from '../../../core/catalogo/producto';
@@ -21,7 +22,7 @@ interface Opcion { nombre: string; precio: number; disponible: boolean; }
 @Component({
   selector: 'app-mi-canasta-fija',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, MarcoCuenta],
+  imports: [ReactiveFormsModule, MarcoCuenta],
   template: `
     <app-marco-cuenta paso="canasta" titulo="Mi canasta predeterminada">
       <div class="cuenta-fija">
@@ -32,7 +33,7 @@ interface Opcion { nombre: string; precio: number; disponible: boolean; }
         <div class="cuenta-fija-agregar">
           <label for="fija-producto">Añadir un producto</label>
           <div class="cuenta-fija-agregar-fila">
-            <select id="fija-producto" [(ngModel)]="elegido">
+            <select id="fija-producto" [formControl]="producto">
               <option value="">Elige un producto</option>
               @for (o of disponibles(); track o.nombre) { <option [value]="o.nombre">{{ o.nombre }} · {{ dinero(o.precio) }}</option> }
             </select>
@@ -81,7 +82,11 @@ export class MiCanastaFija {
   protected readonly idDe = idDe;
   protected readonly max = MAX_UNIDADES;
   protected readonly nota = signal('');
-  protected readonly elegido = signal('');
+  // El producto elegido, en un control del formulario reactivo. Solo vale
+  // un nombre de la lista de hoy: un valor cambiado a mano en la página no
+  // entra en la canasta.
+  protected readonly producto = new FormControl('', { nonNullable: true });
+  protected readonly elegido = toSignal(this.producto.valueChanges, { initialValue: '' });
 
   // Todo lo que se puede elegir hoy: una opción por producto, o por tamaño.
   private readonly opciones = computed<Opcion[]>(() => this.catalogo.productos().flatMap((p) => (p.tamanos.length
@@ -117,15 +122,15 @@ export class MiCanastaFija {
   }
 
   protected agregar(): void {
-    const elegido = this.elegido();
-    if (!elegido) return;
+    const elegido = this.producto.value;
+    if (!this.disponibles().some((o) => o.nombre === elegido)) return;
     if (this.fija.lineas().length >= MAX_LINEAS) {
       this.decir(`Tu canasta predeterminada ya tiene ${MAX_LINEAS} productos, que es el máximo.`);
       return;
     }
     this.fija.poner([...this.fija.lineas(), { nombre: elegido, cantidad: 1 }]);
     this.decir(`${elegido} entró en tu canasta predeterminada.`);
-    this.elegido.set('');
+    this.producto.setValue('');
   }
 
   protected pedir(): void {

@@ -129,7 +129,34 @@ try {
   await pausa(150); // sin zone.js, la vista se pinta en la tarea siguiente
   ok(await pagina.getByRole('button', { name: 'Favorito: Pan redondo' }).first().getAttribute('aria-pressed') === 'true', 'con sesión el corazón guarda');
 
+  // La canasta predeterminada: el producto se elige en un control reactivo.
+  await pagina.goto(`${SITIO}/cuenta/canasta`);
+  await pagina.locator('#fija-producto option').nth(1).waitFor({ state: 'attached' });
+  // Un valor puesto a mano en la página (que no está en la lista) no entra.
+  await pagina.evaluate(() => { const s = document.querySelector('#fija-producto'); s.add(new Option('Pan de mentira', 'Pan de mentira')); s.value = 'Pan de mentira'; s.dispatchEvent(new Event('change')); });
+  await pagina.getByRole('button', { name: 'Añadir', exact: true }).click();
+  await pausa(150);
+  ok(await pagina.locator('.cuenta-fija-linea', { hasText: 'Pan de mentira' }).count() === 0, 'canasta fija: un valor inventado no entra');
+  const elegible = await pagina.locator('#fija-producto option').nth(1).getAttribute('value');
+  await pagina.selectOption('#fija-producto', elegible);
+  await pagina.getByRole('button', { name: 'Añadir', exact: true }).click();
+  await pausa(150);
+  ok(await pagina.locator('.cuenta-fija-linea', { hasText: elegible }).count() === 1, `canasta fija: entra ${elegible}`);
+  ok(await pagina.locator('#fija-producto').inputValue() === '', 'canasta fija: la lista vuelve a "Elige un producto"');
+
+  // La forma de pago preferida se guarda y /confirmar empieza con ella.
+  await pagina.goto(`${SITIO}/cuenta/pago`);
+  await pagina.getByLabel(/Tarjeta/).check();
+  await pagina.getByRole('button', { name: 'Guardar los cambios' }).click();
+  await pagina.getByRole('button', { name: 'Guardado ✓' }).waitFor();
+  await pagina.reload();
+  ok(await pagina.getByLabel(/Tarjeta/).isChecked(), 'forma de pago: queda guardada en Tarjeta');
+  await pagina.getByLabel(/Efectivo/).check();
+  await pausa(150);
+  ok(await pagina.getByRole('button', { name: 'Guardar los cambios' }).count() === 1, 'forma de pago: al cambiar se quita el "Guardado"');
+
   console.log('== Salir y volver a entrar');
+  await pagina.goto(`${SITIO}/`); // las páginas de la cuenta van sin cabecera
   await pagina.getByRole('button', { name: /Tu cuenta/ }).click();
   await pagina.getByRole('button', { name: 'Cerrar sesión' }).click();
   await pagina.getByRole('button', { name: 'Cuenta: iniciar sesión o crear cuenta' }).waitFor();
