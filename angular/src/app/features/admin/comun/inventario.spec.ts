@@ -100,6 +100,9 @@ describe('costo', () => {
     expect(costo(45)).toBe('$45.00');
     expect(costo(2.5)).toBe('$2.50');
     expect(costo(0.0001)).toBe('$0.0001');
+    // Un precio de compra por quintal ($0,90/kg × 45,3592 kg) no se redondea a centavos.
+    expect(costo(40.8233)).toBe('$40.8233');
+    expect(costo('43.0912')).toBe('$43.0912');
   });
 });
 

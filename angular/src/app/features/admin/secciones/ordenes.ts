@@ -8,7 +8,7 @@ import { AvisosService } from '../../../core/avisos.service';
 import { Llamada, aNumero, cargar, dia, enfocarLuego, numero } from '../comun/admin';
 import { Cargando } from '../comun/seccion';
 import { Confirma } from '../comun/confirma';
-import { cantidadBuena, claseEstado, condiciones, precioBueno, cant } from '../comun/inventario';
+import { cantidadBuena, claseEstado, condiciones, precioBueno, cant, costo } from '../comun/inventario';
 import { limpiarLinea } from '../../../shared/formularios/validadores';
 import { NuevoProveedor } from './nuevo-proveedor';
 
@@ -69,7 +69,7 @@ function fechaEn(n: number): string {
         <legend>Cuánto pedir y a qué precio (deja en blanco lo que no pidas)</legend>
         @for (m of lineas(); track m.codigo) {
           <div class="admin-campos admin-linea-oc">
-            <label class="admin-campo"><span>{{ m.nombre }}<small>{{ m.precio === null ? 'todavía no lo vende: pon su precio' : 'referencia ' + dinero(+m.precio) + ' por ' + m.unidad }}</small></span>
+            <label class="admin-campo"><span>{{ m.nombre }}<small>{{ m.precio === null ? 'todavía no lo vende: pon su precio' : 'referencia ' + costo(m.precio) + ' por ' + m.unidad }}</small></span>
               <span class="admin-precio-caja">
                 <input type="text" inputmode="decimal" [formControl]="cantidades.controls[m.codigo]" [attr.aria-label]="'Cantidad de ' + m.nombre + ' en ' + m.unidad"
                        [attr.aria-invalid]="(api.error() && malaCantidad(m.codigo)) || null" />
@@ -139,6 +139,8 @@ export class NuevaOrden implements OnInit {
   ]);
   protected readonly otros = computed(() => this.materiales().filter((m) => !this.lineas().some((l) => l.codigo === m.codigo)));
   protected readonly dinero = dinero;
+  // El precio de compra con los decimales que tenga (40.8233), no redondeado a centavos.
+  protected readonly costo = costo;
   protected readonly condiciones = condiciones;
   private readonly avisos = inject(AvisosService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -245,7 +247,7 @@ export class NuevaOrden implements OnInit {
       @for (l of o().lineas; track l.codigo) {
         <li>
           <span>{{ l.nombre }}
-            <small>{{ cant(l.cantidad, l.unidad) }} a {{ dinero(+l.precio) }}{{ o().estado === 'Aprobada' ? ' · recibido ' + numero(l.recibido) : '' }}</small>
+            <small>{{ cant(l.cantidad, l.unidad) }} a {{ costo(l.precio) }}{{ o().estado === 'Aprobada' ? ' · recibido ' + numero(l.recibido) : '' }}</small>
           </span>
           <strong>{{ dinero(+l.cantidad * +l.precio) }}</strong>
         </li>
@@ -303,6 +305,7 @@ export class OrdenItem {
   protected readonly api = new Llamada();
   protected readonly pregunta = signal<'Aprobada' | 'Anulada' | null>(null);
   protected readonly dinero = dinero;
+  protected readonly costo = costo;
   protected readonly numero = numero;
   protected readonly cant = cant;
   protected readonly dia = dia;
