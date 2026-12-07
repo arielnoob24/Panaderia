@@ -9,7 +9,8 @@
     "funciones": "supabase functions serve api --no-verify-jwt --env-file .env",
     "probar": "node fase1.mjs",
     "probar-fase3": "node fase3.mjs",
-    "apagar": "supabase stop"
+    "apagar": "supabase stop",
+    "probar-inventario": "node inventario.mjs"
   },
   "devDependencies": {
     "bcryptjs": "3.0.2",

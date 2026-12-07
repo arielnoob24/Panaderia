@@ -616,9 +616,13 @@ Deno.serve(async (req) => {
       return llamar("fn_admin_proveedor_crear", { p_datos: c }, 201);
     }
     // PUT /admin/proveedores/PVD0000001 { activo } -> activa o desactiva.
+    // PUT /admin/proveedores/PVD0000001 { diasCredito } -> sus condiciones de pago (0 = contado).
     const proveedor = ruta.match(/^\/admin\/proveedores\/(PVD\d{7})$/);
     if (req.method === "PUT" && proveedor) {
       const c = await req.json().catch(() => null);
+      if (Number.isInteger(c?.diasCredito) && c?.activo === undefined) {
+        return llamar("fn_admin_proveedor_condiciones", { p_proveedor: proveedor[1], p_dias: c.diasCredito });
+      }
       if (typeof c?.activo !== "boolean") return responder(h, 400, { error: "Falta si el proveedor está activo." });
       return llamar("fn_admin_proveedor_activo", { p_proveedor: proveedor[1], p_activo: c.activo });
     }
@@ -655,14 +659,23 @@ Deno.serve(async (req) => {
     // BODEGA (bodega.recibir: Administrador y Empleado).
     // GET /admin/recepciones -> { pendientes, recibidas }
     if (req.method === "GET" && ruta === "/admin/recepciones") return llamar("fn_admin_recepciones", {});
-    // POST /admin/recepciones/RCP0000001 { lineas: [{ material, cantidad, caducidad? }], observacion? }
-    const recepcion = ruta.match(/^\/admin\/recepciones\/(RCP\d{7})$/);
-    if (req.method === "POST" && recepcion) {
+    // POST /admin/recepciones/RCP0000001 { lineas: [{ material, cantidad, caducidad? }], observacion?, esperarResto? }
+    // Al recibir, la base hace el asiento y la orden de pago. Con esperarResto,
+    // lo que no llegó queda en otra recepción pendiente.
+    const recepcion = ruta.match(/^\/admin\/recepciones\/(RCP\d{7})(\/cancelar)?$/);
+    if (req.method === "POST" && recepcion && !recepcion[2]) {
       const c = await req.json().catch(() => null);
       if (!Array.isArray(c?.lineas)) return responder(h, 400, { error: "Faltan las cantidades recibidas." });
       return llamar("fn_admin_recepcion_confirmar", {
         p_recepcion: recepcion[1], p_lineas: c.lineas, p_observacion: typeof c.observacion === "string" ? c.observacion : null,
+        p_esperar: c.esperarResto === true,
       });
+    }
+    // POST /admin/recepciones/RCP0000001/cancelar { motivo } -> lo que falta ya no llega (compras.aprobar).
+    if (req.method === "POST" && recepcion && recepcion[2]) {
+      const c = await req.json().catch(() => null);
+      if (typeof c?.motivo !== "string") return responder(h, 400, { error: "Falta por qué ya no llega." });
+      return llamar("fn_admin_recepcion_cancelar", { p_recepcion: recepcion[1], p_motivo: c.motivo });
     }
 
     // PRODUCCION (produccion.registrar: Administrador y Empleado).
@@ -675,6 +688,66 @@ Deno.serve(async (req) => {
         return responder(h, 400, { error: "Faltan el producto, el tamaño y la cantidad." });
       }
       return llamar("fn_admin_produccion_registrar", { p_producto: c.producto, p_tamano: c.tamano, p_cantidad: c.cantidad }, 201);
+    }
+
+    // KARDEX con filtros (inventario.ver): GET /admin/kardex?desde=&hasta=&material=&tipo=&proveedor=&metodo=
+    // -> { costos, total, movimientos (los 500 más recientes), capas, materiales, proveedores }
+    if (req.method === "GET" && ruta === "/admin/kardex") {
+      const q = new URL(req.url).searchParams;
+      const filtros: Record<string, string> = {};
+      for (const k of ["desde", "hasta", "material", "tipo", "proveedor", "metodo"]) {
+        const v = q.get(k);
+        if (v) filtros[k] = v.slice(0, 40);
+      }
+      return llamar("fn_admin_kardex_filtrar", { p_filtros: filtros });
+    }
+
+    // RECETAS (recetas.gestionar): GET /admin/recetas -> { productos, categorias, otras, materiales }
+    if (req.method === "GET" && ruta === "/admin/recetas") return llamar("fn_admin_recetas", {});
+    // PUT /admin/recetas/PRO001/TAM001 { lineas: [{ material, cantidad }] } -> reemplaza la receta.
+    const receta = ruta.match(/^\/admin\/recetas\/(PRO\d{3})\/(TAM\d{3})$/);
+    if (req.method === "PUT" && receta) {
+      const c = await req.json().catch(() => null);
+      if (!Array.isArray(c?.lineas)) return responder(h, 400, { error: "Faltan los materiales de la receta." });
+      return llamar("fn_admin_receta_guardar", { p_producto: receta[1], p_tamano: receta[2], p_lineas: c.lineas });
+    }
+
+    // INSUMOS (materiales.gestionar): GET /admin/materiales -> { materiales, tipos, metodos, tarifas, unidades }
+    if (req.method === "GET" && ruta === "/admin/materiales") return llamar("fn_admin_materiales", {});
+    // POST /admin/materiales { nombre, tipo, metodo, iva, unidadCompra, unidadProduccion, factor?, perecible, diasVida?, minimo }
+    if (req.method === "POST" && ruta === "/admin/materiales") {
+      const c = await req.json().catch(() => null);
+      if (!c || typeof c !== "object" || Array.isArray(c)) return responder(h, 400, { error: "Faltan los datos del material." });
+      return llamar("fn_admin_material_guardar", { p_material: null, p_datos: c }, 201);
+    }
+    // POST /admin/materiales/metodo { tipo, metodo } -> el método para todo un tipo de material.
+    if (req.method === "POST" && ruta === "/admin/materiales/metodo") {
+      const c = await req.json().catch(() => null);
+      if (typeof c?.tipo !== "string" || typeof c?.metodo !== "string") return responder(h, 400, { error: "Faltan el tipo y el método." });
+      return llamar("fn_admin_metodo_por_tipo", { p_tipo: c.tipo, p_metodo: c.metodo });
+    }
+    // PUT /admin/materiales/MAT001 { ...lo mismo que al crear, activo }
+    const material = ruta.match(/^\/admin\/materiales\/(MAT\d{3})$/);
+    if (req.method === "PUT" && material) {
+      const c = await req.json().catch(() => null);
+      if (!c || typeof c !== "object" || Array.isArray(c)) return responder(h, 400, { error: "Faltan los datos del material." });
+      return llamar("fn_admin_material_guardar", { p_material: material[1], p_datos: c });
+    }
+    // POST /admin/unidades { nombre, abreviatura, base: "g" | "ml" | "u", contenido }
+    if (req.method === "POST" && ruta === "/admin/unidades") {
+      const c = await req.json().catch(() => null);
+      if (!c || typeof c !== "object" || Array.isArray(c)) return responder(h, 400, { error: "Faltan los datos de la unidad." });
+      return llamar("fn_admin_unidad_crear", { p_datos: c }, 201);
+    }
+
+    // PAGOS a proveedores (pagos.registrar): GET /admin/pagos -> { ordenes, porPagar, vencido, cuentas }
+    if (req.method === "GET" && ruta === "/admin/pagos") return llamar("fn_admin_pagos", {});
+    // POST /admin/pagos/OPA0000001 { monto, cuenta, referencia? } -> un abono; devuelve la orden de pago.
+    const ordenPago = ruta.match(/^\/admin\/pagos\/(OPA\d{7})$/);
+    if (req.method === "POST" && ordenPago) {
+      const c = await req.json().catch(() => null);
+      if (!c || typeof c !== "object" || Array.isArray(c)) return responder(h, 400, { error: "Faltan los datos del pago." });
+      return llamar("fn_admin_abono_crear", { p_orden: ordenPago[1], p_datos: c }, 201);
     }
 
     // AJUSTES de inventario (inventario.reportar para reportar; aprobar es de inventario.ajustar).
