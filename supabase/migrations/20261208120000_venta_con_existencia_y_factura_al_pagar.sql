@@ -844,3 +844,49 @@ BEGIN
     EXECUTE replace(v_def, v_nombre,
         $t$'producto', x.PRO_Codigo, 'tamanoCodigo', x.TAM_Codigo, 'ajustado', x.PTA_Ajustado, 'nombre',     x.PRO_Nombre,$t$);
 END $$;
+
+-- ---- Las bebidas de reventa entran a la venta al recibir su compra ------------------
+-- Una bebida de reventa no se hornea: su "receta" es 1 botella de un material
+-- de reventa. Al recibir una compra de esa botella, la misma recepción
+-- registra la tanda 1:1 (una orden de producción aprobada, por el empleado
+-- que recibe), así que la bebida queda a la venta de una vez, con el costo de
+-- su capa FIFO y su salida en el kárdex como todo lo demás. Si la botella es
+-- de más de un producto (o de ninguno), no se adivina: se pasa desde Producción.
+CREATE OR REPLACE FUNCTION FN_RECEPCIONES_REVENTA() RETURNS TRIGGER
+LANGUAGE plpgsql SET search_path = public AS $$
+DECLARE
+    v_l      RECORD;
+    v_queda  INTEGER;
+    v_tanda  INTEGER;
+    v_orden  CHAR(10);
+BEGIN
+    IF NEW.RCP_Estado <> 'REC' OR OLD.RCP_Estado = 'REC' THEN
+        RETURN NULL;
+    END IF;
+    FOR v_l IN
+        SELECT r.PRO_Codigo, r.TAM_Codigo, floor(SUM(l.LMA_CantidadInicial) / r.RCT_Cantidad)::INTEGER AS unidades
+          FROM LOTES_MATERIAL l
+          JOIN RECETAS r ON r.MAT_Codigo = l.MAT_Codigo
+          JOIN PRODUCTOS p ON p.PRO_Codigo = r.PRO_Codigo AND p.PRO_Reventa
+         WHERE l.RCP_Codigo = NEW.RCP_Codigo
+           AND (SELECT count(*) FROM RECETAS r2 JOIN PRODUCTOS p2 ON p2.PRO_Codigo = r2.PRO_Codigo AND p2.PRO_Reventa
+                 WHERE r2.MAT_Codigo = l.MAT_Codigo) = 1
+         GROUP BY r.PRO_Codigo, r.TAM_Codigo, r.RCT_Cantidad
+    LOOP
+        v_queda := v_l.unidades;
+        WHILE v_queda > 0 LOOP
+            v_tanda := LEAST(v_queda, 9999);
+            INSERT INTO ORDENES_PRODUCCION (PRO_Codigo, TAM_Codigo, EMP_Codigo, ORP_Cantidad)
+            VALUES (v_l.PRO_Codigo, v_l.TAM_Codigo, NEW.EMP_Codigo, v_tanda)
+            RETURNING ORP_Codigo INTO v_orden;
+            UPDATE ORDENES_PRODUCCION SET ORP_Estado = 'APR' WHERE ORP_Codigo = v_orden;
+            v_queda := v_queda - v_tanda;
+        END LOOP;
+    END LOOP;
+    RETURN NULL;
+END;
+$$;
+REVOKE ALL ON FUNCTION FN_RECEPCIONES_REVENTA() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER TG_RECEPCIONES_REVENTA
+    AFTER UPDATE OF RCP_Estado ON RECEPCIONES
+    FOR EACH ROW EXECUTE FUNCTION FN_RECEPCIONES_REVENTA();

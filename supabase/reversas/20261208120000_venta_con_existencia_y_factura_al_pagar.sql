@@ -17,6 +17,11 @@ DROP FUNCTION IF EXISTS FN_CUENTA_GUARDAR(UUID, JSONB);
 DROP FUNCTION IF EXISTS FN_CUENTA_GUARDADO(UUID);
 DROP FUNCTION IF EXISTS FN_ADMIN_FACTURA_ANULAR(UUID, TEXT, TEXT);
 
+-- Las bebidas de reventa dejan de entrar solas al recibir su compra (lo ya
+-- registrado se queda: son tandas de producción como cualquier otra).
+DROP TRIGGER IF EXISTS TG_RECEPCIONES_REVENTA ON RECEPCIONES;
+DROP FUNCTION IF EXISTS FN_RECEPCIONES_REVENTA();
+
 -- FN_ADMIN_INVENTARIO vuelve a listar solo lo producido o vendido.
 DO $$
 DECLARE

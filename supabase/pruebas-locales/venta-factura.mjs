@@ -79,8 +79,11 @@ const entrar = async (correo) => {
   return (metodo, ruta, cuerpo) => http(metodo, FN + ruta, { Authorization: `Bearer ${r.json.token}` }, cuerpo);
 };
 const admin = await crearCuenta('vfadm', CLAVE, { rol: 'Administrador' });
-psql(`UPDATE usuarios SET emp_codigo = (SELECT emp_codigo FROM empleados WHERE emp_activo AND emp_codigo NOT IN
-  (SELECT emp_codigo FROM usuarios WHERE emp_codigo IS NOT NULL) ORDER BY emp_codigo LIMIT 1) WHERE usu_codigo = '${admin.codigo}';`);
+// Un empleado libre; si todos tienen cuenta (corridas anteriores), cualquiera activo.
+psql(`UPDATE usuarios SET emp_codigo = COALESCE(
+  (SELECT emp_codigo FROM empleados WHERE emp_activo AND emp_codigo NOT IN
+     (SELECT emp_codigo FROM usuarios WHERE emp_codigo IS NOT NULL) ORDER BY emp_codigo LIMIT 1),
+  (SELECT emp_codigo FROM empleados WHERE emp_activo ORDER BY emp_codigo LIMIT 1)) WHERE usu_codigo = '${admin.codigo}';`);
 const panel = await entrar(admin.correo);
 const cliente = await crearCuenta('vfcli', CLAVE);
 const tienda = await entrar(cliente.correo);
@@ -203,6 +206,38 @@ prueba('R1', 'Se editan las recetas de Dulces y de la Avena polaca (no es revent
 prueba('R2', 'Una bebida de reventa solo es su botella: 1 u de un material de reventa', rDos.estado === 400 && rHarina.estado === 400 && rBotella.estado === 200
   && n(rBotella.json.lineas[0].cantidad) === 1, `${rDos.estado} ${rHarina.estado} ${rBotella.estado} cant=${rBotella.json?.lineas?.[0]?.cantidad}`);
 prueba('R3', 'Existe el tipo de insumo "Carnes y embutidos"', psql("SELECT count(*) FROM tipos_material WHERE tma_nombre = 'Carnes y embutidos'") === '1');
+
+// Una bebida de reventa gana existencia al recibir la compra de su botella:
+// la recepción registra sola la tanda 1:1, sin pasar por Producción.
+const catMat = (await panel('GET', '/admin/materiales')).json;
+const uni = (abrev) => catMat.unidades.find((u) => u.abreviatura === abrev).codigo;
+const tipoReventa = catMat.tipos.find((t) => t.nombre === 'Bebidas para reventa').codigo;
+const iva15 = catMat.tarifas.find((t) => n(t.porcentaje) > 0)?.codigo ?? catMat.tarifas[0].codigo;
+const botellaNueva = await panel('POST', '/admin/materiales', {
+  nombre: `Botella de prueba ${marca}`, tipo: tipoReventa, metodo: 'FIFO', iva: iva15, unidadCompra: uni('paca12'), unidadProduccion: uni('u'),
+  perecible: false, minimo: '0',
+});
+const bebida = recetas.productos.find((p) => p.reventa && p.producto !== reventa.producto) ?? reventa;
+const recetaBebida = await panel('PUT', `/admin/recetas/${bebida.producto}/${bebida.tamano}`, { lineas: [{ material: botellaNueva.json?.codigo, cantidad: '1' }] });
+const cantonP = psql('SELECT can_codigo FROM cantones ORDER BY can_codigo LIMIT 1');
+const provB = await panel('POST', '/admin/proveedores', {
+  tipo: '04', identificacion: `179${String(Date.now()).slice(-7)}001`, razonSocial: `Bebidas VF ${marca}`,
+  correo: `bebidas-vf-${marca}@ejemplo.com`, celular: '0991234567', direccion: 'Av. Principal', canton: cantonP, diasCredito: 15,
+});
+const quedaBebida = () => n(psql(`SELECT pta_existencia FROM vw_existencias_productos WHERE pro_codigo = '${bebida.producto}' AND tam_codigo = '${bebida.tamano}'`));
+const ordenesAntes = n(psql('SELECT count(*) FROM ordenes_produccion'));
+const bebidaAntes = quedaBebida();
+const manana = new Date(Date.now() - 5 * 3600e3 + 86400e3).toISOString().slice(0, 10);
+const ocB = await panel('POST', '/admin/ordenes', { proveedor: provB.json?.codigo, entrega: manana,
+  lineas: [{ material: botellaNueva.json?.codigo, cantidad: '1', precio: '6.00' }] });
+const apB = await panel('PUT', `/admin/ordenes/${ocB.json?.codigo}`, { estado: 'Aprobada' });
+const reB = await panel('POST', `/admin/recepciones/${apB.json?.pendiente}`, { lineas: [{ material: botellaNueva.json?.codigo, cantidad: '1' }] });
+const costoTanda = psql(`SELECT orp_costototal FROM vw_costo_produccion WHERE pro_codigo = '${bebida.producto}' AND tam_codigo = '${bebida.tamano}' ORDER BY orp_codigo DESC LIMIT 1`);
+const enBodega = psql(`SELECT mat_existencia FROM vw_existencias_materiales WHERE mat_codigo = '${botellaNueva.json?.codigo}'`);
+prueba('R4', 'Recibir una paca de 12 de la botella de una bebida de reventa la pone a la venta: +12, una tanda de $6.00 y la bodega en 0',
+  botellaNueva.estado === 201 && recetaBebida.estado === 200 && reB.estado === 200 && quedaBebida() === bebidaAntes + 12
+    && n(psql('SELECT count(*) FROM ordenes_produccion')) === ordenesAntes + 1 && n(costoTanda) === 6 && n(enBodega) === 0,
+  `${provB.estado} ${ocB.estado} ${ocB.json?.error ?? ""} ${apB.estado} ${apB.json?.error ?? ""} ${botellaNueva.estado}/${recetaBebida.estado}/${reB.estado} ${bebidaAntes}->${quedaBebida()} costo=${costoTanda} bodega=${enBodega} ${reB.json?.error ?? ''}`);
 
 // ---- G. Lo guardado de la cuenta -----------------------------------------------------
 console.log('\n== Canasta y favoritos en la cuenta');
