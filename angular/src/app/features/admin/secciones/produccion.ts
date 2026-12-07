@@ -1,25 +1,31 @@
-import { ChangeDetectionStrategy, Component, ElementRef, OnInit, inject, input, output, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { dinero } from '../../../core/catalogo/producto';
 import { marcaBonita } from '../../../core/pedido/pedido';
 import { AvisosService } from '../../../core/avisos.service';
-import { Llamada, cargar } from '../comun/admin';
+import { Llamada, cargar, numero } from '../comun/admin';
+import { LineaReceta, consumoDeTanda } from '../comun/inventario';
 import { Seccion } from '../comun/seccion';
 
 // ---- Panel, Producción: las tandas que se hornean -----------------------------------------
 // Como frontend/src/admin/Produccion.jsx. Quien hornea registra lo que ya
 // hizo: qué producto, en qué tamaño y cuántas unidades. La base descuenta de
 // los lotes lo que pide la receta; si algún material no alcanza no se guarda
-// nada y el mensaje dice cuál falta. Una tanda producida ya no se anula. El
-// costo solo lo ve quien tiene reportes.ver.
+// nada y el mensaje dice cuál falta. Antes de registrar, el formulario
+// enseña lo que la tanda sacaría de cada material, lo que no alcanza y lo
+// que quedaría bajo el mínimo (el inventario se descuenta al producir, no al
+// vender). Una tanda producida ya no se anula. El costo solo lo ve quien
+// tiene reportes.ver.
 
 interface DatosProduccion {
   costos: boolean;
-  productos: { producto: string; tamano: string; nombre: string }[];
+  productos: { producto: string; tamano: string; nombre: string; receta: LineaReceta[] }[];
   ordenes: { codigo: string; producto: string; tamano: string; hizo: string; fecha: string; cantidad: number; estado: string; costoTotal: number | null }[];
 }
 
 const enteroBueno = (t: string) => /^\d{1,4}$/.test(t.trim()) && Number(t) >= 1;
+interface Hecha { codigo: string; costoTotal?: number | null; bajoMinimo?: { nombre: string; hay: number; minimo: number; unidad: string }[]; }
 
 @Component({
   selector: 'app-registrar-tanda',
@@ -41,10 +47,30 @@ const enteroBueno = (t: string) => /^\d{1,4}$/.test(t.trim()) && Number(t) >= 1;
                  [attr.aria-invalid]="(api.error() && !esEntero(form.controls.cantidad.value)) || null" />
         </label>
       </div>
+      @if (consumo().length) {
+        <ul class="admin-lista admin-consumo" aria-label="Lo que sacaría de la bodega">
+          @for (c of consumo(); track c.material) {
+            <li>
+              <span>{{ c.nombre }}<small>saca {{ numero(c.necesita) }} {{ c.unidad }} · hay {{ numero(c.hay) }} {{ c.unidad }}</small></span>
+              @if (c.falta > 0) {
+                <span class="admin-estado is-cancelado">Faltan {{ numero(c.falta) }} {{ c.unidad }}</span>
+              } @else if (c.bajoMinimo) {
+                <span class="admin-estado is-abierto">Queda bajo el mínimo</span>
+              }
+            </li>
+          }
+        </ul>
+        @if (noAlcanza()) {
+          <p class="admin-nota" role="status">No alcanza: con lo que hay no se puede registrar esta tanda.</p>
+        } @else if (bajos()) {
+          <p class="admin-nota" role="status">Se puede, pero {{ bajos() === 1 ? 'un material queda' : bajos() + ' materiales quedan' }} bajo el mínimo: toca comprar.</p>
+        }
+      }
       @if (api.error()) { <p id="admin-error-tanda" class="admin-error" role="alert">{{ api.error() }}</p> }
       <div class="admin-acciones">
         <button class="cuenta-pedido-otra admin-guardar" type="submit" [attr.aria-disabled]="api.trabajando() || null">{{ api.trabajando() ? 'Registrando…' : 'Registrar tanda' }}</button>
       </div>
+      @if (resultado()) { <p class="admin-nota" role="status">{{ resultado() }}</p> }
     </form>
   `,
 })
@@ -58,12 +84,28 @@ export class RegistrarTanda implements OnInit {
     cantidad: new FormControl('', { nonNullable: true }),
   });
   protected readonly esEntero = (t: string) => /^\d{1,4}$/.test(t.trim());
+  protected readonly numero = numero;
+  protected readonly resultado = signal('');
+  private readonly valores = signal({ clave: '', cantidad: '' });
+  protected readonly consumo = computed(() => {
+    const v = this.valores();
+    const p = this.productos().find((x) => `${x.producto}|${x.tamano}` === v.clave);
+    return p?.receta ? consumoDeTanda(p.receta, enteroBueno(v.cantidad) ? Number(v.cantidad) : 0) : [];
+  });
+  protected readonly noAlcanza = computed(() => this.consumo().some((c) => c.falta > 0));
+  protected readonly bajos = computed(() => this.consumo().filter((c) => c.bajoMinimo).length);
   private readonly avisos = inject(AvisosService);
   private readonly cantidad = viewChild.required<ElementRef<HTMLElement>>('cantidad');
+  private readonly destroy = inject(DestroyRef);
 
   ngOnInit(): void {
     const p = this.productos()[0];
     this.form.controls.clave.setValue(`${p.producto}|${p.tamano}`);
+    this.valores.set(this.form.getRawValue());
+    this.form.valueChanges.pipe(takeUntilDestroyed(this.destroy)).subscribe(() => {
+      this.valores.set(this.form.getRawValue());
+      this.resultado.set('');
+    });
   }
 
   protected async registrar(): Promise<void> {
@@ -75,14 +117,18 @@ export class RegistrarTanda implements OnInit {
       return;
     }
     const [producto, tamano] = clave.split('|');
-    const hecho = await this.api.hacer('/admin/produccion', 'POST', { producto, tamano, cantidad: Number(cantidad) });
+    const hecho = await this.api.hacer<Hecha>('/admin/produccion', 'POST', { producto, tamano, cantidad: Number(cantidad) });
     if (!hecho) {
       this.cantidad().nativeElement.focus();
       return;
     }
     const nombre = this.productos().find((p) => p.producto === producto && p.tamano === tamano)?.nombre;
-    this.avisos.avisar(`Registraste ${cantidad.trim()} de ${nombre}.`);
+    const d = hecho.datos;
+    const bajos = d.bajoMinimo?.length ? ` Bajo el mínimo: ${d.bajoMinimo.map((b) => `${b.nombre} (${numero(b.hay)} de ${numero(b.minimo)} ${b.unidad})`).join(', ')}.` : '';
+    const costo = d.costoTotal !== null && d.costoTotal !== undefined ? ` Costó ${dinero(+d.costoTotal)}.` : '';
+    this.avisos.avisar(`Registraste ${cantidad.trim()} de ${nombre}.${costo}${bajos}`);
     this.form.controls.cantidad.setValue('');
+    this.resultado.set(`Registraste ${cantidad.trim()} de ${nombre} (${d.codigo}).${costo}${bajos}`);
     this.registrada.emit();
   }
 }
