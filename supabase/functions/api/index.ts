@@ -40,15 +40,22 @@ const responder = (h: HeadersInit, estado: number, cuerpo: unknown) =>
 // Un producto de un solo tamano ("Único") no lleva lista de tamanos: su
 // precio es ese. Con varios, el precio que se ve es el del primero.
 // deno-lint-ignore no-explicit-any
-function aProducto(f: any) {
+function aProducto(f: any, quedan: Map<string, number>) {
   const tamanos = [...f.productos_tamanos]
     .sort((a, b) => a.pta_orden - b.pta_orden)
-    .map((t) => ({ valor: t.tamanos.tam_descripcion, precio: Number(t.pta_precio) }));
+    .map((t) => ({
+      valor: t.tamanos.tam_descripcion, precio: Number(t.pta_precio),
+      existencia: quedan.get(`${f.pro_nombre}|${t.tamanos.tam_descripcion}`) ?? null,
+    }));
   const unico = tamanos.length === 1 && tamanos[0].valor === "Único";
   return {
     nombre: f.pro_nombre,
     categoria: f.categorias.cat_slug,
     precio: tamanos[0].precio,
+    // Cuánto queda hoy (producido - vendido + ajustes); 0 es "Agotado por hoy".
+    // null: no se pudo saber (la página no lo da por agotado; la base mira igual).
+    existencia: unico ? tamanos[0].existencia
+      : tamanos.some((t) => t.existencia === null) ? null : tamanos.reduce((n, t) => n + (t.existencia ?? 0), 0),
     destacado: f.pro_destacado,
     foto: f.pro_foto,
     alt: f.pro_textoalternativo,
@@ -135,6 +142,7 @@ const FALLO = "Algo falló en el servidor. Inténtalo otra vez en un momento.";
 
 // Clave mala, correo que no existe y clave de largo imposible dan esto mismo,
 // para no decir que cuentas existen. Es el texto del sitio React.
+const SIN_VERIFICAR = "Tu cuenta todavía no está verificada. Escribe el código que te enviamos por correo, o pide otro.";
 const NO_ENTRA = "El correo o la contraseña no son correctos. Revisa mayúsculas y minúsculas, o pulsa Mostrar para ver lo que escribiste.";
 // Un hash de algo al azar, solo para gastar lo mismo cuando no hay cuenta.
 const HASH_DE_RELLENO = "$2b$10$XZfZZGsXf9gFgVUjbkUaHeVYeWm9MEuRAau6glA9/dj8JaJ3.uygO";
@@ -186,6 +194,19 @@ async function entrar(h: HeadersInit, cuerpo: any) {
   const n = bytesDe(clave);
   const largoBien = n >= CLAVE_MIN_ENTRAR && n <= CLAVE_MAX;
   const bien = compararClave(largoBien ? clave : "x", f && largoBien ? f.hash : HASH_DE_RELLENO) && !!f && largoBien;
+  // Sin fila propia puede ser una cuenta que todavía no se verificó, o una
+  // que se verificó pero no alcanzó a guardarse en USUARIOS. Lo decide Auth
+  // con la clave: sin la clave bien, se responde lo mismo que siempre.
+  if (!f && largoBien) {
+    const { data: s, error: e } = await authPublica().auth.signInWithPassword({ email: correo, password: clave });
+    if (e?.code === "email_not_confirmed") return responder(h, 403, { error: SIN_VERIFICAR, sinVerificar: true });
+    if (s?.user?.email_confirmed_at) {
+      const c = await completarCuenta(s.user);
+      if (!c) return responder(h, 500, { error: FALLO });
+      try { await anotarAcceso(c.codigo, null); } catch { return responder(h, 500, { error: FALLO }); }
+      return responder(h, 200, await emitirToken(c.codigo_auth, c.codigo, c.roles));
+    }
+  }
   try {
     if (!bien) {
       if (f) await anotarAcceso(f.codigo, "CLA");
@@ -199,7 +220,7 @@ async function entrar(h: HeadersInit, cuerpo: any) {
     const { data: auth } = await base.auth.admin.getUserById(f.codigo_auth);
     if (!auth.user?.email_confirmed_at) {
       await anotarAcceso(f.codigo, "NVE");
-      return responder(h, 403, { error: "Verifica tu correo antes de entrar." });
+      return responder(h, 403, { error: SIN_VERIFICAR, sinVerificar: true });
     }
     const acceso = await anotarAcceso(f.codigo, null);
     if (acceso.acc_motivo === "BLO") {
@@ -287,6 +308,37 @@ async function registrar(h: HeadersInit, cuerpo: any) {
   return responder(h, 202, { correo: d.correo });
 }
 
+// La fila en USUARIOS de una cuenta de Auth ya verificada, con los datos que
+// esperan en user_metadata (FN_USUARIOS_GUARDAR no repite si ya existe). Sirve
+// para el registro y para el caso borde de una cuenta que se verificó pero no
+// alcanzó a guardarse: al entrar o al recuperar la clave se completa.
+// deno-lint-ignore no-explicit-any
+async function completarCuenta(user: any) {
+  const m = user.user_metadata ?? {};
+  const partes = partirNombre(String(m.nombre ?? "").trim().replace(/\s+/g, " "));
+  const { error } = await base.rpc("fn_usuarios_guardar", {
+    p_auth: user.id, p_correo: user.email!,
+    p_nombres: m.nombres ?? partes.nombres, p_apellidos: m.apellidos ?? partes.apellidos,
+    p_celular: `0${m.telefono ?? ""}`,
+  });
+  if (error) return null;
+  const { data, error: falla } = await base.rpc("fn_credencial_de", { p_correo: user.email!.toLowerCase() }).maybeSingle();
+  // deno-lint-ignore no-explicit-any
+  return falla ? null : (data as any);
+}
+
+// POST /auth/reenviar { correo }: otro código para verificar la cuenta, sin
+// la contraseña. Siempre 202 y el mismo texto, exista o no la cuenta.
+// deno-lint-ignore no-explicit-any
+async function reenviar(h: HeadersInit, cuerpo: any) {
+  const correo = typeof cuerpo?.correo === "string" ? cuerpo.correo.trim().toLowerCase() : "";
+  if (correo.length > 254 || !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(correo)) return responder(h, 400, { error: "Revisa el correo." });
+  const { error } = await authPublica().auth.resend({ type: "signup", email: correo });
+  if (error?.code === "over_email_send_rate_limit" || error?.code === "over_request_rate_limit") return fallaAuth(h, error);
+  if (error) console.error(`auth: reenviar no envio: ${error.code ?? error.status}`);
+  return responder(h, 202, { mensaje: "Si el correo tiene una cuenta sin verificar, te enviamos otro código de 6 cifras." });
+}
+
 // POST /auth/verificar: el codigo bueno confirma el correo en Auth; despues
 // FN_USUARIOS_GUARDAR crea la fila (el trigger pone Cliente y copia el hash
 // AUT) y se devuelve el token propio.
@@ -302,19 +354,9 @@ async function verificarRegistro(h: HeadersInit, cuerpo: any) {
   if (error || !data.user) return error?.status && error.status < 500 ? responder(h, 400, { error: CODIGO_MAL }) : fallaAuth(h, error);
 
   // Si la cuenta se creo en el sitio React, solo trae "nombre" y "telefono".
-  const m = data.user.user_metadata ?? {};
-  const partes = partirNombre(String(m.nombre ?? "").trim().replace(/\s+/g, " "));
-  const { error: fallaGuardar } = await base.rpc("fn_usuarios_guardar", {
-    p_auth: data.user.id, p_correo: data.user.email!,
-    p_nombres: m.nombres ?? partes.nombres, p_apellidos: m.apellidos ?? partes.apellidos,
-    p_celular: `0${m.telefono ?? ""}`,
-  });
-  if (fallaGuardar) return responder(h, 500, { error: FALLO });
-
-  const { data: f, error: fallaCredencial } = await base.rpc("fn_credencial_de", { p_correo: correo }).maybeSingle();
-  // deno-lint-ignore no-explicit-any
-  const c = f as any;
-  if (fallaCredencial || !c) return responder(h, 500, { error: FALLO });
+  // Si guardar falla aqui, la cuenta ya esta verificada: se completa al entrar.
+  const c = await completarCuenta(data.user);
+  if (!c) return responder(h, 500, { error: FALLO });
   return responder(h, 201, await emitirToken(c.codigo_auth, c.codigo, c.roles));
 }
 
@@ -379,25 +421,75 @@ async function pedirRecuperar(h: HeadersInit, cuerpo: any) {
   return responder(h, 202, { mensaje: RECUPERAR_ENVIADO });
 }
 
-// POST /auth/recuperar/verificar { correo, codigo, claveNueva }
+// El permiso para poner la clave nueva: HS256 con el mismo secreto, pero con
+// otra audiencia, así que no sirve como sesión (quienLlamaPropio exige
+// AUDIENCIA) ni dura más de 10 minutos.
+const AUDIENCIA_RECUPERAR = "el-tradicional-recuperar";
+async function permisoRecuperar(id: string, correo: string) {
+  const ahora = Math.floor(Date.now() / 1000);
+  return await new SignJWT({ correo })
+    .setProtectedHeader({ alg: "HS256", typ: "JWT" })
+    .setIssuer(EMISOR).setAudience(AUDIENCIA_RECUPERAR).setSubject(id)
+    .setIssuedAt(ahora).setExpirationTime(ahora + 600)
+    .sign(SECRETO_API);
+}
+
+// POST /auth/recuperar/comprobar { correo, codigo } -> { permiso }: el código
+// se comprueba antes de pedir la clave nueva.
+// deno-lint-ignore no-explicit-any
+async function comprobarRecuperar(h: HeadersInit, cuerpo: any) {
+  const correo = typeof cuerpo?.correo === "string" ? cuerpo.correo.trim().toLowerCase() : "";
+  const codigo = typeof cuerpo?.codigo === "string" ? cuerpo.codigo.trim() : "";
+  if (!correo) return responder(h, 400, { error: "Escribe tu correo." });
+  if (!/^\d{6}$/.test(codigo)) return responder(h, 400, { error: "El código tiene 6 cifras." });
+  if (SECRETO_API.length === 0) return responder(h, 500, { error: FALLO });
+  const { data, error } = await authPublica().auth.verifyOtp({ email: correo, token: codigo, type: "recovery" });
+  if (error || !data.user) return error?.status && error.status < 500 ? responder(h, 400, { error: CODIGO_MAL }) : fallaAuth(h, error);
+  return responder(h, 200, { permiso: await permisoRecuperar(data.user.id, correo) });
+}
+
+// POST /auth/recuperar/verificar { correo, permiso, claveNueva } (o, como
+// antes, { correo, codigo, claveNueva } en un solo paso)
 // deno-lint-ignore no-explicit-any
 async function recuperar(h: HeadersInit, cuerpo: any) {
   const correo = typeof cuerpo?.correo === "string" ? cuerpo.correo.trim().toLowerCase() : "";
   const codigo = typeof cuerpo?.codigo === "string" ? cuerpo.codigo.trim() : "";
+  const permiso = typeof cuerpo?.permiso === "string" ? cuerpo.permiso : "";
   const nueva = typeof cuerpo?.claveNueva === "string" ? cuerpo.claveNueva : "";
   if (!correo) return responder(h, 400, { error: "Escribe tu correo." });
-  if (!/^\d{6}$/.test(codigo)) return responder(h, 400, { error: "El código tiene 6 cifras." });
+  if (!permiso && !/^\d{6}$/.test(codigo)) return responder(h, 400, { error: "El código tiene 6 cifras." });
   const fallaNueva = fallaClaveNueva(nueva);
   if (fallaNueva) return responder(h, 400, { error: fallaNueva });
   if (SECRETO_API.length === 0) return responder(h, 500, { error: FALLO });
 
-  const { data, error } = await authPublica().auth.verifyOtp({ email: correo, token: codigo, type: "recovery" });
-  if (error || !data.user) return error?.status && error.status < 500 ? responder(h, 400, { error: CODIGO_MAL }) : fallaAuth(h, error);
+  // deno-lint-ignore no-explicit-any
+  let usuarioAuth: any;
+  if (permiso) {
+    try {
+      const { payload } = await jwtVerify(permiso, SECRETO_API, {
+        algorithms: ["HS256"], issuer: EMISOR, audience: AUDIENCIA_RECUPERAR, requiredClaims: ["sub", "exp"],
+      });
+      if (payload.correo !== correo) throw new Error("otro correo");
+      const { data: u, error: e } = await base.auth.admin.getUserById(payload.sub!);
+      if (e || !u.user) throw new Error("sin cuenta");
+      usuarioAuth = u.user;
+    } catch {
+      return responder(h, 400, { error: "Pasaron más de 10 minutos desde el código. Pide otro." });
+    }
+  } else {
+    const { data, error } = await authPublica().auth.verifyOtp({ email: correo, token: codigo, type: "recovery" });
+    if (error || !data.user) return error?.status && error.status < 500 ? responder(h, 400, { error: CODIGO_MAL }) : fallaAuth(h, error);
+    usuarioAuth = data.user;
+  }
 
   const { data: fila, error: fallaFila } = await base.rpc("fn_credencial_de", { p_correo: correo }).maybeSingle();
   // deno-lint-ignore no-explicit-any
-  const f = fila as any;
-  if (fallaFila || !f) return responder(h, 500, { error: FALLO });
+  let f = fila as any;
+  if (fallaFila) return responder(h, 500, { error: FALLO });
+  // Caso borde: la cuenta está en Auth pero no en USUARIOS. Se completa
+  // antes de cambiar la clave, y el código no se pierde.
+  if (!f) f = await completarCuenta(usuarioAuth);
+  if (!f) return responder(h, 500, { error: FALLO });
   if (!f.activo) return responder(h, 403, { error: "Esta cuenta está desactivada." });
   // Solo despues del codigo bueno se compara con la actual: antes diria a
   // cualquiera si una clave es la de una cuenta.
@@ -455,19 +547,27 @@ Deno.serve(async (req) => {
   if (req.method === "GET" && ruta === "/productos") {
     // El catalogo sale del ORM (orm.ts): modelos y relaciones, no SQL a mano.
     let data;
+    const quedan = new Map<string, number>();
     try {
-      data = await catalogoConOrm();
+      const [filas, existencias] = await Promise.all([catalogoConOrm(), base.rpc("fn_tienda_existencias")]);
+      data = filas;
+      // Sin la existencia el catálogo sale igual: no se cae la tienda por eso.
+      if (existencias.error) console.error(`productos: sin existencia: ${existencias.error.code}`);
+      for (const e of (existencias.data ?? []) as { producto: string; tamano: string; existencia: number }[]) {
+        quedan.set(`${e.producto}|${e.tamano}`, Number(e.existencia));
+      }
     } catch (e) {
       return responder(h, 500, { error: (e as Error).message });
     }
 
     // Se responde con la misma forma que data/productos.json, para que la
     // pagina no tenga que saber como se llaman las columnas de la base.
-    const productos = data.map(aProducto);
+    const productos = data.map((f) => aProducto(f, quedan));
     return new Response(JSON.stringify({ productos }), {
       status: 200,
-      // El navegador puede reusar la respuesta un minuto sin volver a pedirla.
-      headers: { ...h, "Cache-Control": "public, max-age=60" },
+      // Con la existencia adentro, el navegador la reusa solo 20 s. Si en
+      // ese rato se agota, la base rechaza el pedido igual.
+      headers: { ...h, "Cache-Control": "public, max-age=20" },
     });
   }
 
@@ -486,6 +586,12 @@ Deno.serve(async (req) => {
   }
   if (req.method === "POST" && ruta === "/auth/recuperar") {
     return pedirRecuperar(h, await req.json().catch(() => null));
+  }
+  if (req.method === "POST" && ruta === "/auth/reenviar") {
+    return reenviar(h, await req.json().catch(() => null));
+  }
+  if (req.method === "POST" && ruta === "/auth/recuperar/comprobar") {
+    return comprobarRecuperar(h, await req.json().catch(() => null));
   }
   if (req.method === "POST" && ruta === "/auth/recuperar/verificar") {
     return recuperar(h, await req.json().catch(() => null));
@@ -529,6 +635,26 @@ Deno.serve(async (req) => {
       });
       if (fallaGuardar) return responder(h, 500, { error: fallaGuardar.message });
       return responder(h, req.method === "POST" ? 201 : 200, aCuenta(guardada, auth.user));
+    }
+  }
+
+  // GET /cuenta/guardado -> { canasta, predeterminada, favoritos }
+  // PUT /cuenta/guardado { canasta?, predeterminada?, favoritos? } -> lo guarda
+  // (la base revisa cada línea). Así la cuenta los tiene en cualquier equipo.
+  if (ruta === "/cuenta/guardado") {
+    const usuario = await quienLlama(req);
+    if (!usuario) return responder(h, 401, { error: "Inicia sesión otra vez." });
+    if (req.method === "GET") {
+      const { data, error } = await base.rpc("fn_cuenta_guardado", { p_auth: usuario.id });
+      if (error) return responder(h, 500, { error: FALLO });
+      return responder(h, 200, data ?? { canasta: [], predeterminada: [], favoritos: [] });
+    }
+    if (req.method === "PUT") {
+      const c = await req.json().catch(() => null);
+      if (!c || typeof c !== "object" || Array.isArray(c)) return responder(h, 400, { error: "No se entendió lo que había que guardar." });
+      const { data, error } = await base.rpc("fn_cuenta_guardar", { p_auth: usuario.id, p_datos: c });
+      if (error) return responder(h, error.code === "22023" ? 400 : error.code === "42501" ? 401 : 500, { error: error.code === "22023" ? error.message : FALLO });
+      return responder(h, 200, data);
     }
   }
 
@@ -620,6 +746,10 @@ Deno.serve(async (req) => {
     const proveedor = ruta.match(/^\/admin\/proveedores\/(PVD\d{7})$/);
     if (req.method === "PUT" && proveedor) {
       const c = await req.json().catch(() => null);
+      // { razonSocial?, correo?, telefono?, celular?, direccion?, canton? } -> sus datos de contacto.
+      if (c && typeof c === "object" && ["razonSocial", "correo", "telefono", "celular", "direccion", "canton"].some((k) => k in c)) {
+        return llamar("fn_admin_proveedor_editar", { p_proveedor: proveedor[1], p_datos: c });
+      }
       if (Number.isInteger(c?.diasCredito) && c?.activo === undefined) {
         return llamar("fn_admin_proveedor_condiciones", { p_proveedor: proveedor[1], p_dias: c.diasCredito });
       }
@@ -838,9 +968,26 @@ Deno.serve(async (req) => {
     // FACTURAS y CLIENTES (facturas.anular, solo el Administrador).
     // GET /admin/facturas -> { facturas, clientes }
     if (req.method === "GET" && ruta === "/admin/facturas") return llamar("fn_admin_facturas", {});
-    // POST /admin/facturas/FAC0000001/anular -> anula la factura (crea el asiento contrario).
+    // POST /admin/facturas/FAC0000001/anular { motivo } -> anula la factura (crea el asiento contrario).
     const factura = ruta.match(/^\/admin\/facturas\/(FAC\d{7})\/anular$/);
-    if (req.method === "POST" && factura) return llamar("fn_admin_factura_anular", { p_factura: factura[1] });
+    if (req.method === "POST" && factura) {
+      const c = await req.json().catch(() => null);
+      // El panel React (sin cambios de interfaz) no manda motivo: sin la clave
+      // se guarda uno fijo. Si viene "motivo", tiene que estar escrito.
+      const motivo = c && "motivo" in c ? (typeof c.motivo === "string" ? c.motivo : "") : "Anulada desde el panel anterior, sin motivo escrito.";
+      return llamar("fn_admin_factura_anular", { p_factura: factura[1], p_motivo: motivo });
+    }
+
+    // POST /admin/productos/PRO001/TAM001/ajuste { cantidad, motivo } -> ajusta la existencia
+    // (pan dañado, conteo); nunca la deja bajo 0.
+    const ajusteProducto = ruta.match(/^\/admin\/productos\/(PRO\d{3})\/(TAM\d{3})\/ajuste$/);
+    if (req.method === "POST" && ajusteProducto) {
+      const c = await req.json().catch(() => null);
+      if (!Number.isInteger(c?.cantidad) || typeof c?.motivo !== "string") return responder(h, 400, { error: "Faltan la cantidad y el motivo." });
+      return llamar("fn_admin_producto_ajustar", {
+        p_producto: ajusteProducto[1], p_tamano: ajusteProducto[2], p_cantidad: c.cantidad, p_motivo: c.motivo,
+      }, 201);
+    }
 
     // PUT /admin/pedidos/ET-XXXX { estado } -> pasa el pedido a ese estado.
     const pedido = ruta.match(/^\/admin\/pedidos\/(ET-[A-Z0-9]{4})$/);

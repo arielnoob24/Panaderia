@@ -12,7 +12,8 @@
     "apagar": "supabase stop",
     "probar-inventario": "node inventario.mjs",
     "probar-ligar": "node ligar-cuenta.mjs",
-    "probar-produccion": "node produccion-receta.mjs"
+    "probar-produccion": "node produccion-receta.mjs",
+    "probar-venta": "node venta-factura.mjs"
   },
   "devDependencies": {
     "bcryptjs": "3.0.2",
