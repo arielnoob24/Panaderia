@@ -15,6 +15,10 @@ import { EquipoAdmin } from './secciones/equipo';
 import { FacturasAdmin } from './secciones/facturas';
 import { NominaAdmin } from './secciones/nomina';
 import { ContabilidadAdmin } from './secciones/contabilidad';
+import { KardexAdmin } from './secciones/kardex';
+import { InsumosAdmin } from './secciones/insumos';
+import { RecetasAdmin } from './secciones/recetas';
+import { PagosAdmin } from './secciones/pagos';
 
 // ---- /admin: el panel de quien atiende el local ------------------------------------------
 // Como frontend/src/admin/Panel.jsx. Cada pestaña sale solo si el rol tiene
@@ -29,6 +33,7 @@ import { ContabilidadAdmin } from './secciones/contabilidad';
   imports: [
     MarcoCuenta, RouterLink, AvisoSinPanel, ResumenAdmin, PedidosAdmin, ProductosAdmin, InventarioAdmin, ComprasAdmin,
     BodegaAdmin, ProduccionAdmin, AjustesAdmin, EquipoAdmin, FacturasAdmin, NominaAdmin, ContabilidadAdmin,
+    KardexAdmin, InsumosAdmin, RecetasAdmin, PagosAdmin,
   ],
   templateUrl: './panel.html',
 })

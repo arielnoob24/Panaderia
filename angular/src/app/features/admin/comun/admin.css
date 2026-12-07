@@ -149,3 +149,25 @@ app-seccion { display: block; }
 .admin-orden-lineas small, .admin-recibidas small { display: block; color: var(--horno-suave); font: .8rem/1.4 Arial, sans-serif; }
 .admin-linea-recibir { margin-bottom: .6rem; }
 .admin-lineas-recibir { margin: .6rem 0; }
+
+/* Inventario por insumos (SRS de diciembre): tablas del kárdex, recetas,
+   líneas de la orden de compra y lo que saca una tanda. Mismos filetes,
+   colores y letra que el resto; las cifras alineadas a la derecha. */
+.admin-ayuda { color: var(--horno-suave); font: 400 .8rem/1.4 Arial, sans-serif; }
+.admin-linea-oc, .admin-linea-receta { margin-bottom: .6rem; align-items: end; }
+.admin-linea-oc small { display: block; color: var(--horno-suave); font: 400 .8rem/1.4 Arial, sans-serif; }
+.admin-lineas-receta { margin: .6rem 0; }
+.admin-consumo, .admin-orden-pagos, .admin-abonos, .admin-otras { margin: .6rem 0; }
+.admin-consumo li::before, .admin-orden-pagos li::before, .admin-abonos li::before, .admin-otras li::before { content: none; }
+.admin-consumo small, .admin-orden-pagos small, .admin-abonos small, .admin-otras small { display: block; color: var(--horno-suave); font: .8rem/1.4 Arial, sans-serif; }
+.admin-orden-pagos li { align-items: center; }
+.admin-tabla-caja { overflow-x: auto; margin: 0 0 1rem; border: 1px solid var(--masa-linea); border-radius: var(--r-chip); }
+.admin-tabla-caja:focus-visible { outline: 3px solid var(--horno); outline-offset: 2px; box-shadow: 0 0 0 5px var(--ambar); }
+.admin-tabla { width: 100%; border-collapse: collapse; color: var(--horno); font: .88rem/1.35 Arial, sans-serif; }
+.admin-tabla th, .admin-tabla td { padding: .5rem .6rem; border-bottom: 1px solid var(--masa-linea); text-align: left; vertical-align: top; white-space: nowrap; }
+.admin-tabla .is-texto { min-width: 9rem; white-space: normal; }
+.admin-tabla thead th { background: var(--masa); font-weight: 700; font-size: .78rem; letter-spacing: .04em; text-transform: uppercase; }
+.admin-tabla tbody th { font-weight: 700; }
+.admin-tabla small { display: block; color: var(--horno-suave); font-weight: 400; font-size: .78rem; }
+.admin-tabla .is-cifra { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.admin-tabla tbody tr:last-child > * { border-bottom: 0; }

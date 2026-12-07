@@ -4,9 +4,9 @@
 //
 // Crea dos cuentas en la base LOCAL: una que pasa a Administrador (con SQL en
 // el contenedor de la base local, nunca en producción) y una de cliente. Con
-// la del Administrador abre las 12 pestañas y recorre el flujo de compras
+// la del Administrador abre las 16 pestañas y recorre el flujo de compras
 // (proveedor, lo que vende, orden, aprobar con su confirmación, recibir en
-// bodega), mueve un pedido, guarda un producto y deja una pregunta con
+// bodega, la orden de pago que deja y pagarla, y su entrada en el kárdex), mueve un pedido, guarda un producto y deja una pregunta con
 // Escape (el foco vuelve al botón). Con la de cliente, /admin dice que no.
 import { SITIO, abrirNavegador, cuentaNueva, ok, psql, terminar } from './comun.mjs';
 
@@ -52,12 +52,12 @@ try {
   ok(await pagina.locator('header.site-header').count() === 1, 'el panel va con la cabecera, como en React');
   ok(await pagina.locator('h1').innerText() === 'Panel', 'h1 "Panel"');
   ok(await pagina.title() === 'Resumen | Panel | El Tradicional', `título de la pestaña: ${await pagina.title()}`);
-  ok(await pagina.locator('.admin-pestana').count() === 12, 'las 12 pestañas del Administrador');
+  ok(await pagina.locator('.admin-pestana').count() === 16, 'las 16 pestañas del Administrador');
   ok((await pagina.locator('.admin-rol').innerText()) === 'Entraste como administrador.', 'dice el rol');
 
   console.log('== Cada pestaña carga');
   for (const [id, titulo] of [['resumen', 'Cómo va el día'], ['pedidos', 'Pedidos'], ['productos', 'Productos'], ['inventario', 'Inventario'],
-    ['compras', 'Compras'], ['bodega', 'Bodega'], ['produccion', 'Producción'], ['ajustes', 'Ajustes'], ['equipo', 'Equipo'],
+    ['kardex', 'Kárdex'], ['insumos', 'Insumos'], ['recetas', 'Recetas'], ['compras', 'Compras'], ['pagos', 'Pagos'], ['bodega', 'Bodega'], ['produccion', 'Producción'], ['ajustes', 'Ajustes'], ['equipo', 'Equipo'],
     ['facturas', 'Facturas'], ['nomina', 'Nómina'], ['contabilidad', 'Contabilidad']]) {
     await pagina.locator(`a.admin-pestana[href="/admin/${id}"]`).click();
     await enRuta(`/admin/${id}`);
@@ -92,7 +92,7 @@ try {
   await pagina.getByRole('button', { name: 'Crear orden' }).click();
   // La orden nueva sale arriba de la lista de órdenes.
   const primera = pagina.locator('app-ordenes li.admin-material').first();
-  await primera.locator('.admin-estado', { hasText: 'Abierta' }).waitFor();
+  await primera.locator('.admin-estado', { hasText: 'Borrador' }).waitFor();
   const codigoOrden = await primera.locator('h4').innerText();
   const orden = pagina.locator('app-ordenes li.admin-material', { has: pagina.locator('h4', { hasText: codigoOrden }) });
   await orden.getByRole('button', { name: `Aprobar la orden ${codigoOrden}` }).click();
@@ -104,8 +104,9 @@ try {
   ok(await foco() === `Aprobar la orden ${codigoOrden}`, 'Escape lo deja y el foco vuelve a "Aprobar"');
   await orden.getByRole('button', { name: `Aprobar la orden ${codigoOrden}` }).click();
   await pagina.getByRole('button', { name: `Sí, aprobar la ${codigoOrden}` }).click();
-  await orden.locator('.admin-estado', { hasText: 'Aprobada' }).waitFor();
-  ok(true, `la orden ${codigoOrden} quedó aprobada`);
+  await orden.locator('.admin-estado', { hasText: 'Emitida' }).waitFor();
+  ok(true, `la orden ${codigoOrden} quedó aprobada (Emitida)`);
+  const totalOrden = await orden.locator('.admin-pedido-total').innerText();
 
   console.log('== Bodega: recibirla');
   await pagina.locator('a.admin-pestana[href="/admin/bodega"]').click();
@@ -115,6 +116,31 @@ try {
   await recibir.waitFor({ state: 'detached' });
   ok(await pagina.locator('.admin-recibidas li', { hasText: codigoOrden }).count() === 1, 'pasa a "Recibido hace poco"');
   ok(await pagina.evaluate(() => document.activeElement?.id) === 'admin-bodega-titulo', 'el foco va al título de Bodega');
+
+  console.log('== Pagos: la orden de pago que dejó la recepción, y pagarla');
+  await pagina.locator('a.admin-pestana[href="/admin/pagos"]').click();
+  await seccionLista('Pagos');
+  const op = pagina.locator('li.admin-material', { hasText: codigoOrden });
+  ok(await op.locator('.admin-estado', { hasText: 'Pendiente' }).count() === 1, 'la recepción dejó su orden de pago, Pendiente');
+  ok((await op.locator('.admin-pedido-total').innerText()) === totalOrden, `por el total de la orden con su IVA (${totalOrden})`);
+  await op.getByRole('button', { name: /Registrar un pago de OPA/ }).click();
+  await op.getByRole('button', { name: 'Pagar' }).click();
+  await pagina.waitForTimeout(200);
+  ok(await foco() === `Sí, pagar ${totalOrden}`, 'pide confirmar y el foco va al "Sí"');
+  await pagina.keyboard.press('Enter');
+  await op.waitFor({ state: 'detached' });
+  ok(await pagina.evaluate(() => document.activeElement?.id) === 'admin-pagos-titulo', 'pagada sale de "Por pagar" y el foco va al título');
+  await pagina.locator('.admin-filtro', { hasText: 'Todas' }).click();
+  const pagada = pagina.locator('li.admin-material', { hasText: codigoOrden }).locator('.admin-estado', { hasText: 'Pagado' });
+  ok(await pagada.waitFor().then(() => true, () => false), 'en "Todas" está Pagado');
+
+  console.log('== Kárdex: la entrada de la compra');
+  await pagina.locator('a.admin-pestana[href="/admin/kardex"]').click();
+  await seccionLista('Kárdex');
+  await pagina.getByLabel('Tipo').selectOption('Compra');
+  await pagina.getByRole('button', { name: 'Filtrar' }).click();
+  await pagina.locator('.admin-tabla tbody tr', { hasText: codigoOrden }).first().waitFor();
+  ok(true, `el kárdex tiene la entrada de ${codigoOrden}`);
 
   console.log('== Pedidos: mover uno y dejar la cancelación con Escape');
   await pagina.locator('a.admin-pestana[href="/admin/pedidos"]').click();

@@ -123,7 +123,7 @@ for (const [ancho, alto] of [[1280, 900], [390, 844]]) {
   await salir();
 
   await entrar(admin);
-  for (const seccion of ['', 'pedidos', 'productos', 'inventario', 'compras', 'bodega', 'produccion', 'ajustes', 'equipo', 'facturas', 'nomina', 'contabilidad']) {
+  for (const seccion of ['', 'pedidos', 'productos', 'inventario', 'kardex', 'insumos', 'recetas', 'compras', 'pagos', 'bodega', 'produccion', 'ajustes', 'equipo', 'facturas', 'nomina', 'contabilidad']) {
     await ir(`/admin${seccion ? '/' + seccion : ''}`);
     await pagina.locator('h2.admin-titulo').first().waitFor();
     await pagina.locator('.admin-vacio[role="status"]').waitFor({ state: 'detached' }).catch(() => {});
