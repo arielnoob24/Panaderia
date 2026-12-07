@@ -6,7 +6,9 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRe
 // dejarlo". Al aparecer, el foco va al "Sí". Escape o "No" lo dejan como
 // estaba y avisan con dejar(true), para que el foco vuelva al botón que lo
 // armó; salir del grupo con el Tab lo deja sin mover el foco (dejar(false)).
-// Con "espera" se retira solo a los tantos milisegundos.
+// Con "espera" se retira solo a los tantos milisegundos. Lo que se le pone
+// dentro (un campo, como el motivo de anular) va entre la pregunta y los
+// botones, dentro del grupo; si lleva data-primero, el foco va ahí.
 @Component({
   selector: 'app-confirma',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -19,6 +21,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRe
   },
   template: `
     <p>{{ texto() }}</p>
+    <ng-content />
     <button #botonSi type="button" [class]="peligro() ? 'admin-confirmar is-cancelar' : 'admin-confirmar'"
             [attr.aria-disabled]="trabajando() || null" (click)="confirmar.emit()">{{ si() }}</button>
     <button type="button" class="admin-no" (click)="dejar.emit(true)">{{ no() }}</button>
@@ -40,7 +43,8 @@ export class Confirma {
 
   constructor() {
     afterNextRender(() => {
-      this.boton().nativeElement.focus();
+      const primero = this.host.nativeElement.querySelector<HTMLElement>('[data-primero]');
+      (primero ?? this.boton().nativeElement).focus();
       if (this.espera()) {
         const id = setTimeout(() => this.dejar.emit(true), this.espera());
         this.parar = () => clearTimeout(id);

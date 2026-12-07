@@ -10,7 +10,7 @@ import { Confirma } from '../comun/confirma';
 // ---- Panel, Equipo: los empleados y quién entra al panel -----------------------------------
 // Como frontend/src/admin/Equipo.jsx. Solo el Administrador: dar de alta a un
 // empleado (la base revisa cédula, correo, celular y edad), cambiarle el
-// cargo o el sueldo, y darle o quitarle el acceso al panel ligando su cuenta
+// cargo, el sueldo o el cantón donde vive, y darle o quitarle el acceso al panel ligando su cuenta
 // del sitio con el rol Empleado o Administrador. Dar de baja le quita el
 // acceso. Nadie se quita el acceso ni se cambia el rol a sí mismo: esos
 // botones no salen en la ficha propia, y la API también lo niega; sí puede
@@ -20,6 +20,7 @@ interface Opcion { codigo: string; nombre: string; }
 interface Empleado {
   codigo: string; nombre: string; activo: boolean; cargo: string; cargoCodigo: string; contrato: string; sueldo: number;
   cedula: string; correo: string; celular: string;
+  canton?: string; cantonCodigo?: string;
   cuentas: { correo: string; rol: string; activa: boolean }[];
 }
 interface DatosEquipo { empleados: Empleado[]; cargos: Opcion[]; cantones: Opcion[]; }
@@ -139,7 +140,7 @@ type Pregunta = { tipo: 'baja'; origen: string } | { tipo: 'quitar'; correo: str
         <button class="admin-ver-mov" type="button" data-origen="acceso" [attr.aria-expanded]="abierto() === 'acceso'"
                 [attr.aria-label]="'Dar acceso al panel a ' + e().nombre" (click)="abrir('acceso')">{{ e().cuentas.length ? 'Dar acceso a otra cuenta' : 'Dar acceso' }}</button>
         <button class="admin-ver-mov" type="button" data-origen="datos" [attr.aria-expanded]="abierto() === 'datos'"
-                [attr.aria-label]="'Cambiar el cargo o el sueldo de ' + e().nombre" (click)="abrir('datos')">Cargo y sueldo</button>
+                [attr.aria-label]="'Cambiar el cargo, el sueldo o el cantón de ' + e().nombre" (click)="abrir('datos')">Cargo, sueldo y cantón</button>
         @if (!esYo()) {
           <button class="admin-cancelar" type="button" data-origen="baja" [attr.aria-disabled]="api.trabajando() || null"
                   [attr.aria-label]="'Dar de baja a ' + e().nombre" (click)="armar({ tipo: 'baja', origen: 'baja' })">Dar de baja</button>
@@ -159,11 +160,14 @@ type Pregunta = { tipo: 'baja'; origen: string } | { tipo: 'quitar'; correo: str
     }
     @if (abierto() === 'datos') {
       <form class="admin-campos admin-vende-form" [formGroup]="datos" (ngSubmit)="guardarDatos()" (input)="api.error.set('')" (change)="api.error.set('')"
-            novalidate [attr.aria-label]="'Cargo y sueldo de ' + e().nombre">
+            novalidate [attr.aria-label]="'Cargo, sueldo y cantón de ' + e().nombre">
         <label class="admin-campo"><span>Cargo</span>
           <select formControlName="cargo">@for (c of cargos(); track c.codigo) { <option [value]="c.codigo">{{ c.nombre }}</option> }</select>
         </label>
         <label class="admin-campo"><span>Sueldo mensual ($)</span><input type="text" inputmode="decimal" formControlName="sueldo" /></label>
+        <label class="admin-campo"><span>Cantón donde vive</span>
+          <select formControlName="canton">@for (c of cantones(); track c.codigo) { <option [value]="c.codigo">{{ c.nombre }}</option> }</select>
+        </label>
         <button class="cuenta-pedido-otra admin-guardar" type="submit" [attr.aria-disabled]="api.trabajando() || null">Guardar</button>
       </form>
     }
@@ -180,6 +184,7 @@ type Pregunta = { tipo: 'baja'; origen: string } | { tipo: 'quitar'; correo: str
 export class EmpleadoItem implements OnInit {
   readonly e = input.required<Empleado>();
   readonly cargos = input.required<Opcion[]>();
+  readonly cantones = input<Opcion[]>([]);
   readonly miCorreo = input('');
   readonly cambio = output<Empleado>();
 
@@ -187,7 +192,7 @@ export class EmpleadoItem implements OnInit {
   protected readonly abierto = signal<'acceso' | 'datos' | null>(null);
   protected readonly pregunta = signal<Pregunta | null>(null);
   protected readonly acceso = new FormGroup({ correo: texto(), rol: texto('Empleado') });
-  protected readonly datos = new FormGroup({ cargo: texto(), sueldo: texto() });
+  protected readonly datos = new FormGroup({ cargo: texto(), sueldo: texto(), canton: texto() });
   protected readonly esYo = computed(() => this.e().cuentas.some((c) => c.correo === this.miCorreo()));
   protected readonly dinero = dinero;
   private readonly avisos = inject(AvisosService);
@@ -195,7 +200,7 @@ export class EmpleadoItem implements OnInit {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   ngOnInit(): void {
-    this.datos.setValue({ cargo: this.e().cargoCodigo, sueldo: Number(this.e().sueldo).toFixed(2) });
+    this.datos.setValue({ cargo: this.e().cargoCodigo, sueldo: Number(this.e().sueldo).toFixed(2), canton: this.e().cantonCodigo ?? '' });
   }
 
   protected abrir(cual: 'acceso' | 'datos'): void {
@@ -222,9 +227,10 @@ export class EmpleadoItem implements OnInit {
   }
 
   protected guardarDatos(): void {
-    const { cargo, sueldo } = this.datos.getRawValue();
+    const { cargo, sueldo, canton } = this.datos.getRawValue();
     const e = this.e();
-    void this.llamar(`/admin/equipo/${e.codigo}`, 'PUT', { cargo, sueldo: sueldo.trim().replace(',', '.') }, `Guardaste a ${e.nombre}.`);
+    void this.llamar(`/admin/equipo/${e.codigo}`, 'PUT', { cargo, sueldo: sueldo.trim().replace(',', '.'), ...(canton ? { canton } : {}) },
+      `Guardaste a ${e.nombre}.`);
   }
 
   protected armar(p: Pregunta): void {
@@ -270,7 +276,7 @@ export class EmpleadoItem implements OnInit {
         <h3 class="admin-subtitulo">Empleados</h3>
         <ul class="admin-materiales">
           @for (e of d.empleados; track e.codigo) {
-            <li app-empleado [e]="e" [cargos]="d.cargos" [miCorreo]="miCorreo()" (cambio)="reemplazar($event)"></li>
+            <li app-empleado [e]="e" [cargos]="d.cargos" [cantones]="d.cantones" [miCorreo]="miCorreo()" (cambio)="reemplazar($event)"></li>
           }
         </ul>
       }

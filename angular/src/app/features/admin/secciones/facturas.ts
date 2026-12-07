@@ -10,9 +10,14 @@ import { Confirma } from '../comun/confirma';
 // Como frontend/src/admin/Facturas.jsx: las últimas 100 facturas, la más
 // nueva arriba, y debajo los clientes con lo facturado (las anuladas no
 // cuentan). Anular no se deshace y la base crea sola el asiento contrario de
-// la venta, así que pide confirmar.
+// la venta, así que pide confirmar y por qué (queda guardado en la factura).
+// La factura sale cuando el pedido está pagado; al cancelar un pedido la base
+// anula la suya sola, con el motivo "Pedido cancelado".
 
-interface Factura { codigo: string; numero: string; anulada: boolean; cliente: string; ident: string; pedido: string; total: number; fecha: string; }
+interface Factura {
+  codigo: string; numero: string; anulada: boolean; cliente: string; ident: string; pedido: string; total: number; fecha: string;
+  motivo?: string | null;
+}
 interface DatosFacturas {
   facturas: Factura[];
   clientes: { codigo: string; nombre: string; tipo: string; ident: string; correo?: string; telefono?: string; facturas: number; facturado: number }[];
@@ -31,6 +36,7 @@ interface DatosFacturas {
     <p class="admin-material-datos">
       {{ f().cliente }} · {{ f().ident }}<br />
       Pedido {{ f().pedido }} · {{ dinero(+f().total) }} · <span class="admin-fecha">{{ fecha() }}</span>
+      @if (f().anulada && f().motivo) { <br />Motivo: {{ f().motivo }} }
     </p>
     @if (!f().anulada) {
       <div class="admin-acciones">
@@ -41,7 +47,15 @@ interface DatosFacturas {
     @if (pregunta()) {
       <app-confirma [etiqueta]="'Confirmar la anulación de la factura ' + f().numero" [peligro]="true" no="No, dejarla"
                     [texto]="'¿Anular la factura ' + f().numero + '? No se puede deshacer y queda el asiento contrario de la venta.'"
-                    si="Sí, anular" [trabajando]="api.trabajando()" (confirmar)="anularla()" (dejar)="dejar($event)" />
+                    si="Sí, anular" [trabajando]="api.trabajando()" (confirmar)="anularla()" (dejar)="dejar($event)">
+        <label class="admin-campo admin-ancho">
+          <span>Por qué se anula</span>
+          <input #motivo data-primero type="text" autocomplete="off" maxlength="200" [value]="motivoEscrito()"
+                 (input)="motivoEscrito.set(motivo.value)" (keydown.enter)="anularla()"
+                 [attr.aria-invalid]="faltaMotivo() || null" [attr.aria-describedby]="faltaMotivo() ? idError() : null" />
+        </label>
+        @if (faltaMotivo()) { <p class="admin-error" [id]="idError()">Escribe por qué se anula la factura.</p> }
+      </app-confirma>
     }
     @if (api.error()) { <p class="admin-error" role="alert">{{ api.error() }}</p> }
   `,
@@ -52,6 +66,9 @@ export class FacturaItem {
 
   protected readonly api = new Llamada();
   protected readonly pregunta = signal(false);
+  protected readonly motivoEscrito = signal('');
+  protected readonly faltaMotivo = signal(false);
+  protected readonly idError = computed(() => `factura-${this.f().codigo}-motivo`);
   protected readonly fecha = computed(() => marcaBonita(new Date(this.f().fecha)));
   protected readonly dinero = dinero;
   private readonly avisos = inject(AvisosService);
@@ -60,8 +77,10 @@ export class FacturaItem {
 
   protected armar(): void {
     if (this.api.trabajando()) return;
+    this.motivoEscrito.set('');
+    this.faltaMotivo.set(false);
     this.pregunta.set(true);
-    this.avisos.avisar(`¿Anular la factura ${this.f().numero}? Pulsa «Sí» para confirmar o Escape para dejarla.`);
+    this.avisos.avisar(`¿Anular la factura ${this.f().numero}? Escribe por qué y pulsa «Sí, anular», o Escape para dejarla.`);
   }
 
   protected dejar(volver: boolean): void {
@@ -71,8 +90,14 @@ export class FacturaItem {
 
   protected async anularla(): Promise<void> {
     if (this.api.trabajando()) return;
+    const motivo = this.motivoEscrito().replace(/\s+/g, ' ').trim();
+    if (!motivo) {
+      this.faltaMotivo.set(true);
+      this.avisos.avisar('Escribe por qué se anula la factura.');
+      return;
+    }
     this.pregunta.set(false);
-    const hecho = await this.api.hacer<Factura>(`/admin/facturas/${this.f().codigo}/anular`, 'POST', {});
+    const hecho = await this.api.hacer<Factura>(`/admin/facturas/${this.f().codigo}/anular`, 'POST', { motivo });
     if (!hecho) return;
     this.cambio.emit(hecho.datos);
     this.avisos.avisar(`Anulaste la factura ${this.f().numero}.`);

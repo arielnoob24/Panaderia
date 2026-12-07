@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, Injector, computed, eff
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { dinero } from '../../../core/catalogo/producto';
 import { AvisosService } from '../../../core/avisos.service';
-import { Llamada, aNumero, cargar, enfocarLuego } from '../comun/admin';
+import { Llamada, aNumero, cargar, enfocarLuego, limpios } from '../comun/admin';
 import { condiciones, diasCreditoBuenos } from '../comun/inventario';
 import { Seccion } from '../comun/seccion';
 import { NuevoProveedor } from './nuevo-proveedor';
@@ -143,7 +143,23 @@ export class Vende {
               (click)="cambiarActivo()">{{ p().activo ? 'Desactivar' : 'Activar' }}</button>
       <button class="admin-ver-mov" type="button" [attr.aria-expanded]="pago()"
               [attr.aria-label]="'Condiciones de pago de ' + p().razonSocial" (click)="abrirPago()">Condiciones de pago</button>
+      <button class="admin-ver-mov" type="button" [attr.aria-expanded]="editando()"
+              [attr.aria-label]="'Cambiar los datos y el cantón de ' + p().razonSocial" (click)="abrirDatos()">Datos y cantón</button>
     </div>
+    @if (editando()) {
+      <form class="admin-campos admin-vende-form" [formGroup]="datos" (ngSubmit)="guardarDatos()" (input)="api.error.set('')" novalidate
+            [attr.aria-label]="'Datos y cantón de ' + p().razonSocial">
+        <label class="admin-campo admin-ancho"><span>Razón social</span><input type="text" autocomplete="off" maxlength="100" formControlName="razonSocial" /></label>
+        <label class="admin-campo"><span>Correo</span><input type="email" autocomplete="off" maxlength="80" formControlName="correo" /></label>
+        <label class="admin-campo"><span>Celular (opcional)</span><input type="tel" inputmode="numeric" autocomplete="off" maxlength="10" formControlName="celular" /></label>
+        <label class="admin-campo"><span>Teléfono fijo (opcional)</span><input type="tel" inputmode="numeric" autocomplete="off" maxlength="9" formControlName="telefono" /></label>
+        <label class="admin-campo admin-ancho"><span>Dirección</span><input type="text" autocomplete="off" maxlength="150" formControlName="direccion" /></label>
+        <label class="admin-campo"><span>Cantón</span>
+          <select formControlName="canton">@for (c of cantones(); track c.codigo) { <option [value]="c.codigo">{{ c.nombre }}</option> }</select>
+        </label>
+        <button class="cuenta-pedido-otra admin-guardar" type="submit" [attr.aria-disabled]="api.trabajando() || null">Guardar</button>
+      </form>
+    }
     @if (pago()) {
       <form class="admin-campos admin-vende-form" (ngSubmit)="guardarPago()" (input)="api.error.set('')" novalidate
             [attr.aria-label]="'Condiciones de pago de ' + p().razonSocial">
@@ -161,11 +177,16 @@ export class Vende {
 export class ProveedorItem {
   readonly p = input.required<ProveedorAdmin>();
   readonly materiales = input.required<MaterialCompra[]>();
+  readonly cantones = input<{ codigo: string; nombre: string }[]>([]);
   readonly cambio = output<ProveedorAdmin>();
 
   protected readonly api = new Llamada();
   protected readonly abierto = signal(false);
   protected readonly pago = signal(false);
+  protected readonly editando = signal(false);
+  protected readonly datos = new FormGroup({
+    razonSocial: texto(), correo: texto(), celular: texto(), telefono: texto(), direccion: texto(), canton: texto(),
+  });
   protected readonly dias = texto();
   protected readonly condiciones = condiciones;
   protected readonly diasCreditoBuenos = diasCreditoBuenos;
@@ -174,6 +195,32 @@ export class ProveedorItem {
   protected abrirPago(): void {
     this.dias.setValue(String(this.p().diasCredito ?? 0));
     this.pago.set(!this.pago());
+  }
+
+  protected abrirDatos(): void {
+    const p = this.p();
+    this.datos.setValue({
+      razonSocial: p.razonSocial, correo: p.correo, celular: p.celular ?? '', telefono: p.telefono ?? '',
+      direccion: p.direccion, canton: p.cantonCodigo ?? '',
+    });
+    this.api.error.set('');
+    this.editando.set(!this.editando());
+  }
+
+  // La base revisa cada dato (correo, celular de 10 cifras, fijo de 9, cantón).
+  protected async guardarDatos(): Promise<void> {
+    if (this.api.trabajando()) return;
+    const v = limpios(this.datos.getRawValue());
+    if (!v.razonSocial || !v.correo || !v.direccion) { this.api.error.set('Escribe la razón social, el correo y la dirección.'); return; }
+    const p = this.p();
+    const hecho = await this.api.hacer<ProveedorAdmin>(`/admin/proveedores/${p.codigo}`, 'PUT', {
+      razonSocial: v.razonSocial, correo: v.correo, celular: v.celular, telefono: v.telefono, direccion: v.direccion,
+      ...(v.canton ? { canton: v.canton } : {}),
+    });
+    if (!hecho) return;
+    this.cambio.emit(hecho.datos);
+    this.editando.set(false);
+    this.avisos.avisar(`Guardaste los datos de ${hecho.datos.razonSocial} (${hecho.datos.canton}).`);
   }
 
   protected async guardarPago(): Promise<void> {
@@ -212,7 +259,7 @@ export class ProveedorItem {
         }
         @if (d.proveedores.length) {
           <ul class="admin-materiales">
-            @for (p of d.proveedores; track p.codigo) { <li app-proveedor [p]="p" [materiales]="d.materiales" (cambio)="reemplazar($event)"></li> }
+            @for (p of d.proveedores; track p.codigo) { <li app-proveedor [p]="p" [materiales]="d.materiales" [cantones]="d.cantones" (cambio)="reemplazar($event)"></li> }
           </ul>
         } @else {
           <p class="admin-vacio">Todavía no hay proveedores. Crea el primero para poder hacer una orden de compra.</p>

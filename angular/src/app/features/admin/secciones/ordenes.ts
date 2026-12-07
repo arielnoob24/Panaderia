@@ -24,7 +24,7 @@ import { NuevoProveedor } from './nuevo-proveedor';
 // falta ya no va a llegar, se cancela lo pendiente.
 
 export interface ProveedorAdmin {
-  codigo: string; razonSocial: string; activo: boolean; tipo: string; identificacion: string; canton: string; diasCredito: number;
+  codigo: string; razonSocial: string; activo: boolean; tipo: string; identificacion: string; canton: string; cantonCodigo?: string; diasCredito: number;
   correo: string; celular?: string; telefono?: string; direccion: string;
   materiales: { codigo: string; nombre: string; unidad: string; precio: number; dias: number }[];
 }

@@ -1,16 +1,20 @@
 import { HttpClient } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { PanelService } from '../../../core/admin/panel.service';
 import { dinero } from '../../../core/catalogo/producto';
 import { marcaBonita } from '../../../core/pedido/pedido';
 import { AvisosService } from '../../../core/avisos.service';
-import { Carga, cargar, dia, numero } from '../comun/admin';
+import { Carga, Llamada, cargar, dia, numero } from '../comun/admin';
 import { Cargando, Seccion } from '../comun/seccion';
 
 // ---- Panel, Inventario: lo que hay en bodega ---------------------------------------------
 // Como frontend/src/admin/Inventario.jsx. Solo lectura: los materiales con lo
 // que queda y una alerta si bajaron del mínimo, los lotes caducados o que
 // caducan en 30 días, y producido contra vendido de cada producto. Cada
-// material abre sus movimientos (el kárdex). Los valores y costos solo los
+// material abre sus movimientos (el kárdex). Quien tiene inventario.ajustar
+// corrige la existencia de un producto (merma, conteo) con su motivo: la base
+// no la deja bajo 0 y guarda quién lo hizo. Los valores y costos solo los
 // trae la API para quien tiene reportes.ver: sin ellos, no se pintan.
 
 interface Material {
@@ -21,7 +25,11 @@ interface Inventario {
   costos: boolean;
   materiales: Material[];
   caducan: { lote: string; material: string; saldo: number; unidad: string; caduca: string; caducado: boolean }[];
-  productos: { nombre: string; tamano: string; producido: number; vendido: number; existencia: number; precio: number; costo: number | null }[];
+  productos: ProductoInv[];
+}
+interface ProductoInv {
+  producto: string; tamanoCodigo: string; nombre: string; tamano: string;
+  producido: number; vendido: number; ajustado: number; existencia: number; precio: number; costo: number | null;
 }
 interface Movimiento { tipo: string; documento: string; fecha: string; cantidad: number; saldo: number; valor: number | null; }
 
@@ -69,6 +77,76 @@ export class Movimientos implements OnInit {
   }
 }
 
+// Un producto: producido, vendido, ajustado y lo que queda; con permiso, "Ajustar".
+@Component({
+  selector: 'li[app-producto-inv]',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ReactiveFormsModule],
+  host: { class: 'admin-producto-inv' },
+  template: `
+    <div class="admin-producto-inv-fila">
+      <span>{{ nombre() }}
+        <small>
+          {{ +x().producido > 0 ? 'producido ' + x().producido : 'sin producción registrada' }} · vendido {{ x().vendido }}{{ +x().ajustado ? ' · ajustado ' + (+x().ajustado > 0 ? '+' : '') + x().ajustado : '' }}{{ costos() && x().costo !== null ? ' · costo ' + dinero(+x().costo!) : '' }}
+        </small>
+      </span>
+      <strong>{{ x().existencia }} en existencia</strong>
+    </div>
+    @if (puedeAjustar()) {
+      <div class="admin-acciones">
+        <button class="admin-ver-mov" type="button" [attr.aria-expanded]="abierto()" [attr.aria-label]="'Ajustar la existencia de ' + nombre()"
+                (click)="abrir()">Ajustar</button>
+      </div>
+    }
+    @if (abierto()) {
+      <form class="admin-campos admin-vende-form" (ngSubmit)="ajustar()" (input)="api.error.set('')" novalidate
+            [attr.aria-label]="'Ajustar la existencia de ' + nombre()">
+        <label class="admin-campo"><span>Unidades (+ suma, − quita)</span>
+          <input type="text" inputmode="numeric" autocomplete="off" maxlength="6" [formControl]="cantidad" placeholder="-3" /></label>
+        <label class="admin-campo admin-ancho"><span>Motivo</span>
+          <input type="text" autocomplete="off" maxlength="200" [formControl]="motivo" placeholder="Merma: se quemó una bandeja" /></label>
+        <button class="cuenta-pedido-otra admin-guardar" type="submit" [attr.aria-disabled]="api.trabajando() || null">Guardar el ajuste</button>
+      </form>
+    }
+    @if (api.error()) { <p class="admin-error" role="alert">{{ api.error() }}</p> }
+  `,
+})
+export class ProductoInvItem {
+  readonly x = input.required<ProductoInv>();
+  readonly costos = input(false);
+  readonly puedeAjustar = input(false);
+  readonly cambio = output<void>();
+
+  protected readonly api = new Llamada();
+  protected readonly abierto = signal(false);
+  protected readonly cantidad = new FormControl('', { nonNullable: true });
+  protected readonly motivo = new FormControl('', { nonNullable: true });
+  protected readonly nombre = computed(() => this.x().nombre + (this.x().tamano === 'Único' ? '' : ' ' + this.x().tamano));
+  protected readonly dinero = dinero;
+  private readonly avisos = inject(AvisosService);
+
+  protected abrir(): void {
+    this.abierto.set(!this.abierto());
+    this.api.error.set('');
+  }
+
+  protected async ajustar(): Promise<void> {
+    if (this.api.trabajando()) return;
+    const n = Number(this.cantidad.value.trim().replace('−', '-'));
+    const motivo = this.motivo.value.replace(/\s+/g, ' ').trim();
+    if (!Number.isInteger(n) || n === 0) { this.api.error.set('Escribe cuántas unidades: un entero distinto de 0 (con - para quitar).'); return; }
+    if (!motivo) { this.api.error.set('Escribe el motivo del ajuste.'); return; }
+    const x = this.x();
+    const hecho = await this.api.hacer<{ existencia: number }>(`/admin/productos/${x.producto}/${x.tamanoCodigo}/ajuste`, 'POST', { cantidad: n, motivo });
+    if (!hecho) return;
+    this.cantidad.setValue('');
+    this.motivo.setValue('');
+    this.abierto.set(false);
+    this.avisos.avisar(`Ajuste guardado: de ${this.nombre()} quedan ${hecho.datos.existencia}.`);
+    this.cambio.emit();
+  }
+}
+
 @Component({
   selector: 'li[app-material]',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -100,7 +178,7 @@ export class MaterialItem {
 @Component({
   selector: 'app-admin-inventario',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Seccion, MaterialItem],
+  imports: [Seccion, ProductoInvItem, MaterialItem],
   template: `
     <app-seccion id="admin-inventario" titulo="Inventario" que="el inventario" [carga]="carga">
       @if (carga.datos(); as d) {
@@ -134,14 +212,7 @@ export class MaterialItem {
         @if (d.productos.length) {
           <ul class="admin-lista admin-productos-inv">
             @for (x of d.productos; track x.nombre + '-' + x.tamano) {
-              <li>
-                <span>{{ x.nombre }}{{ x.tamano === 'Único' ? '' : ' ' + x.tamano }}
-                  <small>
-                    {{ +x.producido > 0 ? 'producido ' + x.producido : 'sin producción registrada' }} · vendido {{ x.vendido }}{{ d.costos && x.costo !== null ? ' · costo ' + dinero(+x.costo) : '' }}
-                  </small>
-                </span>
-                <strong>{{ +x.producido > 0 ? x.existencia + ' en existencia' : dinero(+x.precio) }}</strong>
-              </li>
+              <li app-producto-inv [x]="x" [costos]="d.costos" [puedeAjustar]="puedeAjustar()" (cambio)="recargarProducto()"></li>
             }
           </ul>
         } @else {
@@ -153,6 +224,8 @@ export class MaterialItem {
 })
 export class InventarioAdmin {
   protected readonly carga = cargar<Inventario>('/admin/inventario');
+  protected readonly puedeAjustar = computed(() => this.panel.permisos().includes('inventario.ajustar'));
+  private readonly panel = inject(PanelService);
   protected readonly ver = signal<'todos' | 'bajos'>('todos');
   protected readonly bajos = computed(() => this.carga.datos()?.materiales.filter((m) => m.bajoMinimo) ?? []);
   protected readonly sinNada = computed(() => !!this.carga.datos()?.materiales.every((m) => Number(m.existencia) === 0));
@@ -161,6 +234,11 @@ export class InventarioAdmin {
   protected readonly dia = dia;
   protected readonly dinero = dinero;
   private readonly avisos = inject(AvisosService);
+
+  // Después de un ajuste se vuelve a leer: la base es la que sabe cuánto queda.
+  protected recargarProducto(): void {
+    this.carga.recargar();
+  }
 
   protected elegir(cual: 'todos' | 'bajos'): void {
     this.ver.set(cual);
