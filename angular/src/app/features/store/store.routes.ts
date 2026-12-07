@@ -66,6 +66,7 @@ export const STORE_ROUTES: Routes = [
     // ruta no coincide y su código ni se descarga).
     matcher: rutaAdmin,
     canMatch: [rolGuard],
+    data: { soloPersonal: true },
     loadComponent: () => import('../admin/panel').then((m) => m.Panel),
   },
   {

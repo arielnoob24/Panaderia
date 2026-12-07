@@ -17,3 +17,24 @@
   from = "/*"
   to = "/index.html"
   status = 200
+
+# ---- Caché del navegador ----------------------------------------------------
+# Angular pone una huella en el nombre de cada .js y .css (main-AB12CD.js):
+# si el archivo cambia, cambia el nombre. Por eso el navegador puede guardarlos
+# un año sin volver a preguntar. index.html no lleva huella: se revisa siempre
+# (lo que Netlify hace por defecto), y así cada versión nueva llega al momento.
+[[headers]]
+  for = "/*.js"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/*.css"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# Las fotos y los íconos no llevan huella: una semana, y luego se revisan.
+[[headers]]
+  for = "/assets/img/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"

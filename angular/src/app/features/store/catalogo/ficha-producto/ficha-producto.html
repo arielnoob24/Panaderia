@@ -1,5 +1,6 @@
 <div class="product-image" [class.is-loading]="foto() === 'cargando'" [class.image-unavailable]="foto() === 'fallo'">
-  <img [src]="src()" [attr.srcset]="srcset()" [attr.sizes]="sizes" [alt]="producto().alt" loading="lazy" width="840" height="630"
+  <!-- loading va antes que src: si no, el navegador ya empezó a bajarla. -->
+  <img [attr.loading]="primera() ? 'eager' : 'lazy'" [attr.fetchpriority]="primera() ? 'high' : null" [src]="src()" [attr.srcset]="srcset()" [attr.sizes]="sizes" [alt]="producto().alt" width="840" height="630"
        [class.is-loaded]="foto() === 'lista'" [hidden]="foto() === 'fallo'" (load)="foto.set('lista')" (error)="foto.set('fallo')" />
   <!-- El único sello es el de agotado: sale de que no haya existencia. -->
   @if (!producto().disponible) {

@@ -132,6 +132,17 @@ export class AuthService {
       return;
     }
     this.token.set(token);
+    // Con la copia local la página arranca ya con la sesión, sin esperar a la
+    // API: los datos frescos llegan detrás. Sin copia, se esperan.
+    if (copia) {
+      this.cuenta.set(copia);
+      void this.refrescarCuenta(copia);
+      return;
+    }
+    await this.refrescarCuenta(null);
+  }
+
+  private async refrescarCuenta(copia: Cuenta | null): Promise<void> {
     try {
       this.cuenta.set(await pedirApi<Cuenta>(this.http, '/cuenta'));
     } catch (e) {

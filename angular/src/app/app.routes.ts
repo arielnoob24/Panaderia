@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { MarcoTienda } from './features/store/marco/marco-tienda';
+import { STORE_ROUTES } from './features/store/store.routes';
 
 // Todo va dentro del marco de la tienda (la cabecera), como en React: las
 // páginas, la cuenta, el panel (/admin) y la 404. Cada página es su propio
@@ -6,7 +8,9 @@ import { Routes } from '@angular/router';
 export const routes: Routes = [
   {
     path: '',
-    loadComponent: () => import('./features/store/marco/marco-tienda').then((m) => m.MarcoTienda),
-    loadChildren: () => import('./features/store/store.routes').then((m) => m.STORE_ROUTES),
+    // El marco (cabecera, pie, canasta) está en toda página: va en el paquete
+    // inicial, sin un viaje de más a la red antes de pintar.
+    component: MarcoTienda,
+    children: STORE_ROUTES,
   },
 ];

@@ -39,6 +39,7 @@ export class PanelService {
 
   // { correo, yo }: la respuesta y de qué cuenta es. yo null = sin permisos.
   private readonly lectura = signal<{ correo: string; yo: Yo | null } | null>(null);
+  private preguntado = '';
 
   // Listo cuando la respuesta es de la cuenta que está abierta ahora.
   readonly listo = computed(() => this.auth.dentro() && this.lectura()?.correo === this.auth.cuenta()?.correo);
@@ -53,8 +54,11 @@ export class PanelService {
     // una petición de más para quien solo viene a comprar.
     effect(() => {
       const correo = this.auth.dentro() ? this.auth.cuenta()?.correo ?? '' : '';
-      if (!correo) { this.lectura.set(null); return; }
+      if (!correo) { this.lectura.set(null); this.preguntado = ''; return; }
       if (!this.auth.esPersonal()) { this.lectura.set({ correo, yo: null }); return; }
+      // Los datos frescos de la misma cuenta (llegan tras arrancar) no vuelven a preguntar.
+      if (this.preguntado === correo) return;
+      this.preguntado = correo;
       void this.preguntar(correo);
     });
   }

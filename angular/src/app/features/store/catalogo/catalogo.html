@@ -74,6 +74,7 @@
                  [producto]="p"
                  [visible]="cuadro().visibles.has(p)"
                  [orden]="cuadro().puesto.get(p) ?? 0"
+                 [primera]="(cuadro().puesto.get(p) ?? 99) < 4"
                  [entrando]="!!entrada() && cuadro().visibles.has(p)"
                  [retraso]="entrada() && cuadro().visibles.has(p) ? retrasoDiagonal(cuadro().visibles.get(p)!) : undefined"
                  [elegido]="elegidos()[p.nombre] ?? 0"

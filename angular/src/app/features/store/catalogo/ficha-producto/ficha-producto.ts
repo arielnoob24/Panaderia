@@ -36,6 +36,8 @@ export class FichaProducto {
   readonly producto = input.required<Producto>();
   readonly visible = input(true);
   readonly orden = input(0);
+  // Las primeras fichas de la lista se ven sin bajar: su foto no espera.
+  readonly primera = input(false);
   readonly retraso = input<number>();
   readonly entrando = input(false);
   readonly elegido = input(0);
