@@ -40,8 +40,8 @@ import { MarcoCuenta } from '../comun/marco-cuenta';
               </label>
             </fieldset>
             <p class="cuenta-maqueta">
-              <strong>No guardamos tarjetas.</strong> Sin un servidor seguro no hay dónde tenerlas bien guardadas, así que la
-              tarjeta se escribe en cada pago y se borra al terminar.
+              <strong>No guardamos tarjetas.</strong> Por tu seguridad, los datos de la tarjeta
+              se escriben en cada pago y se borran al terminar.
             </p>
           </div>
         </div>

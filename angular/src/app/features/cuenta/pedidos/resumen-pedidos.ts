@@ -40,9 +40,9 @@ const conFecha = (base: string, ext: string) => `${base}-${new Date().toISOStrin
         }
       }
       <p class="cuenta-resumen-acciones">
-        <button class="cuenta-pedido-otra cuenta-resumen-csv" type="button" (click)="bajarCsv()">Descargar en CSV</button>
+        <button class="cuenta-pedido-otra cuenta-resumen-csv" type="button" (click)="bajarCsv()">Descargar en Excel</button>
         @if (resumen()) {
-          <button class="cuenta-pedido-otra cuenta-resumen-sqlite" type="button" (click)="bajarBase()">Descargar la base SQLite</button>
+          <button class="cuenta-pedido-otra cuenta-resumen-sqlite" type="button" (click)="bajarBase()">Guardar una copia</button>
         }
       </p>
     </section>

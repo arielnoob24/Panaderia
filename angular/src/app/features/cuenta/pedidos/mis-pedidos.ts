@@ -29,7 +29,7 @@ import { ResumenPedidos } from './resumen-pedidos';
               @for (p of lista; track p.numero) { <li><app-pedido-historial [p]="p" /></li> }
             </ul>
           }
-          <p class="cuenta-nota">Quedan guardados en este navegador y en ninguna otra parte: desde otro equipo no se ven.</p>
+          <p class="cuenta-nota">Tus pedidos quedan guardados en tu cuenta: los ves desde cualquier equipo en el que inicies sesión.</p>
         </div>
         <div class="cuenta-pie">
           <a class="cuenta-salir cuenta-volver-datos" routerLink="/cuenta">Volver a mis datos</a>

@@ -1,4 +1,4 @@
-import { aNumero } from './admin';
+import { aNumero, numero } from './admin';
 
 // ---- Cuentas del inventario que el panel hace antes de ir a la API ---------------------
 // Solo para avisar a tiempo: la base vuelve a revisar todo (precios, unidades,
@@ -72,3 +72,28 @@ export function costo(n: unknown): string {
 
 /** Un valor que puede ser negativo (una salida del kárdex): -3.6 -> "-$3.60". */
 export const conSigno = (n: unknown): string => (Number(n) < 0 ? '-' : '') + '$' + Math.abs(Number(n)).toFixed(2);
+
+// ---- Palabras para quien lleva la panadería --------------------------------------------
+// Las unidades de compra tienen abreviaturas cortas (saco, paca12, bot20) que
+// sirven en una tabla pero no en una frase: aquí se dicen enteras y en plural.
+const UNIDADES: Record<string, [string, string]> = {
+  u: ['unidad', 'unidades'], qq: ['quintal', 'quintales'], saco: ['saco', 'sacos'],
+  cubeta: ['cubeta de 30', 'cubetas de 30'], paca12: ['paca de 12', 'pacas de 12'], paca6: ['paca de 6', 'pacas de 6'],
+  paq500: ['paquete de 500 g', 'paquetes de 500 g'], bot20: ['botellón de 20 L', 'botellones de 20 L'],
+};
+
+/** "4 sacos", "1 paca de 12", "250 g": la cantidad con su unidad bien dicha. */
+export function cant(n: unknown, unidad: string): string {
+  const x = Number(n);
+  const nombres = UNIDADES[unidad];
+  return `${numero(x)} ${nombres ? nombres[Math.abs(x) === 1 ? 0 : 1] : unidad}`;
+}
+
+// Los métodos de costeo dicen de qué lote sale primero el insumo.
+const METODOS: Record<string, string> = {
+  FEFO: 'Sale primero lo que caduca antes', FIFO: 'Sale primero lo que entró antes',
+  LIFO: 'Sale primero lo último que entró', PROM: 'Al costo promedio',
+};
+
+/** El método en palabras (FEFO -> "Sale primero lo que caduca antes"). */
+export const metodoTexto = (sigla: string): string => METODOS[sigla] ?? sigla;

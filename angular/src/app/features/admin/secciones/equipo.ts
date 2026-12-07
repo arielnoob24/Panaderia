@@ -12,8 +12,9 @@ import { Confirma } from '../comun/confirma';
 // empleado (la base revisa cédula, correo, celular y edad), cambiarle el
 // cargo o el sueldo, y darle o quitarle el acceso al panel ligando su cuenta
 // del sitio con el rol Empleado o Administrador. Dar de baja le quita el
-// acceso. Nadie cambia su propia cuenta: esos botones no salen en la ficha
-// propia, y la API también lo niega. Quitar acceso y dar de baja piden confirmar.
+// acceso. Nadie se quita el acceso ni se cambia el rol a sí mismo: esos
+// botones no salen en la ficha propia, y la API también lo niega; sí puede
+// ligar su cuenta a su ficha con el rol que ya tiene. Quitar acceso y dar de baja piden confirmar.
 
 interface Opcion { codigo: string; nombre: string; }
 interface Empleado {
@@ -136,7 +137,7 @@ type Pregunta = { tipo: 'baja'; origen: string } | { tipo: 'quitar'; correo: str
     @if (e().activo) {
       <div class="admin-acciones">
         <button class="admin-ver-mov" type="button" data-origen="acceso" [attr.aria-expanded]="abierto() === 'acceso'"
-                [attr.aria-label]="'Dar acceso al panel a ' + e().nombre" (click)="abrir('acceso')">Dar acceso</button>
+                [attr.aria-label]="'Dar acceso al panel a ' + e().nombre" (click)="abrir('acceso')">{{ e().cuentas.length ? 'Dar acceso a otra cuenta' : 'Dar acceso' }}</button>
         <button class="admin-ver-mov" type="button" data-origen="datos" [attr.aria-expanded]="abierto() === 'datos'"
                 [attr.aria-label]="'Cambiar el cargo o el sueldo de ' + e().nombre" (click)="abrir('datos')">Cargo y sueldo</button>
         @if (!esYo()) {
@@ -260,6 +261,7 @@ export class EmpleadoItem implements OnInit {
     <app-seccion id="admin-equipo" titulo="Equipo" que="el equipo" [carga]="carga">
       @if (carga.datos(); as d) {
         <p class="admin-nota">Para dar acceso al panel, la persona crea primero su cuenta en el sitio con su correo; aquí se la liga a su ficha de empleado.</p>
+        <p class="admin-nota">Comprar, recibir, hornear y pagar necesitan que tu cuenta esté ligada a una ficha. Si aún no tienes la tuya, créala con «Nuevo empleado» y, en tu ficha, usa «Dar acceso» con tu correo y el rol que ya tienes.</p>
         @if (nuevo()) {
           <app-nuevo-empleado [cargos]="d.cargos" [cantones]="d.cantones" (cerrar)="cerrar()" (creado)="creado($event)" />
         } @else {

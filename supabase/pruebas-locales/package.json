@@ -10,7 +10,8 @@
     "probar": "node fase1.mjs",
     "probar-fase3": "node fase3.mjs",
     "apagar": "supabase stop",
-    "probar-inventario": "node inventario.mjs"
+    "probar-inventario": "node inventario.mjs",
+    "probar-ligar": "node ligar-cuenta.mjs"
   },
   "devDependencies": {
     "bcryptjs": "3.0.2",
