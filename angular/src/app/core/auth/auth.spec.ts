@@ -105,7 +105,7 @@ describe('La sesión (AuthService, interceptor y guards)', () => {
     await vi.waitFor(() => expect(auth.dentro()).toBe(false));
   });
 
-  it('con sesión, Iniciar sesión lleva a Mis datos; y /confirmar sin canasta, a la portada', async () => {
+  it('con sesión, Iniciar sesión lleva a la página de antes (no a Mis datos); y /confirmar sin canasta, a la portada', async () => {
     const auth = TestBed.inject(AuthService);
     const entrada = auth.entrar('ana@correo.com', 'Clave123');
     (await vi.waitFor(() => http.expectOne(`${API}/auth/login`))).flush({ token: token(), expira: 3600, roles: ['Cliente'] });
@@ -113,7 +113,7 @@ describe('La sesión (AuthService, interceptor y guards)', () => {
     await entrada;
     await ir('/cuenta/entrar');
     soltarPedidos();
-    expect(router.url).toBe('/cuenta');
+    expect(router.url).toBe('/');
     await ir('/confirmar');
     expect(router.url).toBe('/');
   });
