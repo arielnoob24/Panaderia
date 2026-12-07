@@ -4,7 +4,7 @@
    porque aquí las piezas son elementos propios (app-seccion, app-confirma).
 
    Es la misma hoja de papel que cuelga de la banda de horno de la cuenta
-   (cuenta.css); aqui va lo de dentro: pestañas, cifras, pedidos y productos.
+   (cuenta.css); aqui va lo de dentro: la tarjeta de secciones, cifras, pedidos y productos.
    Reparto 60-30-10: papel el fondo, horno el texto y los filetes, ambar solo
    en los estados abiertos. El rojo es lo que cancela y los errores (como la X
    de la canasta). Sin color que diga algo que el texto no diga: el estado
@@ -12,24 +12,68 @@
 
 app-seccion { display: block; }
 
-.cuenta-vista-admin .cuenta-vista-caja { max-width: 1200px; }
+.cuenta-vista-admin .cuenta-vista-caja { max-width: 1440px; }
 .fondo-cuenta-admin .is-arriba-derecha { top: 6px; width: 200px; }
 
-.admin-hoja { min-height: 14rem; }
+.admin-hoja { min-height: 14rem; container: hoja / inline-size; }
 
-/* Las pestañas: en bloques con título (Ventas, Producción e inventario...),
-   enlaces en fila, la de la página con el ámbar por debajo. */
-.admin-pestanas { display: flex; flex-wrap: wrap; gap: .6rem 2rem; padding-bottom: .4rem; border-bottom: 1px solid var(--masa-linea); }
-.admin-grupo { display: flex; flex-direction: column; gap: .1rem; }
-.admin-grupo-titulo { color: var(--horno-suave); font: 700 .72rem/1.2 Arial, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
-.admin-grupo-pestanas { display: flex; flex-wrap: wrap; gap: 0 1.1rem; }
-.admin-pestana { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .2rem; border-bottom: 3px solid transparent; color: var(--horno-suave); font: 400 .95rem Arial, sans-serif; text-decoration: none; transition: color var(--dur-fast) var(--ease-ui), border-color var(--dur-fast) var(--ease-ui); }
-.con-puntero .admin-pestana:hover { color: var(--horno); }
-.admin-pestana[aria-current="page"] { border-bottom-color: var(--horno); color: var(--horno); font-weight: 700; }
-.admin-rol { margin: .7rem 0 1.2rem; color: var(--horno-suave); font: .85rem/1.4 Arial, sans-serif; }
+/* El panel: la tarjeta de secciones a la izquierda y la hoja de papel a la
+   derecha. La tarjeta es como el cuadro de búsquedas de un mapa: blanca,
+   redondeada, con sombra y separada de los bordes; se queda quieta bajo la
+   cabecera mientras la hoja se desplaza, y tiene su propio scroll. */
+.admin-marco { margin: 0 clamp(.75rem, 3vw, 2rem); }
+.cuenta-vista .admin-marco > .cuenta-formulario { margin: 0; }
+.admin-secciones { box-sizing: border-box; padding: .6rem; background: var(--papel); border-radius: var(--r-card); box-shadow: var(--shadow-float); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.admin-grupo + .admin-grupo { margin-top: .5rem; padding-top: .55rem; border-top: 1px solid var(--masa-linea); }
+.admin-grupo-titulo { display: block; padding: .35rem .65rem .25rem; color: var(--horno-claro); font: 700 .7rem/1.2 Arial, sans-serif; letter-spacing: .07em; text-transform: uppercase; }
+.admin-grupo-lista { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.admin-grupo-lista > li::before { content: none; }
 
-/* La ayuda de la sección: arriba (plegable) en el teléfono; a la derecha
-   desde 1100 px, fija al bajar. */
+/* Cada sección: ícono en un círculo de color suave, el nombre en negrita, lo
+   que se hace ahí en gris y, si hay algo que decir, el estado en color. */
+.admin-seccion { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: .75rem; align-items: start; padding: .55rem .65rem; border-radius: var(--r-btn); color: var(--horno); text-decoration: none; transition: background-color var(--dur-fast) var(--ease-ui); }
+.con-puntero .admin-seccion:hover { background: var(--masa); }
+.admin-seccion[aria-current="page"] { background: color-mix(in srgb, var(--ambar-claro) 38%, var(--papel)); }
+.admin-seccion-icono { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #fbe3cf; color: var(--horno); }
+.admin-seccion-icono[data-grupo="1"] { background: #e2eed8; }
+.admin-seccion-icono[data-grupo="2"] { background: #dce7f2; }
+.admin-seccion-icono[data-grupo="3"] { background: #ebe2f0; }
+.admin-seccion-icono svg { width: 20px; height: 20px; }
+.admin-seccion-texto { display: grid; gap: 1px; padding-top: 1px; }
+.admin-seccion-nombre { font: 700 .95rem/1.25 Arial, sans-serif; }
+.admin-seccion-que { color: var(--horno-suave); font: 400 .8rem/1.3 Arial, sans-serif; }
+.admin-seccion-estado { font: 700 .8rem/1.3 Arial, sans-serif; }
+.admin-seccion-estado[data-tono="bien"] { color: #2c6631; }
+.admin-seccion-estado[data-tono="atento"] { color: #84500a; }
+.admin-seccion-estado[data-tono="mal"] { color: var(--rojo); }
+
+/* El botón del teléfono (abre la misma tarjeta encima). */
+.admin-secciones-boton { display: flex; align-items: center; justify-content: space-between; gap: .8rem; width: 100%; min-height: 48px; margin: 0 0 .8rem; padding: .6rem 1rem; border: 1px solid var(--masa-linea); border-radius: var(--r-btn); background: var(--papel); box-shadow: var(--shadow-contact); color: var(--horno); font: 400 .95rem/1.3 Arial, sans-serif; text-align: left; cursor: pointer; }
+.admin-secciones-boton svg { flex: none; width: 20px; height: 20px; transition: transform var(--dur-fast) var(--ease-ui); }
+.admin-secciones-boton[aria-expanded="true"] svg { transform: rotate(180deg); }
+.admin-secciones-fondo { position: fixed; inset: 0; z-index: 79; background: rgba(58, 40, 34, .38); }
+
+@media (max-width: 767.98px) {
+  .admin-secciones:not(.is-abierta) { display: none; }
+  /* Bajo la cabecera (70 px) y sin llegar a la canasta flotante de abajo. */
+  .admin-secciones.is-abierta { position: fixed; z-index: 80; top: 80px; left: 12px; right: 12px; max-height: calc(100dvh - 176px); }
+}
+@media (min-width: 768px) {
+  .admin-marco { display: grid; grid-template-columns: clamp(240px, 24vw, 280px) minmax(0, 1fr); gap: clamp(1rem, 2vw, 1.5rem); align-items: start; }
+  .admin-secciones-boton, .admin-secciones-fondo { display: none; }
+  /* Bajo la cabecera fija (86 px), con un margen; la altura que quede (menos el margen de abajo de la página, para que no la empuje al final), con scroll propio. */
+  .admin-secciones { position: sticky; top: 104px; max-height: calc(100dvh - 156px); }
+  /* La hoja mide al menos la pantalla: así la tarjeta se queda quieta aunque haya poco contenido. */
+  .admin-marco > .admin-hoja { min-height: calc(100dvh - 120px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-seccion, .admin-secciones-boton svg { transition: none; }
+}
+
+.admin-rol { margin: 0 0 1.2rem; color: var(--horno-suave); font: .85rem/1.4 Arial, sans-serif; }
+
+/* La ayuda de la sección: arriba (plegable) si la hoja es angosta; a la
+   derecha cuando la hoja pasa de 700 px, fija al bajar. */
 .admin-cuerpo { display: grid; gap: 1.2rem; }
 .admin-mas { margin-top: 1.6rem; }
 .admin-mas > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--horno); font: 700 .95rem Arial, sans-serif; }
@@ -38,9 +82,9 @@ app-seccion { display: block; }
 .admin-ayuda summary { min-height: 28px; cursor: pointer; font-weight: 700; }
 .admin-ayuda p { margin: .5rem 0 0; }
 .admin-ayuda a { color: var(--horno); font-weight: 700; }
-@media (min-width: 1100px) {
-  .admin-cuerpo { grid-template-columns: minmax(0, 1fr) 240px; align-items: start; }
-  .admin-ayuda { grid-column: 2; grid-row: 1; position: sticky; top: 1rem; }
+@container hoja (min-width: 700px) {
+  .admin-cuerpo { grid-template-columns: minmax(0, 1fr) 220px; align-items: start; }
+  .admin-ayuda { grid-column: 2; grid-row: 1; position: sticky; top: 104px; }
   .admin-contenido { grid-column: 1; grid-row: 1; }
 }
 

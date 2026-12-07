@@ -4,54 +4,82 @@
   } @else if (!panel.secciones().length) {
     <app-aviso-sin-panel />
   } @else if (actual(); as s) {
-    <div class="cuenta-formulario admin-hoja">
-      <nav class="admin-pestanas" aria-label="Secciones del panel">
+    <div class="admin-marco">
+      <!-- En el teléfono la tarjeta no flota: este botón la abre encima. -->
+      <button #boton type="button" class="admin-secciones-boton" aria-controls="admin-secciones"
+              [attr.aria-expanded]="abierta()" (click)="abierta() ? cerrar(true) : abrir()">
+        <span>Secciones · <strong>{{ s.nombre }}</strong></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" /></svg>
+      </button>
+      @if (abierta()) { <div class="admin-secciones-fondo" (click)="cerrar(true)"></div> }
+
+      <!-- La tarjeta de secciones: a la izquierda y quieta mientras el
+           contenido se desplaza, con su propio scroll si no cabe. -->
+      <nav #tarjeta id="admin-secciones" class="admin-secciones" [class.is-abierta]="abierta()" aria-label="Secciones del panel"
+           (focusout)="salio($event)">
         @for (g of panel.grupos(); track g.nombre; let i = $index) {
           <div class="admin-grupo" role="group" [attr.aria-labelledby]="'admin-grupo-' + i">
             <span class="admin-grupo-titulo" [id]="'admin-grupo-' + i">{{ g.nombre }}</span>
-            <div class="admin-grupo-pestanas">
+            <ul class="admin-grupo-lista">
               @for (x of g.secciones; track x.id) {
-                <a class="admin-pestana" [routerLink]="'/admin/' + x.id" [attr.aria-current]="x.id === s.id ? 'page' : null">{{ x.nombre }}</a>
+                @let e = estados.estados()[x.id];
+                <li>
+                  <a class="admin-seccion" [routerLink]="'/admin/' + x.id" [attr.aria-current]="x.id === s.id ? 'page' : null"
+                     [attr.aria-label]="x.nombre + (e ? ', ' + e.texto : '')" [attr.aria-describedby]="'admin-que-' + x.id"
+                     (click)="cerrar(false)">
+                    <span class="admin-seccion-icono" [attr.data-grupo]="i">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path [attr.d]="menu[x.id].icono" /></svg>
+                    </span>
+                    <span class="admin-seccion-texto">
+                      <span class="admin-seccion-nombre">{{ x.nombre }}</span>
+                      <span class="admin-seccion-que" [id]="'admin-que-' + x.id">{{ menu[x.id].que }}</span>
+                      @if (e) { <span class="admin-seccion-estado" [attr.data-tono]="e.tono">{{ e.texto }}</span> }
+                    </span>
+                  </a>
+                </li>
               }
-            </div>
+            </ul>
           </div>
         }
       </nav>
-      <p class="admin-rol">Entraste como {{ panel.rol().toLowerCase() }}.</p>
-      <div class="admin-cuerpo">
-      <!-- Qué se hace aquí y el paso siguiente. A la derecha en pantallas
-           anchas; en el teléfono va arriba y se puede plegar. -->
-      @if (ayuda(); as a) {
-        <section class="admin-ayuda" aria-label="Ayuda de esta sección">
-          <details [open]="ayudaAbierta()" (toggle)="ayudaAbierta.set($any($event.target).open)">
-            <summary>Qué se hace aquí</summary>
-            <p>{{ a.que }}</p>
-            @if (siguiente(); as sig) {
-              <p class="admin-ayuda-sigue">Paso siguiente: <a [routerLink]="'/admin/' + sig.id">{{ sig.nombre }}</a>, {{ sig.porque }}.</p>
-            }
-          </details>
-        </section>
-      }
-      <div class="admin-contenido">
-      @switch (s.id) {
-        @case ('resumen') { <app-admin-resumen /> }
-        @case ('pedidos') { <app-admin-pedidos /> }
-        @case ('productos') { <app-admin-productos /> }
-        @case ('inventario') { <app-admin-inventario /> }
-        @case ('kardex') { <app-admin-kardex /> }
-        @case ('insumos') { <app-admin-insumos /> }
-        @case ('recetas') { <app-admin-recetas /> }
-        @case ('compras') { <app-admin-compras /> }
-        @case ('pagos') { <app-admin-pagos /> }
-        @case ('bodega') { <app-admin-bodega /> }
-        @case ('produccion') { <app-admin-produccion /> }
-        @case ('ajustes') { <app-admin-ajustes /> }
-        @case ('equipo') { <app-admin-equipo /> }
-        @case ('facturas') { <app-admin-facturas /> }
-        @case ('nomina') { <app-admin-nomina /> }
-        @case ('contabilidad') { <app-admin-contabilidad /> }
-      }
-      </div>
+
+      <div class="cuenta-formulario admin-hoja">
+        <p class="admin-rol">Entraste como {{ panel.rol().toLowerCase() }}.</p>
+        <div class="admin-cuerpo">
+        <!-- Qué se hace aquí y el paso siguiente. A la derecha si la hoja es
+             ancha; si no, va arriba y se puede plegar. -->
+        @if (ayuda(); as a) {
+          <section class="admin-ayuda" aria-label="Ayuda de esta sección">
+            <details [open]="ayudaAbierta()" (toggle)="ayudaAbierta.set($any($event.target).open)">
+              <summary>Qué se hace aquí</summary>
+              <p>{{ a.que }}</p>
+              @if (siguiente(); as sig) {
+                <p class="admin-ayuda-sigue">Paso siguiente: <a [routerLink]="'/admin/' + sig.id">{{ sig.nombre }}</a>, {{ sig.porque }}.</p>
+              }
+            </details>
+          </section>
+        }
+        <div class="admin-contenido">
+        @switch (s.id) {
+          @case ('resumen') { <app-admin-resumen /> }
+          @case ('pedidos') { <app-admin-pedidos /> }
+          @case ('productos') { <app-admin-productos /> }
+          @case ('inventario') { <app-admin-inventario /> }
+          @case ('kardex') { <app-admin-kardex /> }
+          @case ('insumos') { <app-admin-insumos /> }
+          @case ('recetas') { <app-admin-recetas /> }
+          @case ('compras') { <app-admin-compras /> }
+          @case ('pagos') { <app-admin-pagos /> }
+          @case ('bodega') { <app-admin-bodega /> }
+          @case ('produccion') { <app-admin-produccion /> }
+          @case ('ajustes') { <app-admin-ajustes /> }
+          @case ('equipo') { <app-admin-equipo /> }
+          @case ('facturas') { <app-admin-facturas /> }
+          @case ('nomina') { <app-admin-nomina /> }
+          @case ('contabilidad') { <app-admin-contabilidad /> }
+        }
+        </div>
+        </div>
       </div>
     </div>
   }
