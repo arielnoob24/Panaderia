@@ -1,0 +1,110 @@
+import {
+  cantidadBuena, cantidadRecetaBuena, claseEstado, condiciones, consultaKardex, consumoDeTanda, conSigno, costo, diasCreditoBuenos, factorSolo, precioBueno,
+} from './inventario';
+
+// Las cuentas del inventario que el panel hace antes de ir a la API.
+describe('validaciones del inventario', () => {
+  it('un precio es mayor que 0, menor que 10000 y con hasta 4 decimales (coma o punto)', () => {
+    expect(precioBueno('45')).toBe(true);
+    expect(precioBueno('2,50')).toBe(true);
+    expect(precioBueno('0.0009')).toBe(true);
+    expect(precioBueno('0')).toBe(false);
+    expect(precioBueno('-5')).toBe(false);
+    expect(precioBueno('10000')).toBe(false);
+    expect(precioBueno('1.23456')).toBe(false);
+    expect(precioBueno('')).toBe(false);
+  });
+
+  it('una cantidad de compra es mayor que 0 con hasta 2 decimales; la de receta, hasta 3', () => {
+    expect(cantidadBuena('2')).toBe(true);
+    expect(cantidadBuena('0')).toBe(false);
+    expect(cantidadBuena('1,255')).toBe(false);
+    expect(cantidadRecetaBuena('4000')).toBe(true);
+    expect(cantidadRecetaBuena('0,125')).toBe(true);
+    expect(cantidadRecetaBuena('0')).toBe(false);
+  });
+
+  it('los días de crédito van de 0 a 365 y se dicen como condiciones', () => {
+    expect(diasCreditoBuenos('0')).toBe(true);
+    expect(diasCreditoBuenos('30')).toBe(true);
+    expect(diasCreditoBuenos('366')).toBe(false);
+    expect(diasCreditoBuenos('-1')).toBe(false);
+    expect(condiciones(0)).toBe('Contado');
+    expect(condiciones(30)).toBe('Crédito a 30 días');
+    expect(condiciones(1)).toBe('Crédito a 1 día');
+  });
+
+  it('cada estado tiene su distintivo', () => {
+    expect(claseEstado('Borrador')).toBe('is-abierto');
+    expect(claseEstado('Emitida')).toBe('is-espera');
+    expect(claseEstado('Recibida parcialmente')).toBe('is-espera');
+    expect(claseEstado('Recibida totalmente')).toBe('is-entregado');
+    expect(claseEstado('Cancelada')).toBe('is-cancelado');
+    expect(claseEstado('Pendiente')).toBe('is-abierto');
+    expect(claseEstado('Parcial')).toBe('is-espera');
+    expect(claseEstado('Pagado')).toBe('is-entregado');
+  });
+});
+
+describe('consumoDeTanda', () => {
+  // El lote "Pan Base" del SRS, con lo que deja la OC-001.
+  const receta = [
+    { material: 'MAT1', nombre: 'Harina', cantidad: 4000, unidad: 'g', hay: 100000, minimo: 97000 },
+    { material: 'MAT2', nombre: 'Levadura', cantidad: 500, unidad: 'g', hay: 5000, minimo: 0 },
+    { material: 'MAT3', nombre: 'Agua', cantidad: 500, unidad: 'ml', hay: 100000, minimo: 0 },
+  ];
+
+  it('un lote saca lo de la receta y avisa si algo queda bajo el mínimo', () => {
+    const c = consumoDeTanda(receta, 1);
+    expect(c.map((x) => x.necesita)).toEqual([4000, 500, 500]);
+    expect(c[0].queda).toBe(96000);
+    expect(c[0].bajoMinimo).toBe(true);
+    expect(c.some((x) => x.falta > 0)).toBe(false);
+  });
+
+  it('si no alcanza, dice cuánto falta (y eso no cuenta como bajo el mínimo)', () => {
+    const c = consumoDeTanda(receta, 11);
+    expect(c[1].necesita).toBe(5500);
+    expect(c[1].falta).toBe(500);
+    expect(c[1].bajoMinimo).toBe(false);
+  });
+
+  it('sin unidades válidas no saca nada', () => {
+    expect(consumoDeTanda(receta, Number.NaN).every((x) => x.necesita === 0)).toBe(true);
+  });
+});
+
+describe('factorSolo y consultaKardex', () => {
+  const unidades = [
+    { codigo: 'G', abreviatura: 'g', nombre: 'Gramo', base: null, baseCodigo: null, contenido: 1 },
+    { codigo: 'SACO', abreviatura: 'saco', nombre: 'Saco de 50 kg', base: 'g', baseCodigo: 'G', contenido: 50000 },
+    { codigo: 'U', abreviatura: 'u', nombre: 'Unidad', base: null, baseCodigo: null, contenido: 1 },
+  ];
+
+  it('el factor sale solo si las unidades son de la misma base', () => {
+    expect(factorSolo(unidades, 'SACO', 'G')).toBe(50000);
+    expect(factorSolo(unidades, 'G', 'G')).toBe(1);
+    expect(factorSolo(unidades, 'U', 'G')).toBeNull();
+  });
+
+  it('el kárdex lleva en la URL solo los filtros con algo', () => {
+    expect(consultaKardex({ desde: '', material: 'MAT001', tipo: 'Producción' })).toBe('?material=MAT001&tipo=Producci%C3%B3n');
+    expect(consultaKardex({ desde: ' ', hasta: '' })).toBe('');
+  });
+});
+
+describe('costo', () => {
+  it('escribe un costo unitario con los decimales que tiene', () => {
+    expect(costo(0.0009)).toBe('$0.0009');
+    expect(costo(45)).toBe('$45.00');
+    expect(costo(2.5)).toBe('$2.50');
+    expect(costo(0.0001)).toBe('$0.0001');
+  });
+});
+
+describe('conSigno', () => {
+  it('pone el signo antes del dólar', () => {
+    expect(conSigno(-3.6)).toBe('-$3.60');
+    expect(conSigno(86.4)).toBe('$86.40');
+  });
+});

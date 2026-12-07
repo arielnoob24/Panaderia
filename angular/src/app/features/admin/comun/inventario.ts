@@ -1,0 +1,74 @@
+import { aNumero } from './admin';
+
+// ---- Cuentas del inventario que el panel hace antes de ir a la API ---------------------
+// Solo para avisar a tiempo: la base vuelve a revisar todo (precios, unidades,
+// existencias) y su mensaje es el que vale.
+
+/** Precio sin IVA por unidad de compra: mayor que 0 y menor que 10000, hasta 4 decimales. */
+export const precioBueno = (t: string): boolean => /^\d{1,4}([.,]\d{1,4})?$/.test(t.trim()) && aNumero(t) > 0;
+
+/** Cantidad de una orden o de una recepción: mayor que 0, hasta 2 decimales. */
+export const cantidadBuena = (t: string): boolean => /^\d{1,6}([.,]\d{1,2})?$/.test(t.trim()) && aNumero(t) > 0;
+
+/** Cantidad de una receta, en la unidad de producción: mayor que 0, hasta 3 decimales. */
+export const cantidadRecetaBuena = (t: string): boolean =>
+  /^\d{1,7}([.,]\d{1,3})?$/.test(t.trim()) && aNumero(t) > 0 && aNumero(t) <= 1000000;
+
+/** Días de crédito de un proveedor: 0 (contado) a 365. */
+export const diasCreditoBuenos = (t: string): boolean => /^\d{1,3}$/.test(t.trim()) && Number(t) <= 365;
+
+/** "Contado" o "Crédito a 30 días". */
+export const condiciones = (dias: number): string => (Number(dias) > 0 ? `Crédito a ${dias} ${Number(dias) === 1 ? 'día' : 'días'}` : 'Contado');
+
+/** La clase del distintivo de estado (admin-estado) de una orden de compra o de pago. */
+export function claseEstado(estado: string): string {
+  if (estado === 'Cancelada' || estado === 'Anulada') return 'is-cancelado';
+  if (estado === 'Recibida totalmente' || estado === 'Pagado') return 'is-entregado';
+  if (estado === 'Borrador' || estado === 'Pendiente' || estado === 'Abierta') return 'is-abierto';
+  return 'is-espera';
+}
+
+export interface LineaReceta { material: string; nombre: string; cantidad: number; unidad: string; hay: number; minimo: number; }
+export interface Consumo extends LineaReceta { necesita: number; queda: number; falta: number; bajoMinimo: boolean; }
+
+/**
+ * Lo que una tanda de "unidades" sacaría de cada material de la receta: lo
+ * que necesita, lo que quedaría, lo que falta (si no alcanza) y si quedaría
+ * bajo el mínimo. Las cantidades van en la unidad de producción.
+ */
+export function consumoDeTanda(receta: LineaReceta[], unidades: number): Consumo[] {
+  const n = Number.isFinite(unidades) && unidades > 0 ? unidades : 0;
+  return receta.map((l) => {
+    const necesita = redondear(Number(l.cantidad) * n);
+    const queda = redondear(Number(l.hay) - necesita);
+    return { ...l, necesita, queda, falta: queda < 0 ? -queda : 0, bajoMinimo: queda >= 0 && queda < Number(l.minimo) };
+  });
+}
+
+const redondear = (x: number) => Math.round(x * 1000) / 1000;
+
+/** El factor que pone la base cuando la unidad de compra es de la misma base que la de producción. */
+export interface Unidad { codigo: string; abreviatura: string; nombre: string; base: string | null; baseCodigo: string | null; contenido: number; }
+export function factorSolo(unidades: Unidad[], compra: string, produccion: string): number | null {
+  if (compra === produccion) return 1;
+  const u = unidades.find((x) => x.codigo === compra);
+  return u && u.baseCodigo === produccion ? Number(u.contenido) : null;
+}
+
+/** Los parámetros del kárdex que van en la URL: solo los que tienen algo. */
+export function consultaKardex(filtros: Record<string, string>): string {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(filtros)) if (v.trim()) q.set(k, v.trim());
+  const s = q.toString();
+  return s ? `?${s}` : '';
+}
+
+/** Un costo unitario, con los decimales que hagan falta (hasta 6): 0.0009 -> "$0.0009", 45 -> "$45.00". */
+export function costo(n: unknown): string {
+  const x = Number(n);
+  const corto = x.toFixed(6).replace(/0+$/, '');
+  return '$' + ((corto.split('.')[1] ?? '').length > 2 ? corto : x.toFixed(2));
+}
+
+/** Un valor que puede ser negativo (una salida del kárdex): -3.6 -> "-$3.60". */
+export const conSigno = (n: unknown): string => (Number(n) < 0 ? '-' : '') + '$' + Math.abs(Number(n)).toFixed(2);
