@@ -18,7 +18,7 @@
 --   4. Recetas en Panes, Dulces y Bebidas frías elaboradas (la Avena
 --      polaca). Las bebidas de reventa (PRO_Reventa) no tienen receta: solo
 --      dicen qué botella comprada son (1 u de un material de reventa).
---   5. Tipo de insumo "Carnes y embutidos".
+--   5. Tipos de insumo "Carnes y embutidos" y "Agua" (el agua potable de las recetas).
 --   6. La canasta, la canasta predeterminada y los favoritos de cada cuenta
 --      (GUARDADOS_CUENTA).
 --   7. El correo de la factura se valida (antes se descartaba en silencio).
@@ -705,6 +705,10 @@ INSERT INTO TIPOS_MATERIAL (TMA_Codigo, TMA_Nombre)
 SELECT 'TMA' || LPAD((COALESCE(max(substr(TMA_Codigo, 4)::INTEGER), 0) + 1)::TEXT, 3, '0'), 'Carnes y embutidos'
   FROM TIPOS_MATERIAL
 HAVING NOT EXISTS (SELECT 1 FROM TIPOS_MATERIAL WHERE TMA_Nombre = 'Carnes y embutidos');
+INSERT INTO TIPOS_MATERIAL (TMA_Codigo, TMA_Nombre)
+SELECT 'TMA' || LPAD((COALESCE(max(substr(TMA_Codigo, 4)::INTEGER), 0) + 1)::TEXT, 3, '0'), 'Agua'
+  FROM TIPOS_MATERIAL
+HAVING NOT EXISTS (SELECT 1 FROM TIPOS_MATERIAL WHERE TMA_Nombre = 'Agua');
 
 
 -- ---- 6. Lo guardado de cada cuenta: canasta, canasta predeterminada, favoritos ---------
