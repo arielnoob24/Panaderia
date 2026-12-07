@@ -132,11 +132,14 @@ export class Recuperar {
   // ---- Paso 2: el código ----
   protected alCambiarCodigo(c: { codigo: string; comprobar: boolean }): void {
     if (this.errorCodigo()) this.errorCodigo.set('');
-    if (c.comprobar) this.comprobar(c.codigo);
+    if (c.comprobar) void this.comprobar(c.codigo);
   }
 
-  protected comprobar(codigo: string): void {
-    const fallo = this.auth.comprobarRecuperar(codigo);
+  protected async comprobar(codigo: string): Promise<void> {
+    if (this.ocupado()) return;
+    this.ocupado.set(true);
+    const fallo = await this.auth.comprobarRecuperar(codigo);
+    this.ocupado.set(false);
     if (!fallo) {
       this.aviso.set('');
       this.intentado.set(false);

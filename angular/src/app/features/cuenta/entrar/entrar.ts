@@ -53,6 +53,7 @@ import { terminarEntrada } from '../comun/terminar-entrada';
 export class Entrar {
   private readonly auth = inject(AuthService);
   private readonly avisos = inject(AvisosService);
+  private readonly router = inject(Router);
   private readonly terminar = terminarEntrada();
   protected readonly pagar = vieneDePagar();
 
@@ -107,6 +108,11 @@ export class Entrar {
       return;
     }
     if ('aviso' in r) { this.aviso.set(r.aviso); return; }
+    if ('sinVerificar' in r) {
+      this.avisos.avisar(r.texto);
+      void this.router.navigateByUrl('/cuenta/verificar', { state: { pagar: this.pagar } });
+      return;
+    }
     this.terminar(r.direccion, `Iniciaste sesión como ${r.nombre}.`);
   }
 }

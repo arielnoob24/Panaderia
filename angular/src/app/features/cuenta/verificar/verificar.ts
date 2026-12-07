@@ -17,10 +17,9 @@ import { terminarEntrada } from '../comun/terminar-entrada';
 // El error del código va debajo de las casillas (aria-describedby) y el foco
 // vuelve a la primera: al llegar ahí el lector lo lee.
 //
-// Diferencia con React: otro código se pide volviendo a registrar la cuenta
-// (la API no tiene una ruta aparte), y eso necesita la contraseña, que solo
-// vive en memoria. Si se recargó la página, se dice que hay que volver a
-// escribir los datos (MIGRACION_ANGULAR.md, (g)).
+// Otro código se pide con POST /auth/reenviar, que solo lleva el correo:
+// sirve después de recargar y al llegar desde "Iniciar sesión" con una
+// cuenta que todavía no se verificó.
 @Component({
   selector: 'app-verificar',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -79,6 +78,9 @@ export class Verificar {
   protected readonly estadoEnvio = computed(() => {
     if (this.fallo()) return this.fallo();
     if (this.pendiente().envio === 'fallo') return MOTIVO_SIN_CORREO;
+    if (this.pendiente().envio === 'desde-entrar') {
+      return 'Tu cuenta todavía no está verificada. Usa el código que te enviamos al crearla, o pide otro.';
+    }
     if (this.ocupado()) return 'Comprobando el código…';
     return 'Código enviado. Si no lo ves, mira en la carpeta de spam.';
   });

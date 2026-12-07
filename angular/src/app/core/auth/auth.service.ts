@@ -39,12 +39,13 @@ export interface Pendiente {
   telefono: string;
   direccion: string;
   enviadoEn: number;
-  envio: 'enviado' | 'fallo';
+  // desde-entrar: se llegó al entrar sin verificar; el código salió al crearla.
+  envio: 'enviado' | 'fallo' | 'desde-entrar';
 }
 
-// Recuperar la contraseña: el código va a la API junto con la clave nueva
-// (/auth/recuperar/verificar), así que el código se guarda en memoria entre
-// los dos pasos. listo = ya se escribió el código, falta la clave.
+// Recuperar la contraseña: el código se comprueba primero
+// (/auth/recuperar/comprobar) y la API da un permiso de 10 minutos, que se
+// guarda en memoria hasta escribir la clave nueva. listo = el código pasó.
 export interface Recuperacion {
   correo: string;
   enviadoEn: number;
@@ -56,6 +57,8 @@ export interface Recuperacion {
 interface RespuestaToken { token: string; expira: number; roles: string[]; }
 
 export type Entrada = { hecho: 'dentro'; nombre: string; direccion: string } | { aviso: string };
+// La cuenta existe pero falta verificar el correo: la página ofrece el código.
+export type SinVerificar = { sinVerificar: string; texto: string };
 
 const CLAVE_CUENTA = 'eltradicional-cuenta';
 const CLAVE_PENDIENTE = 'eltradicional-pendiente';
@@ -99,10 +102,9 @@ export class AuthService {
   readonly roles = computed(() => leerToken(this.token())?.roles ?? []);
   readonly esPersonal = computed(() => this.roles().some((r) => r !== 'Cliente'));
 
-  // La contraseña de la cuenta por verificar, SOLO en memoria: hace falta
-  // para pedir otro código (/auth/registro otra vez). Nunca se guarda.
-  private claveCreada = '';
-  private codigoRecuperar = '';
+  // El permiso que da la API al comprobar el código de recuperar, solo en
+  // memoria (10 minutos).
+  private permisoRecuperar = '';
   private envioClave = 0;
 
   constructor() {
@@ -154,13 +156,18 @@ export class AuthService {
   // ---- Entrar ------------------------------------------------------------------
   // Correo con forma de correo y una contraseña escrita (eso lo mira el
   // formulario). { campo, texto } si falla la clave, { aviso } si falla otra cosa.
-  async entrar(correo: string, clave: string): Promise<Entrada | { campo: 'clave'; texto: string }> {
+  async entrar(correo: string, clave: string): Promise<Entrada | SinVerificar | { campo: 'clave'; texto: string }> {
     let r: RespuestaToken;
     try {
       r = await pedirApi<RespuestaToken>(this.http, '/auth/login', { metodo: 'POST', cuerpo: { correo, clave }, espera: 10000 });
     } catch (e) {
       const f = e as FalloApi;
       if (f.estado === 401) return { campo: 'clave', texto: f.message };
+      // Sin verificar: queda esperando su código, como al crearla.
+      if (f.estado === 403 && (f.datos as { sinVerificar?: boolean } | undefined)?.sinVerificar) {
+        this.ponerPendiente({ nombre: '', correo, telefono: '', direccion: '', enviadoEn: 0, envio: 'desde-entrar' });
+        return { sinVerificar: correo, texto: f.message };
+      }
       return { aviso: f.estado ? f.message : SIN_RED };
     }
     return this.meter(r.token);
@@ -190,7 +197,7 @@ export class AuthService {
     this.guardarCopia(cuenta);
     this.olvidarPendiente();
     this.recuperacion.set(null);
-    this.codigoRecuperar = '';
+    this.permisoRecuperar = '';
     return { hecho: 'dentro', nombre: cuenta.nombre, direccion: cuenta.direccion };
   }
 
@@ -207,7 +214,6 @@ export class AuthService {
       const f = e as FalloApi;
       return f.estado ? f.message : SIN_RED;
     }
-    this.claveCreada = d.clave;
     this.ponerPendiente({ nombre: d.nombre, correo: d.correo, telefono: d.telefono, direccion: d.direccion, enviadoEn: Date.now(), envio: 'enviado' });
     return '';
   }
@@ -228,21 +234,17 @@ export class AuthService {
     return 'aviso' in hecho ? hecho.aviso : '';
   }
 
-  // Otro código: la API lo manda al volver a registrar la cuenta sin
-  // verificar. Para eso hace falta la contraseña, que solo vive en memoria;
-  // si se recargó la página, hay que volver a escribir los datos.
+  // Otro código: /auth/reenviar solo pide el correo, así que también sirve
+  // después de recargar la página o al entrar con una cuenta sin verificar.
   async reenviar(): Promise<string> {
     const p = this.pendiente();
     if (!p) return '';
-    if (!this.claveCreada) return 'Para pedir otro código, vuelve a escribir tus datos con «Cambiar el correo».';
-    const { nombres, apellidos } = partirNombre(p.nombre);
     let envio: Pendiente['envio'] = 'enviado';
     try {
-      await pedirApi(this.http, '/auth/registro', {
-        metodo: 'POST', espera: 10000,
-        cuerpo: { correo: p.correo, clave: this.claveCreada, nombres, apellidos, celular: `0${p.telefono}` },
-      });
-    } catch {
+      await pedirApi(this.http, '/auth/reenviar', { metodo: 'POST', espera: 10000, cuerpo: { correo: p.correo } });
+    } catch (e) {
+      const f = e as FalloApi;
+      if (f.estado === 429) return f.message;
       envio = 'fallo';
     }
     this.ponerPendiente({ ...p, enviadoEn: Date.now(), envio });
@@ -300,7 +302,7 @@ export class AuthService {
     }
     this.envioClave = Date.now();
     this.almacen.guardarPestana(CLAVE_ENVIO, this.envioClave);
-    this.codigoRecuperar = '';
+    this.permisoRecuperar = '';
     this.recuperacion.set({ correo, enviadoEn: this.envioClave, intentos: 0, listo: false, enCurso: true });
     return true;
   }
@@ -328,41 +330,52 @@ export class AuthService {
     return (await this.mandarRecuperar(r.correo)) ? '' : SIN_CORREO_RECUPERAR;
   }
 
-  // El código escrito. La API lo comprueba junto con la clave nueva, así que
-  // aquí solo se mira lo que se puede mirar sin ella: plazo, intentos y
-  // largo. '' si se puede pasar a la clave.
-  comprobarRecuperar(codigo: string): string {
+  // El código escrito: la API lo comprueba ahora (antes de pedir la clave
+  // nueva) y da un permiso de 10 minutos. '' si se puede pasar a la clave.
+  async comprobarRecuperar(codigo: string): Promise<string> {
     const r = this.recuperacion();
     if (!r) return 'Pide un código con "Enviar otro código".';
     if (!vigente(r, Date.now())) return 'El código caducó: dura 10 minutos. Pide otro con "Enviar otro código".';
     if (r.intentos >= INTENTOS_RECUPERAR) return 'Ya no quedan intentos con este código. Pide otro con "Enviar otro código".';
     if (!/^\d{6}$/.test(codigo)) return 'El código tiene 6 cifras.';
-    this.codigoRecuperar = codigo;
-    this.recuperacion.set({ ...r, listo: true });
-    return '';
-  }
-
-  // La contraseña nueva (ya revisada por el formulario), con el código.
-  // { aviso, alCorreo } si la recuperación se acabó; { aviso, alCodigo } si
-  // el código no era (vuelve a sus casillas con un intento menos); { aviso }
-  // si falla otra cosa; o la entrada hecha.
-  async cambiarClave(clave: string): Promise<Entrada | { aviso: string; alCorreo?: boolean; alCodigo?: boolean }> {
-    if (this.caducoSiToca()) return { aviso: CADUCO_RECUPERAR, alCorreo: true };
-    const r = this.recuperacion();
-    if (!r?.listo || !this.codigoRecuperar) return { aviso: 'Primero escribe el código que te enviamos.', alCorreo: true };
-    let t: RespuestaToken;
     try {
-      t = await pedirApi<RespuestaToken>(this.http, '/auth/recuperar/verificar', {
-        metodo: 'POST', espera: 10000, cuerpo: { correo: r.correo, codigo: this.codigoRecuperar, claveNueva: clave },
+      const d = await pedirApi<{ permiso: string }>(this.http, '/auth/recuperar/comprobar', {
+        metodo: 'POST', espera: 10000, cuerpo: { correo: r.correo, codigo },
       });
+      this.permisoRecuperar = d.permiso;
     } catch (e) {
       const f = e as FalloApi;
       if (f.estado === 400 && f.message === CODIGO_MAL) {
         const quedan = INTENTOS_RECUPERAR - r.intentos - 1;
-        this.codigoRecuperar = '';
         this.recuperacion.set({ ...r, intentos: r.intentos + 1, listo: false });
-        if (quedan <= 0) return { aviso: 'Ese código no es el que enviamos y ya no quedan intentos. Pide otro con "Enviar otro código".', alCodigo: true };
-        return { aviso: `Ese código no es el que enviamos. ${quedan === 1 ? 'Te queda 1 intento' : `Te quedan ${quedan} intentos`}.`, alCodigo: true };
+        if (quedan <= 0) return 'Ese código no es el que enviamos y ya no quedan intentos. Pide otro con "Enviar otro código".';
+        return `Ese código no es el que enviamos. ${quedan === 1 ? 'Te queda 1 intento' : `Te quedan ${quedan} intentos`}.`;
+      }
+      return f.estado ? f.message : SIN_RED;
+    }
+    this.recuperacion.set({ ...r, listo: true });
+    return '';
+  }
+
+  // La contraseña nueva (ya revisada por el formulario), con el permiso.
+  // { aviso, alCorreo } si la recuperación se acabó (o el permiso venció);
+  // { aviso } si falla otra cosa; o la entrada hecha.
+  async cambiarClave(clave: string): Promise<Entrada | { aviso: string; alCorreo?: boolean; alCodigo?: boolean }> {
+    if (this.caducoSiToca()) return { aviso: CADUCO_RECUPERAR, alCorreo: true };
+    const r = this.recuperacion();
+    if (!r?.listo || !this.permisoRecuperar) return { aviso: 'Primero escribe el código que te enviamos.', alCorreo: true };
+    let t: RespuestaToken;
+    try {
+      t = await pedirApi<RespuestaToken>(this.http, '/auth/recuperar/verificar', {
+        metodo: 'POST', espera: 10000, cuerpo: { correo: r.correo, permiso: this.permisoRecuperar, claveNueva: clave },
+      });
+    } catch (e) {
+      const f = e as FalloApi;
+      // El permiso duró 10 minutos y se acabó: se vuelve a pedir un código.
+      if (f.estado === 400 && /10 minutos/.test(f.message)) {
+        this.permisoRecuperar = '';
+        this.recuperacion.set(null);
+        return { aviso: f.message, alCorreo: true };
       }
       return { aviso: f.estado ? f.message : SIN_RED };
     }
@@ -390,7 +403,6 @@ export class AuthService {
 
   private olvidarPendiente(): void {
     this.pendiente.set(null);
-    this.claveCreada = '';
     this.almacen.borrarPestana(CLAVE_PENDIENTE);
   }
 }

@@ -11,7 +11,9 @@ import { environment } from '../../environments/environment';
 const ESPERA_MS = 4000;
 
 export class FalloApi extends Error {
-  constructor(mensaje: string, readonly estado: number) {
+  // datos: el cuerpo de la respuesta, por si trae algo más que el texto
+  // (como { sinVerificar: true } al entrar).
+  constructor(mensaje: string, readonly estado: number, readonly datos?: unknown) {
     super(mensaje);
   }
 }
@@ -32,7 +34,7 @@ export async function pedirApi<T>(http: HttpClient, ruta: string, { metodo = 'GE
   } catch (e) {
     if (e instanceof HttpErrorResponse && e.status) {
       const texto = (e.error as { error?: string } | null)?.error;
-      throw new FalloApi(texto || `la API respondió ${e.status}`, e.status);
+      throw new FalloApi(texto || `la API respondió ${e.status}`, e.status, e.error);
     }
     throw new FalloApi('la API no contestó', 0);
   }
