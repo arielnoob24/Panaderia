@@ -130,6 +130,13 @@ for (const [ancho, alto] of [[1280, 900], [390, 844]]) {
     await pagina.locator('.admin-vacio[role="status"]').waitFor({ state: 'detached' }).catch(() => {});
     await medir(`panel ${seccion || 'resumen'}`);
   }
+  // En el teléfono, la tarjeta de secciones abierta encima.
+  if (ancho < 768) {
+    await pagina.locator('button.admin-secciones-boton').click();
+    await pagina.locator('nav.admin-secciones.is-abierta').waitFor();
+    await medir('panel con la tarjeta de secciones abierta');
+    await pagina.keyboard.press('Escape');
+  }
   await salir();
 }
 
