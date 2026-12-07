@@ -19,6 +19,17 @@ Solo lo que falta hoy (7 de diciembre de 2026). Lo hecho está en
 4. **El globo de Netlify** en el sitio Angular: la canasta ya sube para no
    quedar tapada, pero se puede apagar en Netlify (configuración del sitio).
 5. **Preguntas al profesor:** ¿acepta Angular 22.3.0 (la versión usada)? ¿Se acepta "Recordarme" con `localStorage`? Hasta que lo confirme, no se implementa.
+6. **Agua para las recetas:** solo existen las botellas de reventa («Agua de 1 L», «Agua de 500 ml», en unidades y por paca), así que la línea de 100 000 ml de agua del SRS no se pudo comprar. Propuesta: un insumo «Agua potable» en ml, comprado por botellón de 20 L (5 botellones = 100 000 ml, $2,00 cada uno), IVA 0 %, PROM.
+7. **Mínimos de stock exagerados** (propuesta, sin aplicar): Leche entera 10 000 → 3 000 ml, Huevos 60 → 30 u (una cubeta), Mantequilla 2 000 → 1 000 g, Queso fresco 2 000 → 1 000 g, Avena 2 000 → 500 g, Chocolate en barra 1 000 → 500 g, Galleta molida y Queso crema 1 000 → 500 g, Agua de 500 ml 24 → 12 u.
+
+## Lo que encontró el flujo del SRS en producción (7 de diciembre)
+
+| Gravedad | Dónde | Cómo se repite | Qué pasa | Propuesta |
+|---|---|---|---|---|
+| detalle | Proveedores, nuevo | Panel → Compras → Proveedores → Nuevo, elegir el cantón | Solo salen los cantones de Napo: «Molinos Industriales S.A.» (PVD0000003) dice Quito en la dirección y quedó en Tena | Cargar los cantones de las demás provincias (migración de datos) |
+| detalle | Compras, orden | Abrir una orden con harina por quintal | La línea dice «2,2 quintales» y el aviso de lo que falta dice «2,2 qq» | Usar la misma forma en las dos |
+| detalle | Producción | Registrar una tanda | El aviso de arriba y la nota de la tarjeta dicen lo mismo; solo la nota trae el código ORP | Dejar uno solo, con el código |
+| detalle | Kárdex | Ver las salidas de una tanda (ORP0000009, Cacho × 10) | Cada fila se redondea a centavos: las 7 filas suman $2,13 y la tanda costó $2,11 (exacto en la base) | Mostrar el valor con 4 decimales, como el costo unitario, o explicarlo en la ayuda |
 
 ## Casos borde del login (anotados en la migración, sin implementar)
 
