@@ -669,6 +669,78 @@ npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuz
 - En el sitio React, "Volver a mis datos" (forma de pago, mis pedidos y el panel) mide 19 px de alto junto al botón de guardar: axe lo marca (WCAG 2.2, 2.5.8). En Angular ya se corrigió.
 - El CSS copiado de React depende del orden en que se carga (una regla posterior pisa a la anterior con el mismo peso). En Angular el CSS de cada página llega después de `styles.css`, así que una regla de teléfono del global puede perder contra la de la página, como pasó con nosotros y contacto. Al tocar el CSS conviene revisar el orden, o subir el peso de las reglas de `@media`.
 
+**(h) Inventario por insumos, compras, pagos y kárdex** (SRS del 7 de diciembre de 2026). Lo que ya había se corrigió o se completó; no se recreó nada:
+- **Base: `supabase/migrations/20261207120000_inventario_compras_pagos_kardex.sql`**, con su reversa en `supabase/reversas/`. `bd/BD_EL_TRADICIONAL.sql` no cambia, igual que con 20261201.
+  - **Unidades:** cada una tiene unidad base y contenido (`UMI_CodigoBase`, `UMI_Contenido`). Por ejemplo, kg = 1000 g y el saco de 50 kg = 50000 g. Hay dos unidades nuevas: el paquete de 500 g (`paq500`) y el botellón de 20 L (`bot20`).
+  - **Factor de conversión:** `MAT_FactorConversion` lo calcula la base cuando las dos unidades del material tienen la misma base. Solo se escribe a mano en un caso como "se compra por unidad y se usa en gramos". La unidad de producción siempre es g, ml o u.
+  - **Materiales:**
+    - Un perecible solo usa FEFO o FIFO.
+    - No puede haber dos materiales con el mismo nombre, sin importar las mayúsculas.
+    - Una unidad no cambia si ya hay lotes, recetas u órdenes en la vieja.
+  - **Recetas:** `CAT_ConReceta` marca las categorías cuyas recetas se editan en el panel; hoy solo Panes.
+  - **Condiciones de pago:** cada proveedor tiene sus días de crédito (`PVD_DiasCredito`; 0 es de contado).
+  - **Órdenes de pago:**
+    - El asiento de la compra se hace al recibir, no al aprobar, y solo por lo que llegó.
+    - Cada recepción recibida crea su orden de pago (`ORDENES_PAGO`). Vence a los días de crédito del proveedor.
+    - Se paga con `ABONOS`, y cada abono deja un asiento de origen `PAG`.
+    - El total, lo pagado, el saldo y el estado (Pendiente, Parcial o Pagado) salen de `VW_ORDENES_PAGO`.
+    - Las órdenes aprobadas antes de este cambio conservan su asiento y no lo repiten.
+  - **Estado de la orden de compra:** `VW_ORDENES_COMPRA_ESTADO` da Borrador, Emitida, Recibida parcialmente, Recibida totalmente o Cancelada.
+  - **Recepciones:**
+    - Si llega menos de lo pedido, el resto puede quedar en otra recepción pendiente (`p_esperar`).
+    - Lo pendiente se puede cancelar.
+  - **Kárdex:** `VW_KARDEX` usa la orden de compra como documento. Suma al final el saldo en valor, el método, la unidad, la recepción y el proveedor del lote.
+  - **Permisos nuevos** del Administrador: `pagos.registrar`, `recetas.gestionar` y `materiales.gestionar`.
+  - **No choca con 20261124 (Ariel):** no toca `FN_ORDENES_PRODUCCION_APROBAR` ni `FN_CANTIDAD_TEXTO`. El inventario se sigue descontando al producir, no al vender.
+- **API:**
+  - `GET /admin/kardex?desde=&hasta=&material=&tipo=&proveedor=&metodo=`;
+  - `GET`, `POST` y `PUT` en `/admin/materiales`, y `POST /admin/materiales/metodo` (el método para todo un tipo de material);
+  - `POST /admin/unidades`;
+  - `GET /admin/recetas` y `PUT /admin/recetas/PRO/TAM`;
+  - `GET /admin/pagos` y `POST /admin/pagos/OPA…`;
+  - `PUT /admin/proveedores/PVD… { diasCredito }`;
+  - `POST /admin/recepciones/RCP… { esperarResto }` y `POST /admin/recepciones/RCP…/cancelar`.
+  - Lo que manda el sitio React sigue valiendo igual.
+- **Panel de Angular (16 pestañas):**
+  - **Pestañas nuevas:**
+    - Kárdex: filtros y capas de costo vigentes, con el orden de salida de cada una;
+    - Insumos: materiales, unidades y método de costeo, por material o por tipo;
+    - Recetas: también la auditoría de las otras categorías;
+    - Pagos: por pagar, lo vencido y los abonos, con su confirmación.
+  - **Compras:**
+    - condiciones de pago del proveedor;
+    - precio editable en cada línea de la orden;
+    - agregar a la orden un material que el proveedor aún no vende;
+    - crear un proveedor nuevo mientras se arma la orden;
+    - el estado del SRS y las órdenes de pago de cada orden;
+    - "Ya no llega lo que falta".
+  - **Bodega:** "Esperar el resto".
+  - **Producción:** antes de registrar, muestra lo que saca la tanda, lo que falta y lo que queda bajo el mínimo. Al registrar, da el costo y avisa de lo que quedó bajo el mínimo.
+- **Auditoría de categorías** (en la base de `bd/`; en producción puede haber más productos):
+  - Dulces es de elaboración propia. Galletas, Suspiros y las tres rebanadas tienen receta, que no se edita en el panel.
+  - Alfajor, Brownie, Quesadilla, Tarta de frutas y Tres leches no tienen receta.
+  - En Bebidas frías, la Avena polaca es de elaboración propia: su receta lleva leche, avena, azúcar y canela. Las demás bebidas son de reventa.
+  - Para editar esas recetas en el panel basta con `UPDATE CATEGORIAS SET CAT_ConReceta = TRUE WHERE CAT_Slug = '…'`. Así se haría con Dulces; la Avena polaca pediría separarla de las bebidas de reventa.
+  - En Panes, Cacho, Empanada de queso y jamón e Injerto no tienen receta: no se puede registrar su producción hasta ponérsela en Recetas. En local, la prueba le puso una a Pan integral.
+- **Pruebas** (Supabase local):
+  - `npm run probar`: 18 de 18;
+  - `npm run probar-fase3`: 61 de 61;
+  - `npm run probar-inventario`: 35 de 35.
+    - Este último recorre el Paso 4 del SRS por la API y da OP-001 de $125,00 Pendiente a 30 días, con 3 entradas de kárdex.
+    - El lote de Pan Base cuesta $6,15 por FIFO y la harina queda en 96 kg.
+    - También prueba la reversa, que deja el esquema idéntico según `pg_dump`.
+  - `ng test`: 98 de 98;
+  - `ng build`: limpio;
+  - en Chrome: `recorrido.mjs`, `panel.mjs` (ahora también paga la orden y busca la compra en el kárdex) y `axe.mjs` (0 hallazgos).
+- **Para producción** (falta la confirmación de Efraín):
+  1. un respaldo nuevo como en (a);
+  2. la regresión de los dos sitios;
+  3. `npx supabase db push --linked --dry-run --include-all`, que debe listar 20261124 y luego 20261207, en ese orden;
+  4. `npx supabase db push --linked --include-all`;
+  5. el deploy de la función como en (e).
+
+  Las dos migraciones se aplican en orden de fecha, la de Ariel primero. El estado final es el mismo que se probó en local (`bd/` ya trae 20261124, más 20261201 y 20261207).
+
 ### 10.5 Lo que NO debe hacerse
 
 - `main` solo avanza en línea recta hasta `angular` (`--ff-only`, sin merge, rebase ni `--force`) y solo cuando Efraín lo decide. Un push a `main` publica en Pages, y desde el 4 de diciembre también en Netlify (los dos sitios) y Render.
