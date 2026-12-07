@@ -163,7 +163,7 @@ export class OrdenPagoItem implements OnInit {
           <div [class.admin-cifra-urge]="+d.vencido > 0"><dt>Vencido</dt><dd>{{ dinero(+d.vencido) }}</dd></div>
           <div><dt>Órdenes por pagar</dt><dd>{{ porPagar().length }}</dd></div>
         </dl>
-        <p class="admin-nota">Cada recepción deja una orden de pago por lo que llegó, con su IVA, que vence según las condiciones del proveedor.</p>
+        <p class="admin-nota">Cada compra que se recibe en Bodega deja aquí una orden de pago por lo que llegó, con su IVA, que vence según las condiciones del proveedor. Las compras recibidas antes del 7 de diciembre de 2026 no tienen orden de pago: se registraron antes de que existiera esta sección.</p>
         <div class="admin-filtros" role="group" aria-label="Qué órdenes de pago ver">
           <button type="button" class="admin-filtro" [attr.aria-pressed]="ver() === 'porPagar'" (click)="ver.set('porPagar')">Por pagar ({{ porPagar().length }})</button>
           <button type="button" class="admin-filtro" [attr.aria-pressed]="ver() === 'todas'" (click)="ver.set('todas')">Todas ({{ d.ordenes.length }})</button>

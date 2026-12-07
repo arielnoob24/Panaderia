@@ -3,6 +3,7 @@ import { FormControl, FormGroup, FormRecord, ReactiveFormsModule } from '@angula
 import { marcaBonita } from '../../../core/pedido/pedido';
 import { AvisosService } from '../../../core/avisos.service';
 import { Llamada, aNumero, cargar, dia, numero } from '../comun/admin';
+import { cant } from '../comun/inventario';
 import { Seccion } from '../comun/seccion';
 import { limpiarLinea } from '../../../shared/formularios/validadores';
 
@@ -42,7 +43,7 @@ interface DatosBodega { pendientes: Recepcion[]; recibidas: Recibida[]; }
       <div class="admin-lineas-recibir">
         @for (l of r().lineas; track l.codigo) {
           <div class="admin-campos admin-linea-recibir">
-            <label class="admin-campo"><span>{{ l.nombre }}<small>pedido {{ numero(l.pedido) }} {{ l.unidad }}, falta {{ numero(l.falta) }}</small></span>
+            <label class="admin-campo"><span>{{ l.nombre }}<small>pedido {{ cant(l.pedido, l.unidad) }}, falta {{ numero(l.falta) }}</small></span>
               <span class="admin-precio-caja">
                 <input type="text" inputmode="decimal" [formControl]="form.controls.cantidades.controls[l.codigo]"
                        [attr.aria-label]="'Cuánto llegó de ' + l.nombre + ' en ' + l.unidad"
@@ -90,6 +91,7 @@ export class PorRecibir implements OnInit {
   protected readonly idError = computed(() => `admin-error-${this.r().codigo}`);
   protected readonly dia = dia;
   protected readonly numero = numero;
+  protected readonly cant = cant;
   private readonly avisos = inject(AvisosService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 

@@ -1,5 +1,6 @@
+import { dinero } from '../../../core/catalogo/producto';
 import {
-  cantidadBuena, cantidadRecetaBuena, claseEstado, condiciones, consultaKardex, consumoDeTanda, conSigno, costo, diasCreditoBuenos, factorSolo, precioBueno,
+  cant, cantidadBuena, cantidadRecetaBuena, claseEstado, metodoTexto, condiciones, consultaKardex, consumoDeTanda, conSigno, costo, diasCreditoBuenos, factorSolo, precioBueno,
 } from './inventario';
 
 // Las cuentas del inventario que el panel hace antes de ir a la API.
@@ -106,5 +107,25 @@ describe('conSigno', () => {
   it('pone el signo antes del dólar', () => {
     expect(conSigno(-3.6)).toBe('-$3.60');
     expect(conSigno(86.4)).toBe('$86.40');
+  });
+});
+
+describe('palabras del inventario', () => {
+  it('dice la unidad entera y en plural', () => {
+    expect(cant(4, 'saco')).toBe('4 sacos');
+    expect(cant(1, 'saco')).toBe('1 saco');
+    expect(cant(2, 'paca12')).toBe('2 pacas de 12');
+    expect(cant(250, 'g')).toBe('250 g');
+  });
+
+  it('dice el método en palabras', () => {
+    expect(metodoTexto('FEFO')).toBe('Sale primero lo que caduca antes');
+    expect(metodoTexto('XYZ')).toBe('XYZ');
+  });
+
+  it('un negativo lleva el signo antes del dólar', () => {
+    expect(dinero(-0.5)).toBe('-$0.50');
+    expect(dinero(-0.001)).toBe('$0.00');
+    expect(dinero(3)).toBe('$3.00');
   });
 });

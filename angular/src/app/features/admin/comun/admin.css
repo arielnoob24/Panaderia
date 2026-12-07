@@ -31,6 +31,8 @@ app-seccion { display: block; }
 /* La ayuda de la sección: arriba (plegable) en el teléfono; a la derecha
    desde 1100 px, fija al bajar. */
 .admin-cuerpo { display: grid; gap: 1.2rem; }
+.admin-mas { margin-top: 1.6rem; }
+.admin-mas > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--horno); font: 700 .95rem Arial, sans-serif; }
 .admin-contenido { min-width: 0; }
 .admin-ayuda details { padding: .8rem 1rem; border: 1px solid var(--masa-linea); border-radius: 12px; background: var(--masa, #fbf6ee); color: var(--horno); font: .88rem/1.5 Arial, sans-serif; }
 .admin-ayuda summary { min-height: 28px; cursor: pointer; font-weight: 700; }

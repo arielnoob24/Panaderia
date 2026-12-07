@@ -8,7 +8,7 @@ import { AvisosService } from '../../../core/avisos.service';
 import { Llamada, aNumero, cargar, dia, enfocarLuego, numero } from '../comun/admin';
 import { Cargando } from '../comun/seccion';
 import { Confirma } from '../comun/confirma';
-import { cantidadBuena, claseEstado, condiciones, precioBueno } from '../comun/inventario';
+import { cantidadBuena, claseEstado, condiciones, precioBueno, cant } from '../comun/inventario';
 import { limpiarLinea } from '../../../shared/formularios/validadores';
 import { NuevoProveedor } from './nuevo-proveedor';
 
@@ -245,7 +245,7 @@ export class NuevaOrden implements OnInit {
       @for (l of o().lineas; track l.codigo) {
         <li>
           <span>{{ l.nombre }}
-            <small>{{ numero(l.cantidad) }} {{ l.unidad }} a {{ dinero(+l.precio) }}{{ o().estado === 'Aprobada' ? ' · recibido ' + numero(l.recibido) : '' }}</small>
+            <small>{{ cant(l.cantidad, l.unidad) }} a {{ dinero(+l.precio) }}{{ o().estado === 'Aprobada' ? ' · recibido ' + numero(l.recibido) : '' }}</small>
           </span>
           <strong>{{ dinero(+l.cantidad * +l.precio) }}</strong>
         </li>
@@ -304,6 +304,7 @@ export class OrdenItem {
   protected readonly pregunta = signal<'Aprobada' | 'Anulada' | null>(null);
   protected readonly dinero = dinero;
   protected readonly numero = numero;
+  protected readonly cant = cant;
   protected readonly dia = dia;
   protected readonly claseEstado = claseEstado;
   protected readonly condiciones = condiciones;

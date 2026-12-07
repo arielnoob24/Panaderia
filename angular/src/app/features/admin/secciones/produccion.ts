@@ -5,7 +5,7 @@ import { dinero } from '../../../core/catalogo/producto';
 import { marcaBonita } from '../../../core/pedido/pedido';
 import { AvisosService } from '../../../core/avisos.service';
 import { Llamada, cargar, numero } from '../comun/admin';
-import { LineaReceta, consumoDeTanda } from '../comun/inventario';
+import { LineaReceta, consumoDeTanda, cant } from '../comun/inventario';
 import { Seccion } from '../comun/seccion';
 
 // ---- Panel, Producción: las tandas que se hornean -----------------------------------------
@@ -35,6 +35,7 @@ interface Hecha { codigo: string; costoTotal?: number | null; bajoMinimo?: { nom
     <form class="admin-formulario" [formGroup]="form" (ngSubmit)="registrar()" (input)="api.error.set('')" (change)="api.error.set('')"
           novalidate aria-labelledby="admin-registrar-tanda">
       <h3 id="admin-registrar-tanda" class="admin-subtitulo">Registrar una tanda</h3>
+      <p class="admin-nota">Solo salen los productos que tienen receta: si falta un pan, créale su receta en Recetas. Las bebidas de reventa salen porque su receta es la misma bebida que se compró.</p>
       <div class="admin-campos">
         <label class="admin-campo admin-ancho"><span>Producto</span>
           <select formControlName="clave">
@@ -51,9 +52,9 @@ interface Hecha { codigo: string; costoTotal?: number | null; bajoMinimo?: { nom
         <ul class="admin-lista admin-consumo" aria-label="Lo que sacaría de la bodega">
           @for (c of consumo(); track c.material) {
             <li>
-              <span>{{ c.nombre }}<small>saca {{ numero(c.necesita) }} {{ c.unidad }} · hay {{ numero(c.hay) }} {{ c.unidad }}</small></span>
+              <span>{{ c.nombre }}<small>saca {{ cant(c.necesita, c.unidad) }} · hay {{ cant(c.hay, c.unidad) }}</small></span>
               @if (c.falta > 0) {
-                <span class="admin-estado is-cancelado">Faltan {{ numero(c.falta) }} {{ c.unidad }}</span>
+                <span class="admin-estado is-cancelado">Faltan {{ cant(c.falta, c.unidad) }}</span>
               } @else if (c.bajoMinimo) {
                 <span class="admin-estado is-abierto">Queda bajo el mínimo</span>
               }
@@ -85,12 +86,14 @@ export class RegistrarTanda implements OnInit {
   });
   protected readonly esEntero = (t: string) => /^\d{1,4}$/.test(t.trim());
   protected readonly numero = numero;
+  protected readonly cant = cant;
   protected readonly resultado = signal('');
   private readonly valores = signal({ clave: '', cantidad: '' });
   protected readonly consumo = computed(() => {
     const v = this.valores();
     const p = this.productos().find((x) => `${x.producto}|${x.tamano}` === v.clave);
-    return p?.receta ? consumoDeTanda(p.receta, enteroBueno(v.cantidad) ? Number(v.cantidad) : 0) : [];
+    // Sin una cantidad válida no hay nada que mostrar (ni avisos de mínimo).
+    return p?.receta && enteroBueno(v.cantidad) ? consumoDeTanda(p.receta, Number(v.cantidad)) : [];
   });
   protected readonly noAlcanza = computed(() => this.consumo().some((c) => c.falta > 0));
   protected readonly bajos = computed(() => this.consumo().filter((c) => c.bajoMinimo).length);

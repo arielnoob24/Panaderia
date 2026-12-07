@@ -5,6 +5,7 @@ import { marcaBonita } from '../../../core/pedido/pedido';
 import { AvisosService } from '../../../core/avisos.service';
 import { PanelService } from '../../../core/admin/panel.service';
 import { Llamada, cargar, enfocarLuego } from '../comun/admin';
+import { cant } from '../comun/inventario';
 import { Seccion } from '../comun/seccion';
 import { Confirma } from '../comun/confirma';
 import { limpiarLinea } from '../../../shared/formularios/validadores';
@@ -39,7 +40,7 @@ const claseDe = (estado: string) => (estado === 'Anulado' ? 'is-cancelado' : est
         <label class="admin-campo admin-ancho"><span>Lote</span>
           <select formControlName="lote">
             @for (l of lotes(); track l.codigo) {
-              <option [value]="l.codigo">{{ l.material }} · {{ numero(l.saldo) }} {{ l.unidad }}{{ l.caduca ? ' · caduca ' + l.caduca : '' }}</option>
+              <option [value]="l.codigo">{{ l.material }} · {{ cant(l.saldo, l.unidad) }}{{ l.caduca ? ' · caduca ' + l.caduca : '' }}</option>
             }
           </select>
         </label>
@@ -68,6 +69,7 @@ export class ReportarAjuste implements OnInit {
     motivo: new FormControl('', { nonNullable: true }),
   });
   protected readonly numero = numero;
+  protected readonly cant = cant;
   private readonly avisos = inject(AvisosService);
   private readonly motivo = viewChild.required<ElementRef<HTMLElement>>('motivo');
 
@@ -119,7 +121,7 @@ export class ReportarAjuste implements OnInit {
       @for (l of a().lineas; track l.lote) {
         <li>
           <span>{{ l.material }}<small>lote {{ l.lote }}</small></span>
-          <strong>{{ +l.cantidad > 0 ? '+' : '' }}{{ numero(l.cantidad) }} {{ l.unidad }}{{ costos() && l.valor !== null ? ' · ' + dinero(+l.valor) : '' }}</strong>
+          <strong>{{ +l.cantidad > 0 ? '+' : '' }}{{ cant(l.cantidad, l.unidad) }}{{ costos() && l.valor !== null ? ' · ' + dinero(+l.valor) : '' }}</strong>
         </li>
       }
     </ul>
@@ -150,6 +152,7 @@ export class AjusteItem {
   protected readonly pregunta = signal<'Aprobado' | 'Anulado' | null>(null);
   protected readonly fecha = computed(() => marcaBonita(new Date(this.a().fecha)));
   protected readonly numero = numero;
+  protected readonly cant = cant;
   protected readonly dinero = dinero;
   protected readonly claseDe = claseDe;
   private readonly avisos = inject(AvisosService);

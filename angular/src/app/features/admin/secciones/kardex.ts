@@ -6,7 +6,7 @@ import { dinero } from '../../../core/catalogo/producto';
 import { marcaBonita } from '../../../core/pedido/pedido';
 import { AvisosService } from '../../../core/avisos.service';
 import { cargar, dia, numero, textoDeFallo } from '../comun/admin';
-import { conSigno, consultaKardex, costo } from '../comun/inventario';
+import { conSigno, consultaKardex, costo, cant, metodoTexto } from '../comun/inventario';
 import { Seccion } from '../comun/seccion';
 
 // ---- Panel, Kárdex: cada movimiento de cada material, con su costo ---------------------------
@@ -44,6 +44,7 @@ const METODOS = ['FEFO', 'FIFO', 'LIFO', 'PROM'];
   template: `
     <app-seccion id="admin-kardex" titulo="Kárdex" que="el kárdex" [carga]="carga">
       @if (carga.datos(); as d) {
+        <p class="admin-nota">El kárdex es el historial de cada insumo: lo que entró (compras), lo que salió (horneadas y ajustes), a qué costo y cuánto quedó después de cada movimiento.</p>
         <form class="admin-formulario" [formGroup]="form" (ngSubmit)="filtrar()" novalidate aria-labelledby="admin-kardex-filtros">
           <h3 id="admin-kardex-filtros" class="admin-subtitulo">Filtros</h3>
           <div class="admin-campos">
@@ -94,13 +95,13 @@ const METODOS = ['FEFO', 'FIFO', 'LIFO', 'PROM'];
                 @for (m of d.movimientos; track m.documento + m.lote + m.fecha) {
                   <tr>
                     <td>{{ marca(m.fecha) }}</td>
-                    <th scope="row" class="is-texto">{{ m.nombre }}<small>{{ m.metodo }}</small></th>
+                    <th scope="row" class="is-texto">{{ m.nombre }}<small>{{ metodoTexto(m.metodo) }}</small></th>
                     <td>{{ m.tipo }}</td>
                     <td>{{ m.documento }}@if (m.recepcion) {<small>{{ m.recepcion }}</small>}<small>lote {{ m.lote }}</small></td>
                     <td class="is-texto">{{ m.proveedor || '—' }}</td>
-                    <td class="is-cifra">{{ +m.cantidad > 0 ? '+' : '' }}{{ numero(m.cantidad) }} {{ m.unidad }}</td>
+                    <td class="is-cifra">{{ +m.cantidad > 0 ? '+' : '' }}{{ cant(m.cantidad, m.unidad) }}</td>
                     @if (d.costos) { <td class="is-cifra">{{ costo(m.costoUnitario) }}</td><td class="is-cifra">{{ conSigno(m.valor) }}</td> }
-                    <td class="is-cifra">{{ numero(m.saldo) }} {{ m.unidad }}</td>
+                    <td class="is-cifra">{{ cant(m.saldo, m.unidad) }}</td>
                     @if (d.costos) { <td class="is-cifra">{{ dinero(+m.saldoValor!) }}</td> }
                   </tr>
                 }
@@ -111,8 +112,8 @@ const METODOS = ['FEFO', 'FIFO', 'LIFO', 'PROM'];
           <p class="admin-vacio">No hay movimientos con esos filtros.</p>
         }
 
-        <h3 class="admin-subtitulo">Capas de costo vigentes</h3>
-        <p class="admin-nota">Los lotes con saldo y el orden en que saldrán según el método de su material (1 sale primero). Un lote caducado ya no sale.</p>
+        <h3 class="admin-subtitulo">Lo que hay de cada compra</h3>
+        <p class="admin-nota">Cada compra (lote) que todavía tiene algo, con su costo, y en qué orden se va a gastar (1 se gasta primero). Lo caducado ya no se usa.</p>
         @if (d.capas.length) {
           <div class="admin-tabla-caja" role="region" aria-label="Capas de costo vigentes" tabindex="0">
             <table class="admin-tabla">
@@ -126,13 +127,13 @@ const METODOS = ['FEFO', 'FIFO', 'LIFO', 'PROM'];
               <tbody>
                 @for (c of d.capas; track c.lote) {
                   <tr>
-                    <th scope="row" class="is-texto">{{ c.nombre }}<small>{{ c.metodo }}</small></th>
+                    <th scope="row" class="is-texto">{{ c.nombre }}<small>{{ metodoTexto(c.metodo) }}</small></th>
                     <td class="is-cifra">{{ c.caducado ? 'Caducado' : c.orden + '.º' }}</td>
                     <td>{{ c.lote }}</td>
                     <td>{{ marca(c.ingreso) }}</td>
                     <td>{{ c.caduca ? dia(c.caduca) : '—' }}</td>
                     <td class="is-texto">{{ c.proveedor || '—' }}</td>
-                    <td class="is-cifra">{{ numero(c.saldo) }} {{ c.unidad }}</td>
+                    <td class="is-cifra">{{ cant(c.saldo, c.unidad) }}</td>
                     @if (d.costos) { <td class="is-cifra">{{ costo(c.costoUnitario) }}</td><td class="is-cifra">{{ dinero(+c.valor!) }}</td> }
                   </tr>
                 }
@@ -154,6 +155,8 @@ export class KardexAdmin {
   protected readonly tipos = TIPOS;
   protected readonly metodos = METODOS;
   protected readonly numero = numero;
+  protected readonly cant = cant;
+  protected readonly metodoTexto = metodoTexto;
   protected readonly dinero = dinero;
   protected readonly costo = costo;
   protected readonly conSigno = conSigno;

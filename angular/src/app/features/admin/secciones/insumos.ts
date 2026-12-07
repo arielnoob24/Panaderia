@@ -73,12 +73,12 @@ const PERECIBLE = ['FEFO', 'FIFO'];
         }
         <label class="admin-campo"><span>Método de costeo</span>
           <select formControlName="metodo">
-            @for (x of metodos(); track x.sigla) { <option [value]="x.sigla">{{ x.sigla }}: {{ x.nombre }}</option> }
+            @for (x of metodos(); track x.sigla) { <option [value]="x.sigla">{{ x.nombre }} ({{ x.sigla }})</option> }
           </select>
         </label>
         @if (m()) { <label class="admin-casilla"><input type="checkbox" formControlName="activo" /> Activo</label> }
       </div>
-      @if (v().perecible) { <p class="admin-nota">Un perecible sale por FEFO (lo que caduca antes) o FIFO (lo que entró antes).</p> }
+      @if (v().perecible) { <p class="admin-nota">Lo que se echa a perder sale primero por lo que caduca antes o por lo que entró antes: así no se queda guardado hasta dañarse.</p> }
       @if (api.error()) { <p class="admin-error" role="alert">{{ api.error() }}</p> }
       <div class="admin-acciones">
         <button class="cuenta-pedido-otra admin-guardar" type="submit" [attr.aria-disabled]="api.trabajando() || null">{{ api.trabajando() ? 'Guardando…' : 'Guardar' }}</button>
@@ -215,7 +215,7 @@ export class InsumoItem {
           <select formControlName="tipo">@for (t of d().tipos; track t.codigo) { <option [value]="t.codigo">{{ t.nombre }}</option> }</select>
         </label>
         <label class="admin-campo"><span>Método</span>
-          <select formControlName="metodo">@for (x of d().metodos; track x.sigla) { <option [value]="x.sigla">{{ x.sigla }}: {{ x.nombre }}</option> }</select>
+          <select formControlName="metodo">@for (x of d().metodos; track x.sigla) { <option [value]="x.sigla">{{ x.nombre }} ({{ x.sigla }})</option> }</select>
         </label>
         <button class="cuenta-pedido-otra admin-guardar" type="submit" [attr.aria-disabled]="api.trabajando() || null">Aplicar a todo el tipo</button>
       </div>
@@ -241,7 +241,7 @@ export class MetodoPorTipo implements OnInit {
     const r = await this.api.hacer<{ cambiados: number; omitidos: string[] }>('/admin/materiales/metodo', 'POST', v);
     if (!r) return;
     const tipo = this.d().tipos.find((t) => t.codigo === v.tipo)?.nombre;
-    const omitidos = r.datos.omitidos.length ? ` Los perecibles se quedaron como estaban (${r.datos.omitidos.join(', ')}): solo salen por FEFO o FIFO.` : '';
+    const omitidos = r.datos.omitidos.length ? ` Los perecibles se quedaron como estaban (${r.datos.omitidos.join(', ')}): lo que se echa a perder solo sale por lo que caduca antes o por lo que entró antes.` : '';
     this.hecho.set(`${r.datos.cambiados} ${r.datos.cambiados === 1 ? 'material' : 'materiales'} de ${tipo} pasaron a ${v.metodo}.${omitidos}`);
     this.aplicado.emit();
   }
@@ -292,7 +292,7 @@ export class UnidadNueva {
   template: `
     <app-seccion id="admin-insumos" titulo="Insumos" que="los materiales" [carga]="carga">
       @if (carga.datos(); as d) {
-        <p class="admin-nota">Cada material se compra en una unidad y se usa en g, ml o u. El método de costeo dice de qué lote sale primero.</p>
+        <p class="admin-nota">Cada material se compra en una unidad (saco, paca, litro…) y se usa al hornear en gramos, mililitros o unidades. El método de costeo dice qué compra se gasta primero (y a qué costo).</p>
         @if (nuevo()) {
           <app-material-form [d]="d" (guardado)="creado($event)" (cerrar)="cerrar()" />
         } @else {
@@ -301,8 +301,12 @@ export class UnidadNueva {
         <ul class="admin-materiales">
           @for (m of d.materiales; track m.codigo) { <li app-insumo [m]="m" [d]="d" (cambio)="reemplazar($event)"></li> }
         </ul>
-        <app-metodo-por-tipo [d]="d" (aplicado)="carga.refrescar(true)" />
-        <app-unidad-nueva (creada)="unidad($event)" />
+        <!-- Lo que se usa poco va plegado: así Nuevo material es lo único a la vista. -->
+        <details class="admin-mas">
+          <summary>Más opciones: método de costeo por tipo y unidades nuevas</summary>
+          <app-metodo-por-tipo [d]="d" (aplicado)="carga.refrescar(true)" />
+          <app-unidad-nueva (creada)="unidad($event)" />
+        </details>
       }
     </app-seccion>
   `,

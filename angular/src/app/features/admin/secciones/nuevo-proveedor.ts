@@ -73,6 +73,17 @@ export class NuevoProveedor {
   protected async crear(): Promise<void> {
     if (this.api.trabajando()) return;
     const v = limpios(this.form.getRawValue());
+    // Lo obligatorio se avisa aquí, sin ir al servidor; la base revisa el resto.
+    const faltan = [
+      !v.identificacion && (v.tipo === '04' ? 'el RUC' : 'la cédula'),
+      !v.razonSocial && 'el nombre o razón social',
+      !v.correo && 'el correo',
+      !v.direccion && 'la dirección',
+    ].filter(Boolean);
+    if (faltan.length) {
+      this.api.error.set(`Falta ${faltan.join(', ').replace(/, ([^,]*)$/, ' y $1')}.`);
+      return;
+    }
     if (!diasCreditoBuenos(v.diasCredito)) {
       this.api.error.set('Los días de crédito van de 0 (contado) a 365.');
       return;

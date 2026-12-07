@@ -42,7 +42,11 @@ export const fraseCategoria = (id: string): string =>
   CATEGORIAS.find((c) => c.id === id)?.frase ?? FRASE_CATALOGO;
 
 // "$0.25": como se escribe el dinero en todo el sitio.
-export const dinero = (n: number): string => '$' + n.toFixed(2);
+// Un negativo lleva el signo antes del dólar (-$0.50), y lo que redondea a 0 va sin signo.
+export const dinero = (n: number): string => {
+  const t = Math.abs(n).toFixed(2);
+  return (n < 0 && t !== '0.00' ? '-$' : '$') + t;
+};
 
 // "Pan de yuca" -> "pan-de-yuca": el id de un producto sale de su nombre.
 export const idDe = (nombre: string): string =>
