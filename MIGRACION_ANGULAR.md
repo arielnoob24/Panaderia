@@ -740,6 +740,18 @@ npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuz
   5. el deploy de la función como en (e).
 
   Las dos migraciones se aplican en orden de fecha, la de Ariel primero. El estado final es el mismo que se probó en local (`bd/` ya trae 20261124, más 20261201 y 20261207).
+- **Vuelta atrás** (anotada antes del deploy del 7 de diciembre):
+  - **API:** la v18 es `supabase/functions/api/` del commit `0ae0a1f`, que tiene `index.ts` y `deno.json`, sin el ORM.
+    - Su copia lista para desplegar está en `C:UsersEfrainespaldos-el-tradicional6-12-07api-v18`, con su `supabase/config.toml`.
+    - Para redesplegarla: `npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuzljtu --workdir C:/Users/Efrain/respaldos-el-tradicional/2026-12-07/api-v18`.
+    - Otra forma: `git show 0ae0a1f:supabase/functions/api/index.ts` y lo mismo con `deno.json`, en una carpeta con esa estructura.
+    - Se hace de inmediato si `/productos` o `/auth/login` fallan después del deploy.
+  - **Base:**
+    1. Correr `supabase/reversas/20261207120000_inventario_compras_pagos_kardex.sql` contra producción. Es una sola transacción. No corre si ya hay abonos, y se pierden las órdenes de pago y las unidades nuevas.
+    2. Después: `npx supabase migration repair --status reverted 20261207120000 --linked`.
+    3. Antes de correrla, la API tiene que volver a la v18, porque la API nueva llama a funciones que la reversa borra.
+    - La 20261124 de Ariel no tiene reversa: solo mejora el mensaje de producción, así que se queda.
+  - **Respaldo de antes del cambio:** `C:UsersEfrainespaldos-el-tradicional6-12-07` (roles, esquema, datos y auth).
 
 ### 10.5 Lo que NO debe hacerse
 
