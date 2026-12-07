@@ -46,6 +46,11 @@ body .floating-whatsapp.is-canasta.is-latido { animation: canasta-salta 520ms va
   body:has(.vista-inicio) .floating-whatsapp.is-canasta { right: 8px; bottom: calc(5px + env(safe-area-inset-bottom)); width: 44px; height: 44px; }
   body:has(.vista-inicio) .floating-whatsapp .canasta-icono { width: 24px; height: 24px; }
 }
+/* Netlify pone abajo a la derecha su globo (un iframe, #nl-badge-frame, de
+   64 px de alto) y tapaba la canasta en el teléfono: si está, la canasta sube. */
+@media (max-width: 680px) {
+  body:has(#nl-badge-frame) .floating-whatsapp.is-canasta { bottom: calc(80px + env(safe-area-inset-bottom)); }
+}
 /* El numero de la canasta cambia deslizandose dentro de su pastilla
    (BotonCanasta.jsx): lo que sale no se ve fuera de ella. El inflado de
    styles.css al llegar la foto queda para la canasta entera; el numero ya
