@@ -1,5 +1,15 @@
 # Migración de la web de Panadería a Angular (Reto 3) – instrucciones específicas
 
+> **Historial cerrado (7 de diciembre de 2026).** La migración está terminada y en producción. Este archivo cuenta qué se hizo y cuándo; lo que sigue vivo está en [`PENDIENTES.md`](PENDIENTES.md). Las secciones 0 a 8 son el encargo original, tal como se escribió.
+
+| Fecha (2026) | Qué quedó hecho |
+|---|---|
+| 1 de diciembre | Decisiones con el profesor: login propio en la API, `USUARIOS_ROLES` y `CREDENCIALES` (sección 9). |
+| 3 de diciembre | Respaldo, `JWT_SECRET_API` y la migración `20261201120000` (usuarios, roles y credenciales) en producción. |
+| 4 de diciembre | La API v18 con `/auth/*` (bcrypt y token HS256) y el sitio Angular publicado en Netlify. |
+| 5 y 6 de diciembre | Pasos 3 a 10: tienda, canasta, cuenta, pedido, pago simulado, comprobante y el panel completo, con pruebas en Chrome y axe sin hallazgos. |
+| 7 de diciembre | Inventario por insumos, compras, pagos y kárdex (`20261124120000` de Ariel y `20261207120000`), API v19 con el ORM del catálogo; sitio más rápido, volver a la página de antes al entrar, panel en bloques con ayuda, textos sin palabras técnicas y datos de demostración. |
+
 ## 0. Cómo debes trabajar (léelo primero)
 
 - Esta es mi **primera práctica**: trabaja **paso a paso**. Haz un paso, explica en 2-3 líneas qué hiciste y por qué, y **espera mi confirmación** antes del siguiente.
@@ -103,7 +113,7 @@ Los formularios conservan la validación y sanitización del Reto 2, ahora con *
 - CORS, HTTPS, validación y sanitización del Reto 2 siguen funcionando.
 - `ng build` termina sin errores y el README explica cómo ejecutar el proyecto.
 
-## 8. Preguntas pendientes (pregúntamelas cuando llegues al paso relacionado)
+## 8. Preguntas iniciales (respondidas en la sección 9)
 
 - ¿Qué versión de Angular exige el profesor?
 - ¿El sitio admin va en la misma app (`/admin`) o en una app aparte?
@@ -163,7 +173,7 @@ Los formularios conservan la validación y sanitización del Reto 2, ahora con *
   - nada de `innerHTML` ni `bypassSecurityTrust*`;
   - una Content-Security-Policy compatible con GitHub Pages.
 
-### Propuestas, pendientes de aprobación
+### Propuestas (aprobadas y aplicadas así)
 
 - **`CREDENCIALES` como historial 1:N**, no 1:1. La regla del modelo "Sin 1:1" (plan, sección de la base) impide una tabla con PK = `USU_Codigo`. Por eso lleva:
   - código propio (`CRE0000001`);
@@ -205,7 +215,7 @@ Todo en la rama **`angular`** de `arielnoob24/Panaderia`, que sale de `b7f859f` 
 | --- | --- | --- | --- |
 | 1 | Migración `supabase/migrations/20261201120000_usuarios_roles_y_credenciales.sql`: `USUARIOS_ROLES`, `CREDENCIALES`, `FN_CREDENCIALES_GUARDAR`, `FN_CREDENCIAL_DE`, `FN_SESION_VALIDA` (con tolerancia de 5 s) y los triggers de transición. Su reversa en `supabase/reversas/` (fuera de `migrations/` a propósito, para que nunca se aplique sola). | `a4c9d24` y el commit de traspaso que trae este documento | **18 de 18** pruebas en Supabase local (Docker): las 17 originales y la de la tolerancia. La reversa deja el esquema `public` idéntico byte a byte (`pg_dump --schema-only`) y Supabase Auth sigue funcionando. |
 | 2 (paso 2 del plan) | Proyecto Angular 22.3.0 en `angular/`: standalone, sin zone.js, `OnPush`, TypeScript estricto, tienda y `/admin` con lazy loading, 404, `environment.ts`/`environment.prod.ts` y `HttpClient` con fetch. `StorageService`: `sessionStorage` cifrado con AES-GCM y clave no extraíble en IndexedDB. | `a4c9d24` | `ng test`: **19 de 19**. `ng build`: sin errores ni avisos. Repetido el 3 de diciembre con Node 26.3.0 (Angular 22 lo admite; el CI usa 24.15.0). |
-| 3 (pendiente d) | `/auth/*` y `quienLlama` por `iss` en `supabase/functions/api/index.ts`, sobre la v16. Dependencias exactas en `deno.json`: `jose` 6.2.18 y `bcryptjs` 3.0.2. Detalle en 10.4 (d). | `ee18303` (runtime local), `2291eec` (`quienLlama`), `509fcef` (login), `3f7314d` (registro), `7b255fb` (clave y recuperar) y el commit de este traspaso (pruebas en el repo) | En Supabase local: **60 de 60** (`npm run probar-fase3`) y la Fase 1 sigue en **18 de 18**. Cubren las 10 pruebas de 10.4 (tabla en 10.4). Peor caso de CPU de bcrypt en una petición: 133 ms. |
+| 3 (esperaba a d; hecho) | `/auth/*` y `quienLlama` por `iss` en `supabase/functions/api/index.ts`, sobre la v16. Dependencias exactas en `deno.json`: `jose` 6.2.18 y `bcryptjs` 3.0.2. Detalle en 10.4 (d). | `ee18303` (runtime local), `2291eec` (`quienLlama`), `509fcef` (login), `3f7314d` (registro), `7b255fb` (clave y recuperar) y el commit de este traspaso (pruebas en el repo) | En Supabase local: **60 de 60** (`npm run probar-fase3`) y la Fase 1 sigue en **18 de 18**. Cubren las 10 pruebas de 10.4 (tabla en 10.4). Peor caso de CPU de bcrypt en una petición: 133 ms. |
 
 Las pruebas están en `supabase/pruebas-locales/` para poder repetirlas: `fase1.mjs` y `fase3.mjs` (con sus secciones en `fase3/`).
 
@@ -281,7 +291,7 @@ npm run apagar                # supabase stop
   - GoTrue escribe en **stderr**: hay que leerlo con `2>&1`.
 - **CORS y Kong.** En local, Kong (el gateway del CLI) tiene el plugin `cors` en `/functions/v1/`: responde el `OPTIONS` él mismo y cambia `Access-Control-Allow-Origin` por `*`. Por eso la sección E de `fase3.mjs` le habla directo a edge-runtime (`:8081`, dentro de la red de Docker) con el `curl` del contenedor de la base. En producción hay que comprobar el CORS de verdad en (e).
 
-### 10.4 Pendientes, en orden
+### 10.4 Pasos hasta producción (todos hechos)
 
 | # | Qué | Quién | Por qué espera |
 | --- | --- | --- | --- |
@@ -463,7 +473,7 @@ Si hay que deshacerla: `supabase/reversas/20261201120000_usuarios_roles_y_creden
 | 9 | Ninguna respuesta ni fila de `AUDITORIAS` lleva un hash | F2 (las 73 respuestas de la corrida) |
 | 10 | CORS desde `localhost:4200` y Pages; bcrypt por debajo de 2 s de CPU | E1 a E6 (preflight y respuestas de las 6 rutas `/auth/*`, directo a edge-runtime; E6 es el sitio Angular en Netlify); F1 |
 
-**Casos borde pendientes** (anotados, sin implementar; se cubren juntos):
+**Casos borde** (anotados, sin implementar; pasaron a `PENDIENTES.md`):
 
 1. **`/auth/verificar`:** si `verifyOtp` pasa pero `FN_USUARIOS_GUARDAR` (o `FN_CREDENCIAL_DE`) falla, la cuenta queda verificada en Auth sin fila en `USUARIOS` ni credencial. Así responde cada ruta:
    - `/auth/verificar` → 500;
@@ -518,7 +528,7 @@ npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuz
   2. **`.tamano` con `tabular-nums`**: es lo que pide el CSS fuente. En el CSS que publica React, el minificador pone `font-variant-numeric` antes de `font:` y el atajo lo anula. Solo cambiaría el ancho de los dígitos de los botones de tamaño.
   3. **La pastilla de "Filtrar por" salta** a la categoría elegida en lugar de viajar (React lo hace con Motion, `layoutId`).
   4. **Con Atrás y Adelante entre categorías**, el foco vuelve al título, pero la tienda no recupera el desplazamiento de esa entrada, como hace React (`posicionTienda`).
-- Pendiente de otros pasos: el corazón de favoritos y la cuenta en la cabecera (paso 6). El control de cantidad llegó en el paso 5. El aviso de que falta una foto (React lo sabía por `import.meta.glob`) no se migró: Angular no sabe qué archivos hay en `public/`.
+- Llegaron en el paso 6: el corazón de favoritos y la cuenta en la cabecera. El control de cantidad llegó en el paso 5. El aviso de que falta una foto (React lo sabía por `import.meta.glob`) no se migró: Angular no sabe qué archivos hay en `public/`.
 
 **(f) Paso 5, la canasta** (5 de diciembre de 2026):
 - **Decisión de Efraín:** el paso 5 es la canasta entera; confirmar, pagar y el comprobante pasan al paso 6. En React no se paga sin una cuenta con el correo verificado, y `POST /pedidos` pide sesión, así que no se podían probar antes del login.
@@ -542,7 +552,7 @@ npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuz
   1. **Al abrir la canasta, Angular lleva el foco a la X**, como dice el código de React. El React publicado lo deja en el `body` (visto con movimiento reducido): el panel todavía está escondido cuando React le da el foco.
   2. **`tabular-nums`** en el contador, la cantidad y el subtotal de cada línea: la misma causa que en el paso 4 (el minificador de React lo anula).
   3. **Sin Motion:** el número del botón entra, pero no se ve salir el viejo; las líneas no entran ni salen deslizándose, y el botón no se hunde al pulsarlo. Los "+1", el destello y el brinco de la canasta sí están (son CSS y Web Animations).
-- **Pendiente del paso 6:**
+- **Lo que quedó para el paso 6** (hecho en (f)):
   - los dos botones de la hoja "Inicia sesión para pagar" llevan a `/cuenta/entrar` y `/cuenta/crear`, que hoy dan la 404;
   - "Guardar como mi canasta predeterminada" sale solo con sesión;
   - confirmar, pagar y el comprobante (`PedidoService.cumplir()` ya está).
@@ -567,7 +577,7 @@ npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuz
 - **Probado:**
   - `ng test`: 75 de 75 (jwt, reglas, cobro, pedir otra vez y la sesión con el interceptor y los guards);
   - **recorrido en Chrome contra Supabase local** (`angular/pruebas/recorrido.mjs`, con `ng serve --configuration local`): tienda, corazón sin sesión, "Ir a pagar", crear la cuenta, código de mailpit, pago, comprobante, Mis pedidos con el resumen en SQLite, corazón con sesión, salir, clave mala, entrar, recargar con la sesión y recuperar la contraseña. Todo bien, sin errores de consola. EmailJS cortado en la prueba.
-  - Pendiente: entrar con `USU0000006` contra la API publicada (la clave la escribe Efraín).
+  - Hecho el 7 de diciembre: se entró en la API publicada con una cuenta de Administrador.
 
 **(f) Paso 7, el panel (/admin)** (5 de diciembre de 2026):
 - **Qué hay:** las 12 secciones del panel de React, con lo mismo que hacen allá: Resumen, Pedidos (avanzar, entregar y cancelar), Productos (disponible, recomendado y precios), Inventario (con el kárdex de cada material), Compras (proveedores, lo que vende cada uno y órdenes de compra), Bodega (recibir), Producción (tandas), Ajustes (reportar y aprobar), Equipo (alta, cargo y sueldo, acceso al panel, baja), Facturas (anular y clientes), Nómina (roles de pago) y Contabilidad (asientos y saldos).
@@ -645,9 +655,9 @@ npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuz
   - en Chrome contra Supabase local: `recorrido.mjs`, `panel.mjs`, `paginas.mjs` y `axe.mjs`, los cuatro en "Todo bien.".
 - **`ng build` de producción limpio, sin avisos:** el paquete inicial pesa 333,82 kB (89,22 kB comprimido), y cada página y el panel se cargan aparte.
 - **`angular/README.md`** reemplaza al que trae el CLI: cómo ejecutarlo (contra la API publicada o la local), construirlo y probarlo, dónde está cada cosa y la equivalencia de rutas con React.
-- **Queda pendiente:** entrar con la cuenta de prueba `USU0000006` en la API publicada, porque la contraseña la escribe Efraín.
+- **Hecho el 7 de diciembre:** se entró en la API publicada con una cuenta de Administrador.
 
-**(g) Para revisar** (el flujo como producto vendible; no se cambia nada mientras se migra):
+**(g) Para revisar** (el flujo como producto vendible). El 7 de diciembre se corrigió el texto de Mis pedidos y se agregó en Equipo cómo ligar la cuenta; lo demás pasó a `PENDIENTES.md`:
 - Una página `/producto/:id` con la foto grande, la descripción, los tamaños y el precio. Hoy el detalle es solo la ficha.
 - Con el respaldo (`data/productos.json`) la tienda puede mostrar como disponible algo que en la base está agotado. Como producto, conviene avisar "catálogo sin conexión" y no dejar pagar hasta que vuelva la API.
 - La canasta vive solo en el navegador (`localStorage`): quien entra con su cuenta en otro dispositivo no la encuentra, y la canasta no se entera si un producto se agota mientras espera.
@@ -765,7 +775,7 @@ npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuz
   - **Tiendas en Chrome:** 30 de 30 productos y 0 errores de consola en las tres.
     - Pages (React) y Netlify Angular piden `/productos` a la Edge Function v19.
     - Netlify React los pide a su API de Render (`/api/productos`), que este cambio no toca.
-  - **Pendiente:** revisar el panel en producción con una cuenta de Administrador y subir a `main`; lo hace Efraín.
+  - **Después (7 de diciembre):** Efraín revisó el panel en producción y se subió a `main`.
 
 ### 10.5 Lo que NO debe hacerse
 
@@ -804,21 +814,10 @@ Fuera de GitHub Actions (desde el 4 de diciembre todos publican la rama `main` d
 - **Netlify, sitio Angular** (`angular/netlify.toml`, base `angular/`): `el-tradicional-angular`, rama `main`. Netlify lee el `netlify.toml` del directorio base, así que los dos sitios no se pisan.
 - La rama `angular` no publica nada; para publicar, `main` avanza hasta ella con `--ff-only`.
 
-### 10.7 Preguntas abiertas
+### 10.7 Preguntas que quedaron
 
-- ¿Qué versión de Angular exige el profesor? Se usó la estable de hoy, 22.3.0.
-- ¿Fecha y formato de entrega?
-- ¿Se acepta "Recordarme" con `localStorage`? Hasta que se confirme, no se implementa.
+Se usó Angular 22.3.0, la estable de entonces, y no se implementó "Recordarme". Las dos preguntas siguen en `PENDIENTES.md`.
 
 ### 10.8 Prompt de arranque para Claude Code
 
-```text
-Lee MIGRACION_ANGULAR.md entero, en especial la sección 10 (Estado y traspaso), y .claude/CLAUDE.md.
-Trabajo en la rama angular (git switch angular). No toques main ni la base de producción.
-(a) a (e) están hechos y en producción desde el 4 de diciembre (10.2 y 10.4). Antes de cambiar nada,
-corre en supabase/pruebas-locales npm run probar (18) y npm run probar-fase3 (61), como dice 10.3.
-Retoma desde el pendiente que te indique: (f) los pasos 3 a 10 del plan de Angular contra Supabase
-local, o los dos casos borde de 10.4. No despliegues, no apliques migraciones en producción y no
-pidas ni escribas secretos reales. Trabaja paso a paso: explica cada cambio y espera mi confirmación
-antes del siguiente. Commitea solo tus archivos, por nombre, en la rama angular.
-```
+Ya no hace falta: la migración está cerrada. Para seguir, leer `README.md`, `PENDIENTES.md` y `.claude/CLAUDE.md`.
