@@ -49,16 +49,23 @@ export function revisar(dato: unknown, i: number): void {
 export function normalizar(dato: unknown): Producto {
   const p = dato as Crudo;
   const etiqueta = p['etiqueta'] as Producto['etiqueta'] | undefined;
+  const cuanto = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : null);
+  const existencia = cuanto(p['existencia']);
+  const tamanos = ((p['tamanos'] as Crudo[] | undefined) ?? []).map((t) => ({
+    valor: t['valor'] as string, precio: t['precio'] as number, existencia: cuanto(t['existencia']),
+  }));
   return {
     nombre: (p['nombre'] as string).trim(),
     categoria: (p['categoria'] as string).trim(),
     precio: p['precio'] as number,
     foto: p['foto'] as string,
     alt: (p['alt'] as string).trim(),
-    disponible: p['disponible'] !== false,
+    // Lo que no se vende, o de lo que hoy no queda nada, está agotado.
+    disponible: p['disponible'] !== false && existencia !== 0,
+    existencia,
     destacado: p['destacado'] === true,
     etiqueta: etiqueta && etiqueta.texto ? etiqueta : null,
-    tamanos: (p['tamanos'] as Producto['tamanos'] | undefined) ?? [],
+    tamanos,
   };
 }
 

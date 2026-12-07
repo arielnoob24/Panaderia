@@ -184,7 +184,9 @@ export function armarRecibo(a: {
     detalle: detalleDe(a.metodo, a.entrega.modo, a.numeroTarjeta),
     ...sumasDe(sueltas, a.entrega.modo),
     lineas: sueltas,
-    factura: facturaTexto(a.factura),
+    // La factura se emite cuando el pedido está pagado: con tarjeta, ya; en
+    // efectivo, cuando la panadería registra el cobro.
+    factura: a.metodo === 'tarjeta' ? facturaTexto(a.factura) : `${facturaTexto(a.factura)} · se emite al pagar`,
     facturaDireccion: a.factura.aOtro ? a.factura.direccion : '',
     nombre: a.sesion.nombre,
     correo: a.sesion.correo,

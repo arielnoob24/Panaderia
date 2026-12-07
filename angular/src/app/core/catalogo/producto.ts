@@ -5,6 +5,8 @@
 export interface Tamano {
   valor: string;
   precio: number;
+  // Cuánto queda hoy de este tamaño (null: no se sabe, como en el respaldo).
+  existencia?: number | null;
 }
 
 export interface Producto {
@@ -13,7 +15,10 @@ export interface Producto {
   precio: number;
   foto: string; // raíz del archivo: "assets/img/productos/pan-redondo"
   alt: string;
+  // Se vende y queda algo hoy. Sin existencia es "Agotado por hoy".
   disponible: boolean;
+  // Cuánto queda hoy (null: no se sabe, como con el catálogo de respaldo).
+  existencia?: number | null;
   destacado: boolean;
   etiqueta: { color: string; texto: string } | null;
   tamanos: Tamano[];

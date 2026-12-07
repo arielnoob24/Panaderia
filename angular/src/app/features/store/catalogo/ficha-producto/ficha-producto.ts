@@ -52,6 +52,11 @@ export class FichaProducto {
   protected readonly srcset = computed(() => ANCHOS.map((w) => `${fotoDe(this.producto(), w)} ${w}w`).join(', '));
   // Con tamaños, el precio es el del elegido.
   protected readonly precio = computed(() => this.producto().tamanos[this.elegido()]?.precio ?? this.producto().precio);
+  // Cuánto queda hoy del tamaño elegido (o del producto), si se sabe.
+  protected readonly quedan = computed(() => {
+    const t = this.producto().tamanos[this.elegido()];
+    return t ? (t.existencia ?? null) : (this.producto().existencia ?? null);
+  });
   // El nombre de la línea de la canasta: con tamaño, lleva el tamaño
   // ("Pan de yuca grande"), y así cada tamaño es su propia línea.
   protected readonly nombreLinea = computed(() => {

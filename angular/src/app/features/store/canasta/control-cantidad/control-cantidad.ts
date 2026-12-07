@@ -35,6 +35,9 @@ const cuantosQuedan = (estado: EstadoPedido) => `${productos(unidades(estado.lin
 export class ControlCantidad {
   readonly nombre = input.required<string>();
   readonly precio = input.required<number>();
+  // Cuánto queda hoy de este producto: la tienda no deja pedir más. Sin dato,
+  // el tope de siempre; la base vuelve a mirarlo al confirmar.
+  readonly quedan = input<number | null>(null);
 
   private readonly pedido = inject(PedidoService);
   private readonly canasta = inject(CanastaService);
@@ -48,7 +51,11 @@ export class ControlCantidad {
   protected readonly consejoTope = consejoTope;
   protected readonly id = computed(() => idDe(this.nombre()));
   protected readonly n = computed(() => cantidadDe(this.pedido.lineas(), this.id()));
-  protected readonly tope = computed(() => enTope(this.n()));
+  // El tope real: el de siempre o lo que queda hoy, lo que sea menos.
+  protected readonly limite = computed(() => Math.max(0, Math.min(MAX_UNIDADES, this.quedan() ?? MAX_UNIDADES)));
+  protected readonly tope = computed(() => (this.limite() < MAX_UNIDADES ? this.n() >= this.limite() : enTope(this.n())));
+  // Se tecleó algo que no es un número ("-3", "abc"): se avisa al salir.
+  private raro = false;
   // Lo que se está tecleando vive aparte y no se corrige hasta salir del
   // campo: corregirlo al vuelo impediría escribir un 12 (al pasar por el 1).
   protected readonly tecleado = signal<string | null>(null);
@@ -75,7 +82,7 @@ export class ControlCantidad {
 
   protected alMas(): void {
     // En el tope el + no suma: dice por qué, sin brinco ni destello.
-    if (this.tope()) { this.avisos.avisar(avisoTope(this.nombre())); return; }
+    if (this.tope()) { this.avisos.avisar(this.avisoLimite()); return; }
     const despues = this.pedido.hacer({ tipo: 'agregar', id: this.id(), nombre: this.nombre(), precio: this.precio() });
     soltarGolpe(this.golpes().nativeElement, '+1');
     destellar(this.pastilla);
@@ -84,6 +91,12 @@ export class ControlCantidad {
     this.reloj = setTimeout(() => this.agregado.set(false), 900);
     this.canasta.latir();
     this.avisos.avisar(`${this.nombre()} añadido. ${cuantosQuedan(despues)}`);
+  }
+
+  // Por qué no se puede más: lo que queda hoy, o el tope de un pedido.
+  private avisoLimite(): string {
+    const l = this.limite();
+    return l < MAX_UNIDADES ? `Por hoy solo quedan ${l} de ${this.nombre()}.` : avisoTope(this.nombre());
   }
 
   protected alMenos(): void {
@@ -103,9 +116,20 @@ export class ControlCantidad {
   // el campo se esconde). Devuelve la cantidad en que queda.
   private asentar(texto: string): number {
     const n = this.n();
+    const raro = this.raro;
+    this.raro = false;
+    // En blanco o con algo que no es un número no se quita nada: se queda
+    // como estaba y se dice por qué. Para quitarlo están el basurero y el 0.
+    if (texto.trim() === '' || raro) {
+      if (n > 0) this.avisos.avisar(`Escribe solo números. ${this.nombre()} sigue con ${n}; para quitarlo, usa el basurero o escribe 0.`);
+      return n;
+    }
     const escrito = parseInt(texto, 10) || 0;
-    const pedida = Math.min(escrito, MAX_UNIDADES);
-    if (pedida === n) return n;
+    const pedida = Math.min(escrito, this.limite());
+    if (pedida === n) {
+      if (escrito > pedida) this.avisos.avisar(this.avisoLimite());
+      return n;
+    }
     if (pedida <= 0) {
       const despues = this.pedido.hacer({ tipo: 'quitar', id: this.id() });
       this.avisos.avisar(`${this.nombre()} quitado. ${cuantosQuedan(despues)}`);
@@ -113,8 +137,8 @@ export class ControlCantidad {
       return 0;
     }
     const despues = this.pedido.hacer({ tipo: 'cambiar', id: this.id(), nombre: this.nombre(), precio: this.precio(), cantidad: pedida });
-    this.avisos.avisar(escrito > MAX_UNIDADES
-      ? `El máximo es ${MAX_UNIDADES} por producto, así que quedaron ${MAX_UNIDADES} de ${this.nombre()}. ${cuantosQuedan(despues)}`
+    this.avisos.avisar(escrito > pedida
+      ? `${this.avisoLimite()} Quedaron ${pedida} de ${this.nombre()}. ${cuantosQuedan(despues)}`
       : `${pedida} de ${this.nombre()}. ${cuantosQuedan(despues)}`);
     return pedida;
   }
@@ -128,6 +152,7 @@ export class ControlCantidad {
 
   // Mientras se teclea solo se limpia lo que no son cifras.
   protected alEscribir(campo: HTMLInputElement): void {
+    if (/[^0-9]/.test(campo.value)) this.raro = true;
     const limpio = campo.value.replace(/[^0-9]/g, '').slice(0, 3);
     campo.value = limpio;
     this.tecleado.set(limpio);
@@ -149,8 +174,9 @@ export class ControlCantidad {
     // Las flechas suben y bajan de uno sin tener que borrar y reescribir.
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
     e.preventDefault();
-    const ahora = Math.min(parseInt(this.tecleado() ?? String(this.n()), 10) || 0, MAX_UNIDADES);
+    const ahora = Math.min(parseInt(this.tecleado() ?? String(this.n()), 10) || 0, this.limite());
     const paso = e.key === 'ArrowUp' ? 1 : -1;
-    this.tecleado.set(String(Math.max(0, Math.min(ahora + paso, MAX_UNIDADES))));
+    this.raro = false;
+    this.tecleado.set(String(Math.max(0, Math.min(ahora + paso, this.limite()))));
   }
 }

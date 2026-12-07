@@ -4,7 +4,7 @@
        [class.is-loaded]="foto() === 'lista'" [hidden]="foto() === 'fallo'" (load)="foto.set('lista')" (error)="foto.set('fallo')" />
   <!-- El único sello es el de agotado: sale de que no haya existencia. -->
   @if (!producto().disponible) {
-    <span class="product-tag agotado">Agotado</span>
+    <span class="product-tag agotado">Agotado por hoy</span>
   }
   <app-boton-favorito [nombre]="producto().nombre" />
 </div>
@@ -20,7 +20,7 @@
     <div class="card-tamanos" role="group" [attr.aria-label]="'Tamaño de ' + producto().nombre">
       @for (t of producto().tamanos; track t.valor; let i = $index) {
         <input class="tamano-input" type="radio" [name]="'tam-' + id()" [id]="'tam-' + id() + '-' + i" [value]="t.valor"
-               [attr.data-precio]="t.precio.toFixed(2)" [checked]="elegido() === i" [disabled]="!producto().disponible"
+               [attr.data-precio]="t.precio.toFixed(2)" [checked]="elegido() === i" [disabled]="!producto().disponible || t.existencia === 0"
                (change)="elegir.emit(i)" />
         <label class="tamano" [for]="'tam-' + id() + '-' + i">{{ t.valor }}</label>
       }
@@ -32,10 +32,10 @@
     <span class="product-puntos" aria-hidden="true"></span>
     <!-- Lo agotado dice que vuelve mañana; lo disponible lleva el "− n +"
          de la canasta, con el nombre y el precio del tamaño elegido. -->
-    @if (!producto().disponible) {
+    @if (!producto().disponible || quedan() === 0) {
       <span class="card-agotado">Vuelve mañana</span>
     } @else {
-      <div app-control-cantidad [nombre]="nombreLinea()" [precio]="precio()"></div>
+      <div app-control-cantidad [nombre]="nombreLinea()" [precio]="precio()" [quedan]="quedan()"></div>
     }
   </div>
 </div>
