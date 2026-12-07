@@ -219,7 +219,7 @@ Lo decidió y aprobó Efraín, responsable del proyecto, con acceso al equipo de
 | --- | --- | --- |
 | Base | Supabase `ugscqizansixnsuzljtu` | 21 migraciones; la última, `20261201120000_usuarios_roles_y_credenciales` |
 | Secret | `JWT_SECRET_API` | Puesto (48 bytes al azar, nunca mostrado) |
-| Edge Function `api` | https://ugscqizansixnsuzljtu.supabase.co/functions/v1/api | **v18**, `verify_jwt: false`, con `/auth/*` |
+| Edge Function `api` | https://ugscqizansixnsuzljtu.supabase.co/functions/v1/api | **v19** (7 de diciembre de 2026), `verify_jwt: false`, con `/auth/*`, el ORM del catálogo y las rutas del inventario (10.4 h) |
 | Sitio React (Pages) | https://arielnoob24.github.io/Panaderia/ | `main` = `605f477` |
 | Sitio React (Netlify) | https://el-tradicional-panaderia.netlify.app | rama `main` del fork |
 | API Express (Render) | https://el-tradicional-api.onrender.com | rama `main` del fork |
@@ -497,8 +497,8 @@ npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuz
 2. **CORS de verdad.** En producción la gateway no tiene el plugin `cors` del Kong local. Hay que comprobar desde `http://localhost:4200` y desde Pages que el `OPTIONS` y las respuestas de `/auth/*` traen su propio origen, como en las pruebas E1 a E5. Hecho el 4 de diciembre, también desde el sitio Angular en Netlify.
 
 **Lo que trajo `main` el 5 de diciembre de 2026** (Ariel, `564ef52` y el merge `759fc71`, traídos a `angular` con `--ff-only`). Las dos decisiones que siguen son de Ariel:
-- **El ORM no está desplegado.** `supabase/functions/api/orm.ts` (Drizzle, solo lectura del catálogo) está en el repo, pero en producción sigue la función `api` v18 del 4 de diciembre, que no lo tiene.
-- **La migración `20261124120000` no está aplicada** en producción. Su fecha es anterior a la última aplicada (`20261201120000`), así que el próximo `db push` necesitará `--include-all`.
+- **El ORM está desplegado desde el 7 de diciembre de 2026** (función `api` v19). `supabase/functions/api/orm.ts` usa Drizzle y solo lee el catálogo. `GET /productos` devuelve lo mismo, byte a byte, que la v18.
+- **La migración `20261124120000` de Ariel está aplicada desde el 7 de diciembre de 2026**, junto con `20261207120000`, con `db push --include-all`.
 
 **(f) Paso 3, layout común** (5 de diciembre de 2026):
 - **Sin pie de página**, como el sitio React (se quitó el 22 de octubre de 2026, `.claude/plan.md`).
@@ -732,7 +732,7 @@ npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuz
   - `ng test`: 98 de 98;
   - `ng build`: limpio;
   - en Chrome: `recorrido.mjs`, `panel.mjs` (ahora también paga la orden y busca la compra en el kárdex) y `axe.mjs` (0 hallazgos).
-- **Para producción** (falta la confirmación de Efraín):
+- **Producción** (confirmado por Efraín y hecho el 7 de diciembre de 2026), en este orden:
   1. un respaldo nuevo como en (a);
   2. la regresión de los dos sitios;
   3. `npx supabase db push --linked --dry-run --include-all`, que debe listar 20261124 y luego 20261207, en ese orden;
@@ -742,7 +742,7 @@ npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuz
   Las dos migraciones se aplican en orden de fecha, la de Ariel primero. El estado final es el mismo que se probó en local (`bd/` ya trae 20261124, más 20261201 y 20261207).
 - **Vuelta atrás** (anotada antes del deploy del 7 de diciembre):
   - **API:** la v18 es `supabase/functions/api/` del commit `0ae0a1f`, que tiene `index.ts` y `deno.json`, sin el ORM.
-    - Su copia lista para desplegar está en `C:UsersEfrainespaldos-el-tradicional6-12-07api-v18`, con su `supabase/config.toml`.
+    - Su copia lista para desplegar está en `C:\Users\Efrain\respaldos-el-tradicional\2026-12-07\api-v18\`, con su `supabase/config.toml`.
     - Para redesplegarla: `npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuzljtu --workdir C:/Users/Efrain/respaldos-el-tradicional/2026-12-07/api-v18`.
     - Otra forma: `git show 0ae0a1f:supabase/functions/api/index.ts` y lo mismo con `deno.json`, en una carpeta con esa estructura.
     - Se hace de inmediato si `/productos` o `/auth/login` fallan después del deploy.
@@ -751,7 +751,21 @@ npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuz
     2. Después: `npx supabase migration repair --status reverted 20261207120000 --linked`.
     3. Antes de correrla, la API tiene que volver a la v18, porque la API nueva llama a funciones que la reversa borra.
     - La 20261124 de Ariel no tiene reversa: solo mejora el mensaje de producción, así que se queda.
-  - **Respaldo de antes del cambio:** `C:UsersEfrainespaldos-el-tradicional6-12-07` (roles, esquema, datos y auth).
+  - **Respaldo de antes del cambio:** `C:\Users\Efrain\respaldos-el-tradicional\2026-12-07\` (roles, esquema, datos y auth).
+- **Resultado en producción** (7 de diciembre de 2026):
+  - **Antes:** respaldo, regresión de React (42 de 43 en la corrida completa; `tienda-mandos` falló una vez y pasó 3 de 3 al repetirlo; usa un Supabase falso) y una revisión de solo lectura de los materiales de producción (sin factores, unidades, nombres ni perecibles que la migración rechazara).
+  - **`db push --linked --include-all`:** aplicó `20261124120000` (la de Ariel) y `20261207120000`, salida 0.
+    - Verificado en solo lectura: la última migración es `20261207120000`; existe `ORDENES_PAGO`; están los 3 permisos nuevos; las recetas editables son las de `panes`; 9 unidades tienen base; `FN_CANTIDAD_TEXTO` está; `anon` no entra.
+  - **`functions deploy api`:** **v19**, `verify_jwt: false`. Lleva el ORM del catálogo (`orm.ts`, de Ariel) y las rutas del inventario.
+  - **Comprobado después:**
+    - `/productos` da 200 con 30 productos, idéntico byte a byte a la v18;
+    - `/auth/login` con una clave mala da 401;
+    - las rutas nuevas (`/admin/kardex`, `pagos`, `recetas`, `materiales`, `POST /admin/pagos/OPA…`) dan **401** sin sesión, igual que las viejas del panel ("Inicia sesión otra vez");
+    - el 403 es para una cuenta sin permiso, probado en local.
+  - **Tiendas en Chrome:** 30 de 30 productos y 0 errores de consola en las tres.
+    - Pages (React) y Netlify Angular piden `/productos` a la Edge Function v19.
+    - Netlify React los pide a su API de Render (`/api/productos`), que este cambio no toca.
+  - **Pendiente:** revisar el panel en producción con una cuenta de Administrador y subir a `main`; lo hace Efraín.
 
 ### 10.5 Lo que NO debe hacerse
 
@@ -759,7 +773,7 @@ npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuz
 - No cambiar `supabase/config.toml` de la raíz para probar: lo de las pruebas va en `supabase/pruebas-locales/supabase/config.toml`.
 - No usar el `JWT_SECRET_API` de producción en local: el `.env` de `pruebas-locales` lleva uno de prueba.
 - No desplegar `index.ts` ni aplicar otra migración sin un respaldo nuevo como el de (a), y sin repetir antes las pruebas locales (`probar` y `probar-fase3`) y la regresión del sitio React.
-- No tocar los cambios sin commitear de la otra sesión en `main`: el ORM de `GET /productos` (`supabase/functions/api/orm.ts` y su `index.ts`) y la migración `20261124120000`.
+- Hasta el 7 de diciembre, esta lista decía que no se tocaran el ORM de `GET /productos` y la migración `20261124120000`, que estaban sin commitear en `main`. Ya están commiteados en `angular` y en producción (10.4 h).
 - No subir respaldos, `.env`, secretos, volcados ni `node_modules`. Commitear por nombre de archivo, nunca con `git commit -a` ni `git add .`.
 - No cambiar los algoritmos (bcrypt, HS256, AES-GCM) sin consultar (sección 9).
 - No escribir las palabras que rechaza el CI (ver el paso "Validar catalogo, fotos y textos" de `.github/workflows/ci-cd.yml`), ni en comentarios.
