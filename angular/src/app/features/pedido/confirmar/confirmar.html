@@ -84,7 +84,7 @@
           <fieldset class="canasta-entrega factura-bloque">
             <legend>Datos para la factura</legend>
             <div class="canasta-opciones">
-              <label><input type="radio" name="canasta-factura" [formControl]="f.aOtro" [value]="false" /><span>A mi nombre</span></label>
+              <label><input type="radio" name="canasta-factura" [formControl]="f.aOtro" [value]="false" /><span>Consumidor final (sin cédula)</span></label>
               <label><input type="radio" name="canasta-factura" [formControl]="f.aOtro" [value]="true" /><span>A nombre de otra persona</span></label>
             </div>
             <div class="factura-mia" [hidden]="pedido.factura().aOtro">
@@ -92,7 +92,7 @@
                 <strong class="factura-mi-nombre">{{ auth.cuenta()?.nombre || 'Tu nombre' }}</strong><br />
                 <span class="factura-mi-correo">{{ auth.cuenta()?.correo }}</span>
               </p>
-              <p class="factura-nota">Son los datos de tu cuenta. Si te falta la cédula o el RUC, elige la otra opción y escríbelos.</p>
+              <p class="factura-nota">La factura sale a consumidor final y te llega a este correo. Si la necesitas con cédula o RUC (tuyos o de otra persona), elige la otra opción.</p>
             </div>
             <div class="factura-otra" [hidden]="!pedido.factura().aOtro">
               <app-campo-pago id="factura-nombre" etiqueta="Nombre o razón social" ayuda="A quién se le factura" [largo]="80"

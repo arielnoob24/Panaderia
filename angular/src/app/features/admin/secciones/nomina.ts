@@ -93,7 +93,7 @@ export class AbrirRol implements OnInit {
     <ul class="admin-lista admin-orden-lineas" [attr.aria-label]="'Líneas del rol de ' + r().nombre + ' de ' + periodo()">
       @for (l of r().lineas; track l.numero) {
         <li>
-          <span>{{ l.nombre }}<small>{{ l.tipo === 'ING' ? 'ingreso' : 'descuento' }}{{ +l.cantidad !== 1 ? ' · ' + (+l.cantidad) : '' }}</small></span>
+          <span>{{ l.nombre }}<small>{{ l.tipo === 'ING' ? 'ingreso' : 'descuento' }}{{ +l.cantidad !== 1 ? ' · ' + cuantos(l.nombre, +l.cantidad) : '' }}</small></span>
           <span>{{ l.tipo === 'DES' ? '−' : '' }}{{ dinero(+l.valor) }}</span>
           @if (abierto() && !l.fija) {
             <button class="admin-ver-mov" type="button" [attr.aria-disabled]="api.trabajando() || null"
@@ -142,6 +142,9 @@ export class RolItem implements OnInit {
   protected readonly pregunta = signal<'Aprobado' | 'Anulado' | null>(null);
   protected readonly linea = new FormGroup({ concepto: texto(), cantidad: texto('1'), valor: texto() });
   protected readonly dinero = dinero;
+  // 'Sueldo' · 30 días, 'Horas extra' · 8 horas: la cantidad con lo que cuenta.
+  protected readonly cuantos = (nombre: string, n: number): string =>
+    /hora/i.test(nombre) ? n + ' horas' : /sueldo|salario/i.test(nombre) ? n + ' días' : '× ' + n;
   private readonly avisos = inject(AvisosService);
   private readonly injector = inject(Injector);
   private readonly aprobar = viewChild<ElementRef<HTMLElement>>('aprobar');
