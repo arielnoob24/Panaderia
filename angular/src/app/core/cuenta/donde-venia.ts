@@ -8,10 +8,27 @@
 export const SIN_CABECERA = new Set(['/cuenta', '/cuenta/pedidos', '/cuenta/favoritos', '/cuenta/canasta', '/cuenta/pago']);
 
 let ultima = '/';
+// La página que se quiso abrir sin sesión (Mis pedidos, el panel...): al
+// entrar se va ahí. La ponen los guards al desviar a entrar.
+let pedida: string | null = null;
 
 // Se llama con cada dirección nueva; solo se queda con las de fuera de la cuenta.
+// Llegar a otra página de fuera olvida la que se había pedido.
 export function recordarSitio(ruta: string): void {
-  if (!ruta.startsWith('/cuenta')) ultima = ruta;
+  if (!ruta.startsWith('/cuenta')) { ultima = ruta; pedida = null; }
+}
+
+export function recordarPedida(ruta: string): void {
+  pedida = ruta;
+}
+
+// Adónde se va al quedar dentro: a la página que se pidió y obligó a entrar;
+// si no, a la página desde la que se fue a entrar; si se abrió entrar
+// directamente, a la portada. Nunca a Mis datos si no se pidió.
+export function destinoAlEntrar(): string {
+  const destino = pedida ?? ultima;
+  pedida = null;
+  return destino;
 }
 
 export const sitioDeAntes = (): string => ultima;

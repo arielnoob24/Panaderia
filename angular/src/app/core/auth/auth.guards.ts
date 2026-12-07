@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, CanMatchFn, RedirectCommand, Router } from '@angular/router';
 import { AuthService } from './auth.service';
+import { recordarPedida, sitioDeAntes } from '../cuenta/donde-venia';
 
 // ---- Los guards de la cuenta y del panel -----------------------------------------
 // Como Desvio.jsx de React: una página de la cuenta que no corresponde lleva a
@@ -16,22 +17,24 @@ const desvio = (router: Router, a: string) =>
   new RedirectCommand(router.parseUrl(a), { replaceUrl: true, state: { pagar: vieneDePagar(router) } });
 
 /** Mis datos, Mis pedidos, Confirmar...: sin sesión, a entrar. */
-export const sesionGuard: CanActivateFn = () => {
+export const sesionGuard: CanActivateFn = (_ruta, estado) => {
   const router = inject(Router);
-  return inject(AuthService).dentro() || desvio(router, '/cuenta/entrar');
+  if (inject(AuthService).dentro()) return true;
+  recordarPedida(estado.url);
+  return desvio(router, '/cuenta/entrar');
 };
 
-/** Entrar, crear y recuperar: con la sesión ya abierta, a Mis datos. */
+/** Entrar, crear y recuperar: con la sesión ya abierta, a la página de antes. */
 export const sinSesionGuard: CanActivateFn = () => {
   const router = inject(Router);
-  return !inject(AuthService).dentro() || desvio(router, '/cuenta');
+  return !inject(AuthService).dentro() || desvio(router, sitioDeAntes());
 };
 
 /** Verificar el correo: sin una cuenta esperando su código, a entrar. */
 export const pendienteGuard: CanActivateFn = () => {
   const router = inject(Router);
   const auth = inject(AuthService);
-  if (auth.dentro()) return desvio(router, '/cuenta');
+  if (auth.dentro()) return desvio(router, sitioDeAntes());
   return !!auth.pendiente() || desvio(router, '/cuenta/entrar');
 };
 
@@ -40,8 +43,11 @@ export const pendienteGuard: CanActivateFn = () => {
  * su código ni se descarga. Sin sesión lleva a entrar; con sesión de
  * cliente pasa a la ruta siguiente, que dice que el panel no es para él.
  */
-export const rolGuard: CanMatchFn = () => {
+export const rolGuard: CanMatchFn = (_ruta, segmentos) => {
   const auth = inject(AuthService);
-  if (!auth.dentro()) return desvio(inject(Router), '/cuenta/entrar');
+  if (!auth.dentro()) {
+    recordarPedida('/' + segmentos.map((x) => x.path).join('/'));
+    return desvio(inject(Router), '/cuenta/entrar');
+  }
   return auth.esPersonal();
 };

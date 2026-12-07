@@ -57,7 +57,8 @@ async function entrar(correo) {
   await pagina.fill('#cuenta-entrar-correo', correo);
   await pagina.fill('#cuenta-entrar-clave', CLAVE);
   await pagina.click('.cuenta-entrar');
-  await pagina.waitForURL((u) => new URL(u).pathname === '/cuenta');
+  // Entrar directamente deja en la portada, ya con la sesión.
+  await pagina.waitForURL((u) => new URL(u).pathname === '/');
 }
 // Sin sesión ni canasta: se borra lo guardado en este navegador.
 async function salir() {

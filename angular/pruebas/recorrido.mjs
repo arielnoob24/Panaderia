@@ -169,10 +169,10 @@ try {
   ok(true, 'la clave mala da el error genérico');
   await pagina.fill('#cuenta-entrar-clave', CLAVE);
   await pagina.click('.cuenta-entrar');
-  await enRuta('/cuenta');
-  ok(await h1() === 'Mis datos', 'entró y está en Mis datos');
-  await pagina.reload();
-  ok(await h1() === 'Mis datos', 'al recargar la sesión sigue (token cifrado)');
+  await enRuta('/');
+  ok(await pagina.getByRole('button', { name: /Tu cuenta/ }).isVisible(), 'entrar directamente deja en la portada con la sesión, no en Mis datos');
+  await pagina.goto(`${SITIO}/cuenta`);
+  ok(await h1() === 'Mis datos', 'al cargar la página otra vez la sesión sigue (token cifrado)');
 
   console.log('== Recuperar la contraseña');
   await pagina.getByRole('button', { name: 'Cerrar sesión' }).click();
@@ -188,8 +188,33 @@ try {
   await pagina.fill('#cuenta-recuperar-clave', NUEVA);
   await pagina.fill('#cuenta-recuperar-repite', NUEVA);
   await pagina.getByRole('button', { name: 'Cambiar la contraseña' }).click();
-  await enRuta('/cuenta');
-  ok(await h1() === 'Mis datos', 'con la clave nueva queda dentro');
+  await enRuta('/');
+  ok(await pagina.getByRole('button', { name: /Tu cuenta/ }).isVisible(), 'con la clave nueva queda dentro, en la portada');
+
+  console.log('== Al entrar se vuelve a la página que se pidió');
+  await pagina.goto(`${SITIO}/tienda`);
+  await pagina.getByRole('button', { name: /Tu cuenta/ }).click();
+  await pagina.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await pagina.goto(`${SITIO}/cuenta/pedidos`);
+  await enRuta('/cuenta/entrar');
+  await pagina.fill('#cuenta-entrar-correo', correo);
+  await pagina.fill('#cuenta-entrar-clave', NUEVA);
+  await pagina.click('.cuenta-entrar');
+  await enRuta('/cuenta/pedidos');
+  ok(true, 'Mis pedidos sin sesión pide entrar y, al entrar, abre Mis pedidos');
+  await pagina.goto(`${SITIO}/tienda`);
+  await pagina.getByRole('button', { name: /Tu cuenta/ }).click();
+  await pagina.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await pagina.getByRole('button', { name: 'Cuenta: iniciar sesión o crear cuenta' }).waitFor();
+  await pagina.goto(`${SITIO}/tienda`);
+  await pagina.getByRole('button', { name: 'Cuenta: iniciar sesión o crear cuenta' }).click();
+  await pagina.getByRole('link', { name: 'Iniciar sesión' }).click();
+  await enRuta('/cuenta/entrar');
+  await pagina.fill('#cuenta-entrar-correo', correo);
+  await pagina.fill('#cuenta-entrar-clave', NUEVA);
+  await pagina.click('.cuenta-entrar');
+  await enRuta('/tienda');
+  ok(true, 'entrar desde la cabecera en la tienda vuelve a la tienda');
 } catch (e) {
   ok(false, `el recorrido se cortó: ${e.message.split('\n')[0]}`);
   console.log(`  en ${pagina.url()}`);

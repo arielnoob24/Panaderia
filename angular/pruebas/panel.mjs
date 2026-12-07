@@ -39,7 +39,7 @@ async function entrar(correo) {
   await pagina.fill('#cuenta-entrar-correo', correo);
   await pagina.fill('#cuenta-entrar-clave', CLAVE);
   await pagina.click('.cuenta-entrar');
-  await enRuta('/cuenta');
+  await enRuta('/');
 }
 
 try {
