@@ -7,12 +7,7 @@ Solo lo que falta hoy (7 de diciembre de 2026). Lo hecho está en
 
 ## Por decidir o aplicar
 
-1. **Migración `20261207180000_ligar_la_cuenta_propia`** (con su reversa y la
-   prueba `npm run probar-ligar`, 7 de 7 en local). Deja que un
-   Administrador ligue su propia cuenta a su ficha de empleado, con el mismo
-   rol. Falta: respaldo, confirmación de Efraín, `db push` y ligar su cuenta
-   a la ficha de demostración «Valeria Andrade» (EMP0000004). Sin eso, su
-   cuenta no puede comprar, recibir, producir ni pagar.
+1. **Tipo de insumo para carnes y embutidos:** no existe y la API no deja crearlo; el «Jamón» (MAT030) quedó en «Lácteos y huevos».
 2. **Prisma contra la base real** (solo el sitio React en Netlify usa la API
    Express). Comparar sin escribir:
    `cd backend && node --env-file=.env node_modules/prisma/build/index.js migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script`.
@@ -23,7 +18,6 @@ Solo lo que falta hoy (7 de diciembre de 2026). Lo hecho está en
    (Render gratis se duerme).
 4. **El globo de Netlify** en el sitio Angular: la canasta ya sube para no
    quedar tapada, pero se puede apagar en Netlify (configuración del sitio).
-
 5. **Preguntas al profesor:** ¿acepta Angular 22.3.0 (la versión usada)? ¿Se acepta "Recordarme" con `localStorage`? Hasta que lo confirme, no se implementa.
 
 ## Casos borde del login (anotados en la migración, sin implementar)
@@ -56,7 +50,6 @@ están corregidos.
 | detalle | Producción y recetas | Ver Huevos en una receta | «0,05 u de Huevos» (fracción de huevo por unidad de pan) | Mostrar también lo que lleva una tanda de 20 |
 | detalle | Recetas | Ver «Otras categorías» | Las Bebidas frías tienen receta propia pero no se editan ahí | Habilitar la categoría o explicarlo |
 | detalle | Recetas | Abrir el editor de un pan sin receta | El primer insumo propuesto es «Agua de 1 L» | Proponer Harina de trigo |
-| detalle | Recetas | Empanada de queso y jamón | No hay insumo «Jamón»: la receta lleva solo queso | Crear el insumo en Insumos y agregarlo |
 | detalle | Datos en producción | Compras, Facturas | Proveedor «Prueba», «damián» en minúscula, cliente «Prueba Integración», 200 kg de azúcar a $3.96 | Limpiarlos o corregirlos antes de la demostración |
 | detalle | Resumen | Abrir el panel | «Ventas del mes», «Por entregar» y «Lo más vendido» usan periodos distintos sin decirlo | Poner el periodo junto a cada cifra |
 | detalle | Teléfono, Kárdex | Abrir el kárdex a 390 px | La tabla se desplaza de lado | Una vista en tarjetas en el teléfono |
