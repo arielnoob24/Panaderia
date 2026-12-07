@@ -12,17 +12,35 @@
 
 app-seccion { display: block; }
 
-.cuenta-vista-admin .cuenta-vista-caja { max-width: 960px; }
+.cuenta-vista-admin .cuenta-vista-caja { max-width: 1200px; }
 .fondo-cuenta-admin .is-arriba-derecha { top: 6px; width: 200px; }
 
 .admin-hoja { min-height: 14rem; }
 
-/* Las pestañas: enlaces en fila, la de la pagina con el ambar por debajo. */
-.admin-pestanas { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; border-bottom: 1px solid var(--masa-linea); }
+/* Las pestañas: en bloques con título (Ventas, Producción e inventario...),
+   enlaces en fila, la de la página con el ámbar por debajo. */
+.admin-pestanas { display: flex; flex-wrap: wrap; gap: .6rem 2rem; padding-bottom: .4rem; border-bottom: 1px solid var(--masa-linea); }
+.admin-grupo { display: flex; flex-direction: column; gap: .1rem; }
+.admin-grupo-titulo { color: var(--horno-suave); font: 700 .72rem/1.2 Arial, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+.admin-grupo-pestanas { display: flex; flex-wrap: wrap; gap: 0 1.1rem; }
 .admin-pestana { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .2rem; border-bottom: 3px solid transparent; color: var(--horno-suave); font: 400 .95rem Arial, sans-serif; text-decoration: none; transition: color var(--dur-fast) var(--ease-ui), border-color var(--dur-fast) var(--ease-ui); }
 .con-puntero .admin-pestana:hover { color: var(--horno); }
 .admin-pestana[aria-current="page"] { border-bottom-color: var(--horno); color: var(--horno); font-weight: 700; }
 .admin-rol { margin: .7rem 0 1.2rem; color: var(--horno-suave); font: .85rem/1.4 Arial, sans-serif; }
+
+/* La ayuda de la sección: arriba (plegable) en el teléfono; a la derecha
+   desde 1100 px, fija al bajar. */
+.admin-cuerpo { display: grid; gap: 1.2rem; }
+.admin-contenido { min-width: 0; }
+.admin-ayuda details { padding: .8rem 1rem; border: 1px solid var(--masa-linea); border-radius: 12px; background: var(--masa, #fbf6ee); color: var(--horno); font: .88rem/1.5 Arial, sans-serif; }
+.admin-ayuda summary { min-height: 28px; cursor: pointer; font-weight: 700; }
+.admin-ayuda p { margin: .5rem 0 0; }
+.admin-ayuda a { color: var(--horno); font-weight: 700; }
+@media (min-width: 1100px) {
+  .admin-cuerpo { grid-template-columns: minmax(0, 1fr) 240px; align-items: start; }
+  .admin-ayuda { grid-column: 2; grid-row: 1; position: sticky; top: 1rem; }
+  .admin-contenido { grid-column: 1; grid-row: 1; }
+}
 
 .admin-titulo { margin: 0 0 .8rem; color: var(--horno); font: 500 1.5rem/1.1 var(--letra-titulo); }
 .admin-subtitulo { margin: 1.6rem 0 .6rem; color: var(--horno); font: 700 1rem/1.2 Arial, sans-serif; }

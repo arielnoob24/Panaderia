@@ -6,11 +6,33 @@
   } @else if (actual(); as s) {
     <div class="cuenta-formulario admin-hoja">
       <nav class="admin-pestanas" aria-label="Secciones del panel">
-        @for (x of panel.secciones(); track x.id) {
-          <a class="admin-pestana" [routerLink]="'/admin/' + x.id" [attr.aria-current]="x.id === s.id ? 'page' : null">{{ x.nombre }}</a>
+        @for (g of panel.grupos(); track g.nombre; let i = $index) {
+          <div class="admin-grupo" role="group" [attr.aria-labelledby]="'admin-grupo-' + i">
+            <span class="admin-grupo-titulo" [id]="'admin-grupo-' + i">{{ g.nombre }}</span>
+            <div class="admin-grupo-pestanas">
+              @for (x of g.secciones; track x.id) {
+                <a class="admin-pestana" [routerLink]="'/admin/' + x.id" [attr.aria-current]="x.id === s.id ? 'page' : null">{{ x.nombre }}</a>
+              }
+            </div>
+          </div>
         }
       </nav>
       <p class="admin-rol">Entraste como {{ panel.rol().toLowerCase() }}.</p>
+      <div class="admin-cuerpo">
+      <!-- Qué se hace aquí y el paso siguiente. A la derecha en pantallas
+           anchas; en el teléfono va arriba y se puede plegar. -->
+      @if (ayuda(); as a) {
+        <section class="admin-ayuda" aria-label="Ayuda de esta sección">
+          <details [open]="ayudaAbierta()" (toggle)="ayudaAbierta.set($any($event.target).open)">
+            <summary>Qué se hace aquí</summary>
+            <p>{{ a.que }}</p>
+            @if (siguiente(); as sig) {
+              <p class="admin-ayuda-sigue">Paso siguiente: <a [routerLink]="'/admin/' + sig.id">{{ sig.nombre }}</a>, {{ sig.porque }}.</p>
+            }
+          </details>
+        </section>
+      }
+      <div class="admin-contenido">
       @switch (s.id) {
         @case ('resumen') { <app-admin-resumen /> }
         @case ('pedidos') { <app-admin-pedidos /> }
@@ -29,6 +51,8 @@
         @case ('nomina') { <app-admin-nomina /> }
         @case ('contabilidad') { <app-admin-contabilidad /> }
       }
+      </div>
+      </div>
     </div>
   }
 </app-marco-cuenta>

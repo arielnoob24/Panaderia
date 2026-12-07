@@ -11,22 +11,27 @@ import { AuthService } from '../auth/auth.service';
 
 // Cada sección del panel con el permiso que la abre, en el orden de las pestañas.
 export const SECCIONES = [
-  { id: 'resumen', nombre: 'Resumen', permiso: 'reportes.ver' },
-  { id: 'pedidos', nombre: 'Pedidos', permiso: 'pedidos.ver_todos' },
-  { id: 'productos', nombre: 'Productos', permiso: 'productos.gestionar' },
-  { id: 'inventario', nombre: 'Inventario', permiso: 'inventario.ver' },
-  { id: 'kardex', nombre: 'Kárdex', permiso: 'inventario.ver' },
-  { id: 'insumos', nombre: 'Insumos', permiso: 'materiales.gestionar' },
-  { id: 'recetas', nombre: 'Recetas', permiso: 'recetas.gestionar' },
-  { id: 'compras', nombre: 'Compras', permiso: 'compras.aprobar' },
-  { id: 'pagos', nombre: 'Pagos', permiso: 'pagos.registrar' },
-  { id: 'bodega', nombre: 'Bodega', permiso: 'bodega.recibir' },
-  { id: 'produccion', nombre: 'Producción', permiso: 'produccion.registrar' },
-  { id: 'ajustes', nombre: 'Ajustes', permiso: 'inventario.reportar' },
-  { id: 'equipo', nombre: 'Equipo', permiso: 'usuarios.gestionar' },
-  { id: 'facturas', nombre: 'Facturas', permiso: 'facturas.anular' },
-  { id: 'nomina', nombre: 'Nómina', permiso: 'nomina.aprobar' },
-  { id: 'contabilidad', nombre: 'Contabilidad', permiso: 'contabilidad.aprobar' },
+  // Ventas: lo que pasa con el cliente, del pedido a la factura.
+  { id: 'resumen', nombre: 'Resumen', permiso: 'reportes.ver', grupo: 'Ventas' },
+  { id: 'pedidos', nombre: 'Pedidos', permiso: 'pedidos.ver_todos', grupo: 'Ventas' },
+  { id: 'productos', nombre: 'Productos', permiso: 'productos.gestionar', grupo: 'Ventas' },
+  { id: 'facturas', nombre: 'Facturas', permiso: 'facturas.anular', grupo: 'Ventas' },
+  // Producción e inventario: los insumos, la receta que los usa, la horneada
+  // que los gasta y lo que queda (con su historial y sus correcciones).
+  { id: 'insumos', nombre: 'Insumos', permiso: 'materiales.gestionar', grupo: 'Producción e inventario' },
+  { id: 'recetas', nombre: 'Recetas', permiso: 'recetas.gestionar', grupo: 'Producción e inventario' },
+  { id: 'produccion', nombre: 'Producción', permiso: 'produccion.registrar', grupo: 'Producción e inventario' },
+  { id: 'inventario', nombre: 'Inventario', permiso: 'inventario.ver', grupo: 'Producción e inventario' },
+  { id: 'kardex', nombre: 'Kárdex', permiso: 'inventario.ver', grupo: 'Producción e inventario' },
+  { id: 'ajustes', nombre: 'Ajustes', permiso: 'inventario.reportar', grupo: 'Producción e inventario' },
+  // Compras y pagos: pedir al proveedor, recibir y pagarle.
+  { id: 'compras', nombre: 'Compras', permiso: 'compras.aprobar', grupo: 'Compras y pagos' },
+  { id: 'bodega', nombre: 'Bodega', permiso: 'bodega.recibir', grupo: 'Compras y pagos' },
+  { id: 'pagos', nombre: 'Pagos', permiso: 'pagos.registrar', grupo: 'Compras y pagos' },
+  // Administración: las cuentas del negocio y su gente.
+  { id: 'contabilidad', nombre: 'Contabilidad', permiso: 'contabilidad.aprobar', grupo: 'Administración' },
+  { id: 'equipo', nombre: 'Equipo', permiso: 'usuarios.gestionar', grupo: 'Administración' },
+  { id: 'nomina', nombre: 'Nómina', permiso: 'nomina.aprobar', grupo: 'Administración' },
 ] as const;
 
 export type Seccion = (typeof SECCIONES)[number];
@@ -47,6 +52,16 @@ export class PanelService {
   readonly permisos = computed(() => (this.listo() ? this.lectura()?.yo?.permisos ?? [] : []));
   readonly secciones = computed(() => SECCIONES.filter((s) => this.permisos().includes(s.permiso)));
   readonly hayPanel = computed(() => this.secciones().length > 0);
+  // Las secciones visibles en sus bloques (Ventas, Producción e inventario...), en orden.
+  readonly grupos = computed(() => {
+    const grupos: { nombre: string; secciones: Seccion[] }[] = [];
+    for (const x of this.secciones()) {
+      const g = grupos.at(-1);
+      if (g?.nombre === x.grupo) g.secciones.push(x);
+      else grupos.push({ nombre: x.grupo, secciones: [x] });
+    }
+    return grupos;
+  });
 
   constructor() {
     // Al entrar (o cambiar de cuenta) se pregunta una vez. Al personal nada
