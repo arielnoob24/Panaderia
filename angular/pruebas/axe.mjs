@@ -114,7 +114,7 @@ for (const [ancho, alto] of [[1280, 900], [390, 844]]) {
   await pagina.locator('#pago-numero').fill('4242');
   await pagina.locator('#pago-numero').blur();
   await medir('confirmar (domicilio, tarjeta y factura con errores)');
-  await pagina.getByLabel('A mi nombre').check();
+  await pagina.getByLabel('Consumidor final (sin cédula)').check();
   await pagina.getByLabel('Efectivo').check();
   await pagina.locator('button.canasta-pagar').click();
   await pagina.waitForURL((u) => new URL(u).pathname === '/comprobante');
