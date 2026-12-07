@@ -2,8 +2,10 @@ import { ChangeDetectionStrategy, Component, ElementRef, Injector, computed, eff
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { dinero } from '../../../core/catalogo/producto';
 import { AvisosService } from '../../../core/avisos.service';
-import { Llamada, aNumero, cargar, enfocarLuego, limpios } from '../comun/admin';
+import { Llamada, aNumero, cargar, enfocarLuego } from '../comun/admin';
+import { condiciones, diasCreditoBuenos } from '../comun/inventario';
 import { Seccion } from '../comun/seccion';
+import { NuevoProveedor } from './nuevo-proveedor';
 import { Ordenes, ProveedorAdmin } from './ordenes';
 
 // ---- Panel, Compras: los proveedores y lo que vende cada uno -------------------------------
@@ -12,9 +14,12 @@ import { Ordenes, ProveedorAdmin } from './ordenes';
 // solo deja pedir lo que el proveedor vende, con su precio de referencia sin
 // IVA). Cédula, RUC, correo y teléfonos los revisa la base y su mensaje sale
 // tal cual junto al formulario; aquí solo se evita ir al servidor con lo que
-// se ve mal. Las órdenes de compra están en ordenes.ts.
+// se ve mal. Cada proveedor tiene sus condiciones de pago (contado o días
+// de crédito): dicen cuándo vence la orden de pago de lo que se le recibe.
+// Las órdenes de compra están en ordenes.ts; el formulario de un proveedor
+// nuevo, en nuevo-proveedor.ts.
 
-interface MaterialCompra { codigo: string; nombre: string; unidad: string; }
+export interface MaterialCompra { codigo: string; nombre: string; unidad: string; }
 interface DatosCompras {
   proveedores: ProveedorAdmin[];
   materiales: MaterialCompra[];
@@ -24,67 +29,6 @@ interface DatosCompras {
 const precioBueno = (t: string) => /^\d{1,4}([.,]\d{1,4})?$/.test(t.trim()) && aNumero(t) > 0 && aNumero(t) < 10000;
 const diasBuenos = (t: string) => /^\d{1,3}$/.test(t.trim()) && Number(t) <= 365;
 const texto = (v = '') => new FormControl(v, { nonNullable: true });
-
-@Component({
-  selector: 'app-nuevo-proveedor',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule],
-  template: `
-    <form class="admin-formulario" [formGroup]="form" (ngSubmit)="crear()" (input)="api.error.set('')" (change)="api.error.set('')"
-          novalidate aria-labelledby="admin-nuevo-prov">
-      <h3 id="admin-nuevo-prov" class="admin-subtitulo">Nuevo proveedor</h3>
-      <div class="admin-campos">
-        <label class="admin-campo"><span>Factura con</span>
-          <select formControlName="tipo"><option value="05">Cédula</option><option value="04">RUC</option></select>
-        </label>
-        <label class="admin-campo"><span>{{ form.controls.tipo.value === '04' ? 'RUC' : 'Cédula' }}</span>
-          <input type="text" inputmode="numeric" autocomplete="off" formControlName="identificacion"
-                 [attr.aria-describedby]="api.error() ? 'admin-error-prov' : null" />
-        </label>
-        <label class="admin-campo admin-ancho"><span>Nombre o razón social</span>
-          <input type="text" autocomplete="off" formControlName="razonSocial" />
-        </label>
-        <label class="admin-campo"><span>Correo</span><input type="email" autocomplete="off" formControlName="correo" /></label>
-        <label class="admin-campo"><span>Celular (opcional)</span><input type="text" inputmode="tel" autocomplete="off" formControlName="celular" /></label>
-        <label class="admin-campo"><span>Teléfono fijo (opcional)</span><input type="text" inputmode="tel" autocomplete="off" formControlName="telefono" /></label>
-        <label class="admin-campo admin-ancho"><span>Dirección</span><input type="text" autocomplete="off" formControlName="direccion" /></label>
-        <label class="admin-campo"><span>Cantón</span>
-          <select formControlName="canton">
-            @for (c of cantones(); track c.codigo) { <option [value]="c.codigo">{{ c.nombre }}</option> }
-          </select>
-        </label>
-      </div>
-      @if (api.error()) { <p id="admin-error-prov" class="admin-error" role="alert">{{ api.error() }}</p> }
-      <div class="admin-acciones">
-        <button class="cuenta-pedido-otra admin-guardar" type="submit" [attr.aria-disabled]="api.trabajando() || null">{{ api.trabajando() ? 'Creando…' : 'Crear proveedor' }}</button>
-        <button class="admin-ver-mov" type="button" (click)="cerrar.emit()">Cancelar</button>
-      </div>
-    </form>
-  `,
-})
-export class NuevoProveedor {
-  readonly cantones = input.required<{ codigo: string; nombre: string }[]>();
-  readonly creado = output<ProveedorAdmin>();
-  readonly cerrar = output();
-
-  protected readonly api = new Llamada();
-  protected readonly form = new FormGroup({
-    tipo: texto('05'), identificacion: texto(), razonSocial: texto(), correo: texto(),
-    celular: texto(), telefono: texto(), direccion: texto(), canton: texto('1501'),
-  });
-  private readonly avisos = inject(AvisosService);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-
-  protected async crear(): Promise<void> {
-    const hecho = await this.api.hacer<ProveedorAdmin>('/admin/proveedores', 'POST', limpios(this.form.getRawValue()));
-    if (!hecho) {
-      if (this.api.error()) this.host.nativeElement.querySelector('input')?.focus();
-      return;
-    }
-    this.creado.emit(hecho.datos);
-    this.avisos.avisar(`Creaste el proveedor ${hecho.datos.razonSocial}.`);
-  }
-}
 
 // Lo que vende un proveedor, con el formulario para agregar un material.
 @Component({
@@ -177,7 +121,7 @@ export class Vende {
 @Component({
   selector: 'li[app-proveedor]',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Vende],
+  imports: [Vende, ReactiveFormsModule],
   host: { class: 'admin-material' },
   template: `
     <div class="admin-material-cabeza">
@@ -188,7 +132,7 @@ export class Vende {
       {{ p().tipo }} {{ p().identificacion }} · {{ p().canton }}
       <br />{{ p().correo }}{{ p().celular ? ' · ' + p().celular : '' }}{{ p().telefono ? ' · ' + p().telefono : '' }}
       <br />{{ p().direccion }}
-      <br />Vende {{ p().materiales.length }} {{ p().materiales.length === 1 ? 'material' : 'materiales' }}
+      <br />Vende {{ p().materiales.length }} {{ p().materiales.length === 1 ? 'material' : 'materiales' }} · paga: {{ condiciones(p().diasCredito) }}
     </p>
     <div class="admin-acciones">
       <button class="admin-ver-mov" type="button" [attr.aria-expanded]="abierto()"
@@ -197,7 +141,19 @@ export class Vende {
       <button class="admin-ver-mov" type="button" [attr.aria-disabled]="api.trabajando() || null"
               [attr.aria-label]="(p().activo ? 'Desactivar' : 'Activar') + ' a ' + p().razonSocial"
               (click)="cambiarActivo()">{{ p().activo ? 'Desactivar' : 'Activar' }}</button>
+      <button class="admin-ver-mov" type="button" [attr.aria-expanded]="pago()"
+              [attr.aria-label]="'Condiciones de pago de ' + p().razonSocial" (click)="abrirPago()">Condiciones de pago</button>
     </div>
+    @if (pago()) {
+      <form class="admin-campos admin-vende-form" (ngSubmit)="guardarPago()" (input)="api.error.set('')" novalidate
+            [attr.aria-label]="'Condiciones de pago de ' + p().razonSocial">
+        <label class="admin-campo"><span>Días de crédito (0 = contado)</span>
+          <input type="text" inputmode="numeric" autocomplete="off" [formControl]="dias"
+                 [attr.aria-invalid]="(api.error() && !diasCreditoBuenos(dias.value)) || null" />
+        </label>
+        <button class="cuenta-pedido-otra admin-guardar" type="submit" [attr.aria-disabled]="api.trabajando() || null">Guardar</button>
+      </form>
+    }
     @if (api.error()) { <p class="admin-error" role="alert">{{ api.error() }}</p> }
     @if (abierto()) { <app-vende [p]="p()" [materiales]="materiales()" (cambio)="cambio.emit($event)" /> }
   `,
@@ -209,7 +165,27 @@ export class ProveedorItem {
 
   protected readonly api = new Llamada();
   protected readonly abierto = signal(false);
+  protected readonly pago = signal(false);
+  protected readonly dias = texto();
+  protected readonly condiciones = condiciones;
+  protected readonly diasCreditoBuenos = diasCreditoBuenos;
   private readonly avisos = inject(AvisosService);
+
+  protected abrirPago(): void {
+    this.dias.setValue(String(this.p().diasCredito ?? 0));
+    this.pago.set(!this.pago());
+  }
+
+  protected async guardarPago(): Promise<void> {
+    if (this.api.trabajando()) return;
+    if (!diasCreditoBuenos(this.dias.value)) { this.api.error.set('Los días de crédito van de 0 (contado) a 365.'); return; }
+    const p = this.p();
+    const hecho = await this.api.hacer<ProveedorAdmin>(`/admin/proveedores/${p.codigo}`, 'PUT', { diasCredito: Number(this.dias.value) });
+    if (!hecho) return;
+    this.cambio.emit(hecho.datos);
+    this.pago.set(false);
+    this.avisos.avisar(`${p.razonSocial} ahora se paga: ${condiciones(hecho.datos.diasCredito).toLowerCase()}.`);
+  }
 
   protected async cambiarActivo(): Promise<void> {
     const p = this.p();
@@ -241,7 +217,8 @@ export class ProveedorItem {
         } @else {
           <p class="admin-vacio">Todavía no hay proveedores. Crea el primero para poder hacer una orden de compra.</p>
         }
-        <app-ordenes [proveedores]="d.proveedores" />
+        <app-ordenes [proveedores]="d.proveedores" [materiales]="d.materiales" [cantones]="d.cantones"
+                     (proveedorCambio)="reemplazar($event)" (proveedorCreado)="sumar($event)" />
       }
     </app-seccion>
   `,
@@ -264,9 +241,14 @@ export class ComprasAdmin {
   }
 
   protected agregado(p: ProveedorAdmin): void {
+    this.sumar(p);
+    this.cerrar();
+  }
+
+  // Un proveedor nuevo, desde aquí o desde una orden de compra.
+  protected sumar(p: ProveedorAdmin): void {
     const d = this.carga.datos()!;
     const proveedores = [...d.proveedores, p].sort((a, b) => a.razonSocial.localeCompare(b.razonSocial, 'es'));
     this.carga.ponerDatos({ ...d, proveedores });
-    this.cerrar();
   }
 }

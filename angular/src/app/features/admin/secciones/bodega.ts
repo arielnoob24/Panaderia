@@ -11,7 +11,9 @@ import { limpiarLinea } from '../../../shared/formularios/validadores';
 // orden aprobada deja una recepción pendiente y aquí se pone cuánto llegó de
 // cada material (ya viene escrito lo que falta, el caso común) y, si es
 // perecible, hasta cuándo dura (si no, la base usa los días de vida útil).
-// Cada línea se vuelve un lote. Si llega menos hay que decir por qué. Sin
+// Cada línea se vuelve un lote. Si llega menos, o se espera el resto (queda
+// otra recepción pendiente para lo que falta) o se dice por qué no llegó. Al
+// confirmar, la base hace el asiento y la orden de pago de lo recibido. Sin
 // precios: quien recibe no los ve.
 
 interface Recepcion {
@@ -56,10 +58,15 @@ interface DatosBodega { pendientes: Recepcion[]; recibidas: Recibida[]; }
           </div>
         }
       </div>
+      @if (corto()) {
+        <label class="admin-casilla">
+          <input type="checkbox" formControlName="esperar" /> Esperar el resto: lo que falta queda pendiente<span class="sr-only"> de {{ r().orden }}</span>
+        </label>
+      }
       <label class="admin-campo admin-ancho">
-        <span>{{ corto() ? 'Motivo: llegó menos de lo pedido' : 'Observación (opcional)' }}</span>
+        <span>{{ pideMotivo() ? 'Motivo: llegó menos de lo pedido' : 'Observación (opcional)' }}</span>
         <input type="text" autocomplete="off" formControlName="motivo"
-               [attr.aria-invalid]="(corto() && !form.controls.motivo.value.trim() && api.error()) || null" />
+               [attr.aria-invalid]="(pideMotivo() && !form.controls.motivo.value.trim() && api.error()) || null" />
       </label>
       @if (api.error()) { <p [id]="idError()" class="admin-error" role="alert">{{ api.error() }}</p> }
       <div class="admin-acciones">
@@ -78,6 +85,7 @@ export class PorRecibir implements OnInit {
     cantidades: new FormRecord<FormControl<string>>({}),
     caducidades: new FormRecord<FormControl<string>>({}),
     motivo: new FormControl('', { nonNullable: true }),
+    esperar: new FormControl(true, { nonNullable: true }),
   });
   protected readonly idError = computed(() => `admin-error-${this.r().codigo}`);
   protected readonly dia = dia;
@@ -98,11 +106,18 @@ export class PorRecibir implements OnInit {
     return this.r().lineas.some((l) => aNumero(c[l.codigo]?.value || '0') < Number(l.falta));
   }
 
+  // El motivo hace falta si llegó menos y no se espera el resto.
+  protected pideMotivo(): boolean {
+    return this.corto() && !this.form.controls.esperar.value;
+  }
+
   protected async recibir(): Promise<void> {
     const v = this.form.getRawValue();
     const r = this.r();
-    const hecho = await this.api.hacer(`/admin/recepciones/${r.codigo}`, 'POST', {
+    const esperar = this.corto() && v.esperar;
+    const hecho = await this.api.hacer<{ pendiente: string | null }>(`/admin/recepciones/${r.codigo}`, 'POST', {
       observacion: limpiarLinea(v.motivo),
+      esperarResto: esperar,
       lineas: r.lineas.map((l) => ({
         material: l.codigo,
         cantidad: (v.cantidades[l.codigo] ?? '0').trim().replace(',', '.') || '0',
@@ -113,7 +128,7 @@ export class PorRecibir implements OnInit {
       if (this.api.error()) this.host.nativeElement.querySelector('input')?.focus();
       return;
     }
-    this.avisos.avisar(`Recibiste la compra de ${r.proveedor} (${r.orden}).`);
+    this.avisos.avisar(`Recibiste la compra de ${r.proveedor} (${r.orden}).${hecho.datos.pendiente ? ' Lo que falta sigue pendiente.' : ''}`);
     this.recibida.emit();
   }
 }
