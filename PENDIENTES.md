@@ -6,19 +6,23 @@ historial de git.
 
 > Material de referencia del proyecto, no texto para entregar en un informe.
 
+## Decidido (8 de diciembre)
+
+- **USU0000006 es una cuenta de prueba y queda activa.** No se agrega una
+  función para desactivar cuentas (no hay en la base ni en la API).
+- **El pedido ET-3D9H** ($1,20, efectivo al retirar, «Pendiente de pago») no
+  se toca.
+
 ## Por decidir (Efraín)
 
-1. **Desactivar la cuenta USU0000006** (cliente activo de las pruebas). No
-   hay función en la base ni ruta en la API para desactivar una cuenta
-   (`USU_Activo`): hace falta una migración, una ruta y desplegar la API.
-   No se hizo sin tu permiso.
-2. **El pedido ET-3D9H** ($1,20, efectivo al retirar) está «Pendiente de
-   pago» y no se sabe quién lo hizo. Cancelarlo desde el panel o dejarlo.
-3. **El globo de Netlify** tapa contenido en el sitio Angular. Se apaga en
+1. **El deploy de Netlify del sitio Angular:** al cierre del 8 de diciembre
+   seguía sirviendo el build de `2a00527`, sin la sesión entre pestañas
+   (`3afc937`). Revisar en Netlify si el deploy quedó en cola o falló.
+2. **El globo de Netlify** tapa contenido en el sitio Angular. Se apaga en
    Netlify (configuración del sitio → Netlify Drawer / badge).
-4. **Preguntas al profesor:** ¿acepta Angular 22.3.0? ¿Se acepta
+3. **Preguntas al profesor:** ¿acepta Angular 22.3.0? ¿Se acepta
    "Recordarme" con `localStorage`? Hasta que lo confirme, no se implementa.
-5. **Antes de presentar el sitio React de Netlify:** abrir
+4. **Antes de presentar el sitio React de Netlify:** abrir
    https://el-tradicional-api.onrender.com/api/salud 2–3 minutos antes
    (Render gratis se duerme).
 

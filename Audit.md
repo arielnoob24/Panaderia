@@ -1,8 +1,8 @@
 # Audit.md — Bitácora del proyecto El Tradicional
 
-Bitácora de las conversaciones con Claude Code en este proyecto (carpetas `Panaderia` y `Panaderia-angular`), del 17 de noviembre de 2026 al 7 de diciembre de 2026. Cada entrada tiene el texto enviado tal cual y la respuesta final de texto: completa o, si pasaba de unas 60 líneas, un resumen fiel marcado como tal. No incluye las salidas de herramientas ni los recordatorios del sistema. Los secretos se cambiaron por `[OCULTO]` y los correos personales por `[CORREO]`. Las horas son de Ecuador (UTC−5).
+Bitácora de las conversaciones con Claude Code en este proyecto (carpetas `Panaderia` y `Panaderia-angular`), del 17 de noviembre de 2026 al 8 de diciembre de 2026. Cada entrada tiene el texto enviado tal cual y la respuesta final de texto: completa o, si pasaba de unas 60 líneas, un resumen fiel marcado como tal. No incluye las salidas de herramientas ni los recordatorios del sistema. Los secretos se cambiaron por `[OCULTO]` y los correos personales por `[CORREO]`. Las horas son de Ecuador (UTC−5).
 
-**32 entradas · 85 turnos.**
+**39 entradas · 89 turnos.**
 
 ## Índice
 
@@ -38,19 +38,27 @@ Bitácora de las conversaciones con Claude Code en este proyecto (carpetas `Pana
 30. [Venta con existencia y factura al pagar](#30-venta-con-existencia-y-factura-al-pagar) — turnos 82–83
 31. [Bitácora del proyecto (este archivo)](#31-bitácora-del-proyecto-este-archivo) — turno 84
 32. [Pago con tarjeta: validación de Luhn y marca](#32-pago-con-tarjeta-validación-de-luhn-y-marca) — turno 85
+33. [Bitácora aprobada y publicada](#33-bitácora-aprobada-y-publicada) — turno 86
+34. [Errores abiertos de la auditoría (bloque 1)](#34-errores-abiertos-de-la-auditoría-bloque-1) — turnos 87–88
+35. [Paso 4: Prisma, PRO031, USU0000006 y npm audit (bloque 2)](#35-paso-4-prisma-pro031-usu0000006-y-npm-audit-bloque-2) — turno 87
+36. [Paso 5: el agente auditor en el sitio publicado (bloque 3)](#36-paso-5-el-agente-auditor-en-el-sitio-publicado-bloque-3) — turno 87
+37. [Paso 6: README, PENDIENTES y MIGRACION cerrados (bloque 4)](#37-paso-6-readme-pendientes-y-migracion-cerrados-bloque-4) — turno 87
+38. [Sesión entre pestañas y lo guardado en la cuenta (bloque 5)](#38-sesión-entre-pestañas-y-lo-guardado-en-la-cuenta-bloque-5) — turno 87
+39. [Cierre de la bitácora del 8 de diciembre](#39-cierre-de-la-bitácora-del-8-de-diciembre) — turno 89
 
 ## Línea de tiempo
 
 ```mermaid
 timeline
-  title El Tradicional, del 17 de noviembre al 7 de diciembre de 2026
+  title El Tradicional, del 17 de noviembre al 8 de diciembre de 2026
   17-24 nov : Rama efra y flujo de publicación
   24 nov : Separación frontend/backend : Firestore, Netlify y Render : Express + Prisma contra Supabase
   3-4 dic : Usuarios y roles con JWT propio (d1-d6) : Despliegue de la API v18 y Netlify Angular
   5-6 dic : Migración a Angular, pasos 2 a 10 : Publicación en main
   7 dic (mañana) : SRS de inventario, compras, pagos y kárdex : API v19 en producción
   7 dic (tarde) : Auditoría y correcciones : Flujo del SRS en producción : Venta con existencia y factura al pagar
-  7 dic (noche) : Bitácora del proyecto : Pago con tarjeta con Luhn y marca
+  7 dic (noche) : Bitácora del proyecto : Pago con tarjeta con Luhn y marca : Errores abiertos de la auditoría
+  8 dic (madrugada) : Prisma y npm audit : Auditor en el sitio publicado : Documentos cerrados : Sesión entre pestañas y lo guardado en la cuenta
 ```
 
 ## Arquitectura general
@@ -3398,3 +3406,201 @@ flowchart LR
   OK --> R[Comprobante: marca y 4 últimos<br/>API: solo los 4 últimos]
 ```
 
+## 33. Bitácora aprobada y publicada
+
+**Fecha:** 7 de diciembre de 2026, 20:53
+
+**Prompt enviado (turno 86):**
+
+> Audit.md revisado y aprobado. Agrégale una entrada 32 "Pago con tarjeta: validación de Luhn y marca" con el prompt que te mandé y tu resultado (incluye la tabla de tarjetas de prueba), y actualiza el índice y el contador. Luego commitéalo por nombre, push a upstream angular y publica en main con --ff-only (upstream y origin): mi compañero lo necesita ya. Apaga los contenedores de Docker que quedaron encendidos (npm run apagar). Después sigue con el mensaje que te mando a continuación.
+
+**Resultado obtenido:**
+
+- Se agregó la entrada 32 con el prompt, el resultado, la tabla de tarjetas de prueba y su diagrama. El índice y el contador pasaron a 32 entradas y 85 turnos.
+- Se commiteó solo `Audit.md` (`d4a6e5c`), se hizo push a `upstream angular` y `main` avanzó con `--ff-only` en upstream y origin. El CI salió en verde.
+- Los contenedores de Docker se apagaron con `npm run apagar`.
+
+## 34. Errores abiertos de la auditoría (bloque 1)
+
+**Fecha:** 7 de diciembre de 2026, 21:00 a 23:58
+
+**Prompt enviado (turno 87):**
+
+> Gracias por lo de la tarjeta. Ahora retoma la lista que quedó pendiente. Primero cancela el pedido de prueba ET-WVG6 desde el panel. Luego sigue en este orden, publicando en main con --ff-only (upstream y origin) al terminar cada bloque:
+> 1. Errores de la auditoría que siguen abiertos (tienda y panel), sin cambios de base: Tab en orden, control de cantidad, avisos al pedir sesión, textos de recuperar y Mis pedidos, globo «Uno más», Contacto (mapa al tocar, feriados, WhatsApp editable en Ajustes), validar el correo de la factura, aviso de catálogo sin conexión, CSS por orden de carga, y los del panel (códigos y costos en lenguaje claro, Resumen, kárdex en tarjetas en el teléfono, avisos iguales, cuenta no ligada, "hasta un minuto", 404 de sección).
+> 2. Paso 4: Prisma contra la base, PRO031 y USU0000006 desactivados (no borrados), y npm audit del backend (actualiza si no rompe nada; si no se puede, documenta por qué).
+> 3. Paso 5: el agente auditor en el sitio publicado (como cliente, con mi cuenta de Administrador y con Mateo como Empleado, a 1280 y 390 px), incluido el pago con tarjeta nuevo. Corrige lo que encuentre.
+> 4. Paso 6: README, PENDIENTES y MIGRACION cerrados, con los códigos de la demostración (incluye Suspiros como el producto agotado a propósito, las 8 facturas anuladas y las tarjetas de prueba para la presentación).
+> 5. Al final, solo si todo lo anterior quedó publicado y en verde: la sesión entre pestañas, y la canasta y los favoritos en la cuenta (punto 8). Si no alcanzan a quedar bien probados, NO los publiques: déjalos en una rama aparte y anótalos como mejora en PENDIENTES.md.
+> Mismas reglas: commits por nombre, ng build sin avisos y ng test en verde, credenciales nunca en archivos ni commits. No incluyas Audit.md en ningún commit (lo está generando otra sesión).
+> Al final, un resumen final de 15 líneas: qué se hizo, qué se decidió y qué queda para mí.
+
+El mismo prompt cubre las entradas 34 a 38, una por bloque. A mitad del trabajo se acabó el límite de uso; el turno 88 («Your claude.ai usage limit has reset. Continue the task you were working on…») solo pidió seguir donde se quedó.
+
+**Resultado obtenido (bloque 1, `e1c4eae`):**
+
+- **Primero:** se canceló ET-WVG6 desde el panel.
+- **Tienda:**
+  - Tab sigue el orden que se ve: las fichas se ordenan en el documento y ya no con CSS `order`.
+  - Entrar dice por qué pide la sesión («Inicia sesión para ver tus pedidos.»).
+  - Un comprobante cerrado lleva a Mis pedidos con un aviso.
+  - Se corrigieron los textos de Recuperar y de Mis pedidos.
+  - El globo «Uno más» ya no sale con el dedo.
+  - En Contacto, el mapa carga al tocarlo y se listan los próximos feriados.
+  - El correo de la factura se valida.
+  - Aviso de «catálogo sin conexión», con un botón para reintentar; no deja pagar hasta que vuelva la API.
+  - Prueba nueva `css-orden.mjs` para el CSS que depende del orden de carga.
+- **Panel:**
+  - Los documentos y costos se dicen en palabras: «Orden de compra n.º 12», «$0.90 el kg».
+  - El kárdex se ve en tarjetas en el teléfono.
+  - El Resumen dice el periodo de cada cifra.
+  - Ninguna confirmación se retira sola.
+  - Compras avisa si la cuenta no está ligada a un empleado y enlaza a Equipo.
+  - Productos dice que un cambio se ve en 20 segundos.
+  - `/admin/otra` dice que esa sección no existe.
+- **No se hizo:** el WhatsApp editable en Ajustes, porque necesita una tabla en la base. Quedó en `PENDIENTES.md`.
+- **Comprobado:** `ng build` sin avisos, `ng test` en verde y las pruebas en Chrome (recorrido, panel, páginas, axe). CI en verde y Netlify con el build nuevo.
+
+## 35. Paso 4: Prisma, PRO031, USU0000006 y npm audit (bloque 2)
+
+**Fecha:** 8 de diciembre de 2026, 00:04
+
+**Prompt enviado (turno 87, punto 2):**
+
+> 2. Paso 4: Prisma contra la base, PRO031 y USU0000006 desactivados (no borrados), y npm audit del backend (actualiza si no rompe nada; si no se puede, documenta por qué).
+
+**Resultado obtenido (`2cd7c0d`):**
+
+- **Prisma:** se comparó con la base real usando una copia local, sin escribir en producción.
+  - La base tiene 56 tablas y `schema.prisma` modela 50.
+  - El esquema nuevo rompía 11 de las 24 pruebas del backend (su base de prueba sale de `bd/`), así que no se cambió.
+  - La API Express, que solo usa categorías, productos y usuarios, responde bien contra la base con todas las migraciones. Cómo ponerlo al día quedó en `backend/README.md`.
+- **npm audit:** quedó en 0 al actualizar cross-spawn de 7.0.6 a 7.1.2 (solo en desarrollo). 24 de 24 pruebas.
+- **PRO031:** ya no existe (hay 30 productos), así que no había nada que desactivar.
+- **USU0000006:** sigue activo. No hay función en la base ni ruta en la API para desactivar una cuenta, y no se agregó sin permiso. Después se decidió dejarla como cuenta de prueba activa (entrada 39).
+
+## 36. Paso 5: el agente auditor en el sitio publicado (bloque 3)
+
+**Fecha:** 8 de diciembre de 2026, 00:42
+
+**Prompt enviado (turno 87, punto 3):**
+
+> 3. Paso 5: el agente auditor en el sitio publicado (como cliente, con mi cuenta de Administrador y con Mateo como Empleado, a 1280 y 390 px), incluido el pago con tarjeta nuevo. Corrige lo que encuentre.
+
+**Resultado obtenido (`2a00527`):**
+
+- **Recorrido del auditor:** como cliente, como Administrador y como Empleado (Mateo), a 1280 y 390 px, con el pago con tarjeta. No encontró nada que bloquee.
+  - Su pedido de prueba ET-TYB2 quedó cancelado y su factura (012) anulada.
+- **Corregido en el panel:**
+  - El kárdex se ve en tarjetas cuando su caja es angosta (container query, también en el portátil) y enseña los movimientos de 50 en 50.
+  - El total de cada fila lleva hasta 4 decimales.
+  - Al mover un pedido, lo hecho queda a la vista y los números del menú se ponen al día.
+  - Los códigos de órdenes, pagos, recepciones, tandas y lotes se dicen en palabras; el código queda en el `title`.
+  - Una sección sin permiso explica por qué, en vez de llevar a otra sin decir nada.
+  - Recetas propone primero la harina y dice «(N por tanda de 20)».
+  - Bodega dice las unidades con su nombre.
+- **Corregido en la tienda:**
+  - La factura incompleta apaga Pagar, igual que la tarjeta.
+  - Entrar desde «Ir a pagar» dice para qué pide la sesión.
+  - El resumen del cliente no cuenta los pedidos cancelados.
+  - El titular de la tarjeta y el nombre de la factura piden un nombre de verdad.
+  - Al retirar en el local no se manda la dirección.
+  - El recibo dice «Consumidor final» cuando la factura no va a otro nombre.
+  - Al cargar el mapa, el foco pasa al mapa.
+  - Los nombres accesibles contienen el texto visible.
+- **Comprobado:** `ng test` 133/133 y en Chrome recorrido 49, panel 79, páginas 85, axe 0 hallazgos y css-orden. CI en verde y Netlify con el build nuevo.
+
+## 37. Paso 6: README, PENDIENTES y MIGRACION cerrados (bloque 4)
+
+**Fecha:** 8 de diciembre de 2026, 00:54
+
+**Prompt enviado (turno 87, punto 4):**
+
+> 4. Paso 6: README, PENDIENTES y MIGRACION cerrados, con los códigos de la demostración (incluye Suspiros como el producto agotado a propósito, las 8 facturas anuladas y las tarjetas de prueba para la presentación).
+
+**Resultado obtenido (`b22785a`):**
+
+- **`README.md`:** conteos de pruebas al día y una sección «Para la presentación» con:
+  - las tarjetas de prueba (Visa, Visa de 13 cifras, Mastercard y American Express) y una inválida;
+  - Suspiros agotado a propósito;
+  - las 8 facturas anuladas: 001, 002, 003, 004, 006, 008, 009 y 010, con el motivo «Emitida antes del pago»;
+  - las facturas válidas 005, 007 y 011;
+  - los pedidos de prueba cancelados.
+- **`PENDIENTES.md`:** solo lo que sigue abierto. Se quitó lo que ya estaba hecho (reenviar el código, recuperar en dos pasos, cantones de Pichincha, recetas de Bebidas frías).
+- **`MIGRACION_ANGULAR.md`:** la sección 10.4 (i), cierre del 8 de diciembre.
+- **`.claude/plan.md`:** los cambios del día.
+- CI en verde.
+
+## 38. Sesión entre pestañas y lo guardado en la cuenta (bloque 5)
+
+**Fecha:** 8 de diciembre de 2026, 01:06
+
+**Prompt enviado (turno 87, punto 5):**
+
+> 5. Al final, solo si todo lo anterior quedó publicado y en verde: la sesión entre pestañas, y la canasta y los favoritos en la cuenta (punto 8). Si no alcanzan a quedar bien probados, NO los publiques: déjalos en una rama aparte y anótalos como mejora en PENDIENTES.md.
+
+**Resultado obtenido (`4961747` y `3afc937`):**
+
+Se hizo en la rama aparte `sesion-y-guardados`. Pasó todas las pruebas, así que se publicó.
+
+- **Sesión entre pestañas** (`BroadcastChannel`, solo dentro del mismo sitio):
+  - Una pestaña nueva pide la sesión a otra abierta y la guarda cifrada (AES-GCM) en la suya. Solo pregunta si ese navegador ya tuvo una cuenta.
+  - Entrar en una pestaña abre las que estaban fuera.
+  - Salir en una pestaña cierra todas, y la que estaba en una página con sesión pasa a Entrar.
+- **Canasta, canasta predeterminada y favoritos en la cuenta** (`/cuenta/guardado`, que ya estaba en producción desde `ed6b49b`):
+  - Al entrar, los favoritos de los dos lados se juntan.
+  - Manda la canasta predeterminada de la cuenta.
+  - Si la canasta de este navegador está vacía, se trae la de la cuenta con el precio de hoy.
+  - Después, cada cambio se manda a la cuenta al rato, y solo lo que cambió.
+- **Pruebas:**
+  - `ng test` 138, con `guardado-cuenta.spec.ts`.
+  - Prueba nueva `pruebas/sesion.mjs` (14 comprobaciones, dos corridas seguidas), con tres «equipos» distintos.
+  - Todas las demás pruebas de Chrome en verde. CI en verde.
+- **Pendiente de revisar:** al cierre de la sesión, Netlify seguía sirviendo el build de `2a00527`.
+
+**Resumen final de 15 líneas (resumido):**
+- Los cinco bloques quedaron publicados en `main`.
+- Se decidió:
+  - no cambiar el esquema de Prisma;
+  - que la canasta de este navegador gane si tiene algo;
+  - ajustar una prueba del panel que fallaba por datos viejos de la base local.
+- Quedó para Efraín:
+  - revisar el deploy de Netlify;
+  - decidir sobre USU0000006 y ET-3D9H;
+  - apagar el globo de Netlify;
+  - lo que necesita cambios en la base (WhatsApp editable, «qq»).
+
+**Diagrama:**
+
+```mermaid
+sequenceDiagram
+  participant A as Pestaña A (con sesión)
+  participant B as Pestaña nueva B
+  B->>A: pide (BroadcastChannel)
+  A-->>B: tiene, con el token
+  B->>B: guarda el token cifrado (AES-GCM)
+  Note over A,B: Salir en cualquiera
+  A->>B: salio
+  B->>B: sale y, si estaba en una página con sesión, va a Entrar
+```
+
+## 39. Cierre de la bitácora del 8 de diciembre
+
+**Fecha:** 8 de diciembre de 2026, 01:35
+
+**Prompt enviado (turno 89):**
+
+> 1. Audit.md: agrega las entradas que faltan (pago con tarjeta y los 5 bloques de la lista pendiente, con el prompt y tu resultado), actualiza el índice y el contador, y revisa otra vez que no tenga secretos. Luego commitéalo por nombre, push a upstream angular y publica en main con --ff-only (upstream y origin). Mi compañero lo necesita ya.
+> 2. No agregues la función de desactivar cuentas: anota USU0000006 en PENDIENTES.md como cuenta de prueba que queda activa. El pedido ET-3D9H no se toca.
+> 3. No subas deno.lock.
+> 4. Confírmame el commit final de main y que el CI quedó en verde.
+
+**Resultado obtenido:**
+
+- **El pago con tarjeta** ya tenía su entrada, la 32.
+- **Entradas nuevas:** de la 33 a la 39 (turnos 86 a 89). El índice, la línea de tiempo y el contador quedaron en 39 entradas y 89 turnos.
+- **Revisión de secretos:** ni contraseñas, ni tokens, ni claves, ni correos personales.
+- **`PENDIENTES.md`:**
+  - USU0000006 queda anotada como cuenta de prueba que sigue activa, sin función para desactivarla.
+  - ET-3D9H no se tocó.
+- **Commit y publicación:** se commitearon por nombre solo `Audit.md` y `PENDIENTES.md`, sin `deno.lock`. `main` avanzó con `--ff-only` en upstream y origin. El commit final y el estado del CI se dieron en el chat.
