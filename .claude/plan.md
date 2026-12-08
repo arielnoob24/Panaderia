@@ -1695,3 +1695,10 @@ Pendiente de la fase 7:
 - **El CSS y las fotos son copia de React** (`e4cd323`), con su archivo y línea de origen. Se añadieron reglas de React que faltaban (Mostrar dentro del campo, menú a 900 px, sitio bajo la canasta en el teléfono, colores forzados, menos movimiento). "Volver a mis datos" pasa a 44 px en Angular; en React sigue en 19 px.
 - **Verificado:** `ng build` sin avisos (inicial 333,82 kB), `ng test` 87 de 87, y en Chrome contra Supabase local `recorrido`, `panel`, `paginas` y `axe` (WCAG 2.2 A y AA a 1280 y 390 px), todos en "Todo bien.".
 - **Pendiente:** los dos casos borde de `/auth/*` (10.4) y (g), la revisión del flujo como producto vendible, con la lista en "(g) Para revisar".
+
+## Cambios del 8 de diciembre de 2026 (cierre)
+
+- **Auditoría cerrada** (`e1c4eae`, `2a00527`): los errores abiertos de la tienda y del panel, sin cambios de base, y lo que encontró el agente auditor en el sitio publicado (cliente, Administrador y Empleado, a 1280 y 390 px, con el pago con tarjeta). El panel dice los documentos en palabras («Orden de compra n.º 12»), con el código en el `title`.
+- **Backend** (`2cd7c0d`): Prisma comparado con la base real sin escribir en producción; el esquema no cambió porque rompía las pruebas (explicado en `backend/README.md`). `npm audit` en cero.
+- **Verificado:** `ng build` sin avisos, `ng test` 133 de 133, y en Chrome `recorrido` (49), `panel` (79), `paginas` (85), `axe` (0 hallazgos) y `css-orden`, todos en "Todo bien.". CI verde y Netlify con el build nuevo.
+- **Documentos:** `README.md` (los códigos de la presentación), `PENDIENTES.md` (solo lo abierto) y `MIGRACION_ANGULAR.md` 10.4 (i).

@@ -98,9 +98,11 @@ npm run instalar && npm run dev    # desde la raíz (trabaja en frontend/)
 
 | Qué | Cómo | Cuántas |
 |---|---|---|
-| Angular, unitarias | `cd angular && npx ng test --watch=false` | 110 |
-| Angular en Chrome: recorrido del cliente | `node angular/pruebas/recorrido.mjs` (con todo local levantado) | 35 comprobaciones |
-| Angular en Chrome: el panel | `node angular/pruebas/panel.mjs` (después del recorrido) | 73 |
+| Angular, unitarias | `cd angular && npx ng test --watch=false` | 133 |
+| Angular en Chrome: recorrido del cliente | `node angular/pruebas/recorrido.mjs` (con todo local levantado) | 49 comprobaciones |
+| Angular en Chrome: el panel | `node angular/pruebas/panel.mjs` (después del recorrido) | 79 |
+| Angular en Chrome: las páginas | `node angular/pruebas/paginas.mjs` | 85 |
+| El CSS que depende del orden de carga | `node angular/pruebas/css-orden.mjs` | sin choques |
 | Accesibilidad (WCAG 2.2 AA, axe) | `node angular/pruebas/axe.mjs` | 0 hallazgos |
 | Base y API local | `npm run probar`, `probar-fase3`, `probar-inventario`, `probar-ligar`, `probar-produccion` en `supabase/pruebas-locales` | 18, 61, 35, 7 y 10 |
 | Sitio React | `npm run probar` desde la raíz | 43 |
@@ -109,6 +111,35 @@ npm run instalar && npm run dev    # desde la raíz (trabaja en frontend/)
 El CI de GitHub (`.github/workflows/ci-cd.yml`) valida y publica el sitio
 React en Pages con cada push a `main`. Netlify publica el sitio Angular y el
 React, y Render la API Express, también desde `main`.
+
+## Para la presentación (producción, 8 de diciembre de 2026)
+
+**Tarjetas de prueba** (el pago es simulado: no se cobra nada; cualquier
+fecha futura y cualquier nombre):
+
+| Marca | Número | CVV |
+|---|---|---|
+| Visa | 4242 4242 4242 4242 | 3 cifras |
+| Visa de 13 cifras | 4222 2222 2222 2 | 3 cifras |
+| Mastercard | 5555 5555 5555 4444 o 2223 0031 2200 3222 | 3 cifras |
+| American Express | 3782 822463 10005 | 4 cifras |
+
+Un número con una cifra cambiada (por ejemplo 4242 4242 4242 4241) no pasa
+el algoritmo de Luhn y apaga el botón Pagar.
+
+**Lo que está así a propósito:**
+
+- **Suspiros** está agotado (existencia 0): enseña cómo la tienda no deja
+  pedir algo que no hay.
+- **8 facturas anuladas** (001-001-000000001, 002, 003, 004, 006, 008, 009
+  y 010), con el motivo «Emitida antes del pago»: desde el 8 de diciembre la
+  factura se emite al pagar. Siguen válidas la 005 (ET-42RF), la 007
+  (ET-NQ3H) y la 011 (ET-B8TF). La 012 (ET-TYB2) se anuló porque el pedido se
+  canceló.
+- **Pedidos de prueba:** ET-B8TF pagado (factura 011); ET-QBJN, ET-WVG6,
+  ET-WQ3V y ET-TYB2 cancelados.
+- **Jamón** (MAT030) en «Carnes y embutidos» y **Agua potable** (MAT031, en
+  ml) para las recetas; los mínimos de stock ya están ajustados.
 
 ## Datos de la demo (producción, 7 de diciembre de 2026)
 
@@ -120,7 +151,7 @@ registra en la presentación.
 | Paso | Códigos | Qué quedó |
 |---|---|---|
 | 1. Proveedor | PVD0000003 | «Molinos Industriales S.A.», RUC 1791234561001, crédito a 30 días |
-| 2. Orden de compra | OCO0000003 | Harina 2,2 qq a $40,8233 ($0,90/kg) y levadura 5 kg a $5,00: $114,81 (IVA 0 %). El agua no se pudo pedir: no hay insumo de agua en ml (PENDIENTES) |
+| 2. Orden de compra | OCO0000003 | Harina 2,2 qq a $40,8233 ($0,90/kg) y levadura 5 kg a $5,00: $114,81 (IVA 0 %). El agua no se pidió: ese día no había insumo de agua en ml (hoy está Agua potable, MAT031) |
 | 3. Recepción y pago | RCP0000003, OPA0000001 | Orden de pago Pendiente por $114,81, vence el 6 de enero de 2027; lotes LMA0000003 (harina, $0,0009/g) y LMA0000004 (levadura, $0,005/g) |
 | 4. Producción | ORP0000008 | 50 Pan redondo, $5,31; la harina salió de LMA0000003 |
 | Más compras | OCO0000004–06, RCP0000004–06, OPA0000002–04 | Proveedor nuevo PVD0000004 «Lácteos Amazonía Cía. Ltda.» (lácteos, huevos, jamón), «damián» (sal, vainilla, chocolate, avena, grageas) y Molinos otra vez: 1 qq de harina a $0,95/kg (lote LMA0000015), segunda capa del kárdex |

@@ -202,7 +202,7 @@ Los formularios conservan la validación y sanitización del Reto 2, ahora con *
 ## 10. Estado y traspaso
 
 > Para quien continúe. Todo lo necesario está aquí; no hace falta preguntar nada de lo que este documento ya decide.
-> Al día el 6 de diciembre de 2026: de (a) a (f) hechos. La migración y la función `api` con `/auth/*` están en producción, y los pasos 3 a 10 del plan de Angular están terminados (`e2b3122`). Faltan los dos casos borde y (g), la revisión del flujo.
+> Al día el 8 de diciembre de 2026: de (a) a (i) hechos y publicados (`2a00527`). Lo que queda está en `PENDIENTES.md`.
 
 ### 10.1 Qué está hecho
 
@@ -776,6 +776,23 @@ npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuz
     - Pages (React) y Netlify Angular piden `/productos` a la Edge Function v19.
     - Netlify React los pide a su API de Render (`/api/productos`), que este cambio no toca.
   - **Después (7 de diciembre):** Efraín revisó el panel en producción y se subió a `main`.
+
+**(i) Cierre del 8 de diciembre de 2026.** Cada bloque se publicó en `main` en línea recta (`--ff-only`), con `ng build` sin avisos, `ng test` en verde y las pruebas en Chrome:
+- **Errores abiertos de la auditoría** (`e1c4eae`), sin cambios de base:
+  - Tienda: Tab sigue el orden que se ve; Entrar dice por qué pide la sesión; un comprobante cerrado lleva a Mis pedidos con aviso; el globo «Uno más» no sale con el dedo; el mapa de Contacto carga al tocarlo y salen los próximos feriados; el correo de la factura se valida; aviso de catálogo sin conexión.
+  - Panel: los códigos y los costos en palabras («Orden de compra n.º 12», «$0.90 el kg»); el Resumen dice el periodo de cada cifra; ninguna confirmación se retira sola; la cuenta sin ligar se explica; una sección que no existe lo dice.
+- **Paso 4** (`2cd7c0d`): Prisma comparado con la base real, en una copia local y sin escribir en producción. El esquema nuevo rompía 11 de las 24 pruebas del backend (su base de prueba sale de `bd/`), así que el esquema no cambió y la diferencia quedó en `backend/README.md`. `npm audit` del backend quedó en cero (cross-spawn 7.0.6 → 7.1.2). PRO031 ya no existe (hay 30 productos). USU0000006 sigue activo: no hay manera de desactivar una cuenta sin una función y una ruta nuevas (pregunta abierta en `PENDIENTES.md`).
+- **Paso 5** (`2a00527`): el agente auditor recorrió el sitio publicado como cliente, como Administrador y como Empleado (Mateo), a 1280 y 390 px, incluido el pago con tarjeta. No hubo nada que bloquee. Se corrigió:
+  - el kárdex se ve en tarjetas cuando su caja es angosta y muestra los movimientos de 50 en 50;
+  - lo que se hace en Pedidos queda a la vista y el menú se pone al día;
+  - los demás códigos (pagos, bodega, producción, lotes) se dicen en palabras;
+  - una sección sin permiso dice por qué;
+  - la factura incompleta apaga Pagar;
+  - el nombre del titular y el de la factura piden un nombre de verdad;
+  - para retirar no se manda la dirección;
+  - el resumen del cliente no cuenta los cancelados;
+  - los nombres accesibles contienen el texto visible.
+- **Paso 6:** `README.md` (los conteos de pruebas y los códigos de la presentación: tarjetas de prueba, Suspiros agotado a propósito, las 8 facturas anuladas) y `PENDIENTES.md` (solo lo abierto).
 
 ### 10.5 Lo que NO debe hacerse
 
