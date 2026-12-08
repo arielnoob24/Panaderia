@@ -66,14 +66,17 @@
           <div class="pago-detalle" data-detalle="tarjeta" [hidden]="metodo() !== 'tarjeta'">
             <p class="pago-prueba">
               Tarjeta de prueba: <strong>4242 4242 4242 4242</strong>, cualquier vencimiento futuro y CVV 123. No escribas una tarjeta de verdad.
+              Aceptamos Visa, Mastercard y American Express.
             </p>
-            <app-campo-pago id="pago-numero" etiqueta="Número de la tarjeta" teclado="numeric" ayuda="4242 4242 4242 4242" [largo]="19"
+            <app-campo-pago id="pago-numero" etiqueta="Número de la tarjeta" teclado="numeric" ayuda="4242 4242 4242 4242" [largo]="23"
                             [marcarMal]="true" [control]="t.numero" [error]="erroresT()('numero')"
-                            (cambio)="alTarjeta('numero', $event)" (dejar)="tocarT('numero')" />
+                            (cambio)="alTarjeta('numero', $event)" (dejar)="tocarT('numero')">
+              <p class="pago-marca" aria-live="polite">@if (marca(); as m) { Marca: <strong>{{ m }}</strong> }</p>
+            </app-campo-pago>
             <div class="pago-fila">
               <app-campo-pago id="pago-vence" etiqueta="Vencimiento" teclado="numeric" ayuda="MM/AA" [largo]="5" [marcarMal]="true"
                               [control]="t.vence" [error]="erroresT()('vence')" (cambio)="alTarjeta('vence', $event)" (dejar)="tocarT('vence')" />
-              <app-campo-pago id="pago-cvv" etiqueta="CVV" teclado="numeric" ayuda="123" [largo]="3" [marcarMal]="true"
+              <app-campo-pago id="pago-cvv" etiqueta="CVV" teclado="numeric" [ayuda]="largoCvv() === 4 ? '1234' : '123'" [largo]="largoCvv()" [marcarMal]="true"
                               [control]="t.cvv" [error]="erroresT()('cvv')" (cambio)="alTarjeta('cvv', $event)" (dejar)="tocarT('cvv')" />
             </div>
             <app-campo-pago id="pago-titular" etiqueta="Nombre del titular" ayuda="Como aparece en la tarjeta" [largo]="60" [marcarMal]="true"
@@ -143,10 +146,12 @@
           </div>
           <div class="canasta-pie">
             <p class="canasta-aviso pago-error" role="alert" [hidden]="!errorPago()">{{ errorPago() }}</p>
-            <button #pagar class="button button-pagar canasta-pagar" type="button" [disabled]="procesando() || vacia()"
-                    [attr.aria-disabled]="procesando() || vacia()" (click)="alPagar()">
+            <button #pagar class="button button-pagar canasta-pagar" type="button" [disabled]="procesando() || vacia() || !!faltaTarjeta()"
+                    [attr.aria-disabled]="procesando() || vacia() || !!faltaTarjeta()"
+                    [attr.aria-describedby]="faltaTarjeta() ? 'pago-falta' : null" (click)="alPagar()">
               @if (procesando()) { <span class="pago-girando" aria-hidden="true"></span> Procesando el pago… } @else { {{ textoPagar() }} }
             </button>
+            <p class="canasta-nota pago-falta" id="pago-falta" [hidden]="!faltaTarjeta()">{{ faltaTarjeta() }}</p>
             <p class="canasta-nota">No se cobra ni un centavo.</p>
           </div>
         </div>

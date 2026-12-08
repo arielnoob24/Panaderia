@@ -24,7 +24,8 @@ describe('Las reglas del pago (copia de cobro.js)', () => {
     const hoy = new Date(2026, 11, 5);
     expect(fallosTarjeta({ numero: '4242 4242 4242 4242', vence: '12/26', cvv: '123', titular: 'Ana Pérez' }, hoy)).toEqual({});
     expect(fallosTarjeta({ numero: '4242', vence: '11/26', cvv: '1', titular: '' }, hoy)).toEqual({
-      numero: 'Faltan dígitos: son 16.', vence: 'Esa tarjeta ya venció.', cvv: 'Son los 3 dígitos del reverso.', titular: 'Escribe el nombre del titular.',
+      numero: 'El número de la tarjeta no es válido: una Visa tiene 13, 16 o 19 dígitos.', vence: 'Esa tarjeta ya venció.',
+      cvv: 'Son los 3 dígitos del reverso.', titular: 'Escribe el nombre del titular.',
     });
     expect(avisoTarjeta(['numero', 'cvv', 'titular'])).toBe('Revisa el número, el CVV y el titular de la tarjeta.');
   });

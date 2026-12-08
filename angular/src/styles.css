@@ -428,6 +428,8 @@ app-inicio, app-catalogo, app-campo-cuenta { display: block; }
 .pago-campo-error::before, .cuenta-campo-error::before { content: "! " / ""; }
 /* [styles.css 1217] */
 .pago-campo-error[hidden], .cuenta-campo-error[hidden] { display: none; }
+.pago-marca { margin: .3rem 0 0; min-height: 1.2em; font: .78rem/1.4 Arial, sans-serif; }
+.pago-falta[hidden] { display: none; }
 /* [styles.css 1235] */
 .factura-otra .pago-campo { margin: 0; }
 /* [styles.css 1273] */

@@ -1,5 +1,6 @@
 import { dinero } from '../catalogo/producto';
 import { Entrega, Factura, ParLinea } from './pedido';
+import { Tarjeta, tarjetaParaRecibo } from './tarjeta';
 
 // ---- Las reglas del pago, sin pantalla ----------------------------------------
 // Copia de frontend/src/servicios/cobro.js: lo que decide si un pedido se
@@ -67,43 +68,14 @@ export function fallosFactura(f: Factura): Partial<Record<keyof Factura, string>
 export const facturaTexto = (f: Factura): string => (f.aOtro ? `${f.nombre} · ${String(f.ident).replace(/\D/g, '')}` : 'A tu nombre');
 
 // ---- La tarjeta ----
-export interface Tarjeta { numero: string; vence: string; cvv: string; titular: string; }
-export const TARJETA_VACIA: Tarjeta = { numero: '', vence: '', cvv: '', titular: '' };
-
-// Luhn: lo que separa un número inventado de uno con forma de tarjeta.
-export function luhn(digitos: string): boolean {
-  let suma = 0;
-  let doble = false;
-  for (let i = digitos.length - 1; i >= 0; i -= 1) {
-    let n = Number(digitos[i]);
-    if (doble) { n *= 2; if (n > 9) n -= 9; }
-    suma += n;
-    doble = !doble;
-  }
-  return digitos.length > 0 && suma % 10 === 0;
-}
+// Las reglas (Luhn, la marca, el largo, el vencimiento y el CVV) están en
+// tarjeta.ts; aquí se usan para los avisos y el recibo.
+export { TARJETA_VACIA, fallosTarjeta, grupos4, luhn, mmaa } from './tarjeta';
+export type { Tarjeta } from './tarjeta';
 
 export const CAMPOS_TARJETA: [keyof Tarjeta, string][] = [
   ['numero', 'el número'], ['vence', 'el vencimiento'], ['cvv', 'el CVV'], ['titular', 'el titular'],
 ];
-
-export function fallosTarjeta(t: Tarjeta, hoy = new Date()): Partial<Record<keyof Tarjeta, string>> {
-  const fallos: Partial<Record<keyof Tarjeta, string>> = {};
-  const num = String(t.numero).replace(/\D/g, '');
-  if (num.length < 16) fallos.numero = 'Faltan dígitos: son 16.';
-  else if (!luhn(num)) fallos.numero = 'Ese número no es válido. Prueba con 4242 4242 4242 4242.';
-  const partes = /^(\d{2})\/(\d{2})$/.exec(t.vence);
-  if (!partes) fallos.vence = 'Escríbelo como MM/AA.';
-  else {
-    const mes = Number(partes[1]);
-    const anio = 2000 + Number(partes[2]);
-    if (mes < 1 || mes > 12) fallos.vence = 'El mes va entre 01 y 12.';
-    else if (anio < hoy.getFullYear() || (anio === hoy.getFullYear() && mes < hoy.getMonth() + 1)) fallos.vence = 'Esa tarjeta ya venció.';
-  }
-  if (!/^\d{3}$/.test(t.cvv)) fallos.cvv = 'Son los 3 dígitos del reverso.';
-  if (String(t.titular).trim().length < 3) fallos.titular = 'Escribe el nombre del titular.';
-  return fallos;
-}
 
 // "el número, el CVV y el titular"
 export const enLista = (nombres: string[]): string => (nombres.length < 2 ? nombres.join('')
@@ -126,9 +98,6 @@ export function reformatear(valor: string, cursor: number | null, agrupar: (d: s
   }
   return { valor: nuevo, cursor: pos };
 }
-export const grupos4 = (d: string) => d.slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 ');
-export const mmaa = (d: string) => (d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2, 4)}` : d);
-export const tresCifras = (d: string) => d.slice(0, 3);
 
 // ---- Lo que se dice en la pantalla de confirmar ----
 export const textoEfectivo = (modo: Entrega['modo']) => (modo === 'domicilio'
@@ -142,7 +111,8 @@ export function textoBotonPagar(metodo: 'efectivo' | 'tarjeta', total: number, v
 
 // ---- El pedido aprobado ----
 export const detalleDe = (metodo: string, modo: Entrega['modo'], numeroTarjeta = ''): string => {
-  if (metodo === 'tarjeta') return `Tarjeta terminada en ${String(numeroTarjeta).replace(/\D/g, '').slice(-4)}`;
+  // De la tarjeta solo quedan la marca y los 4 últimos: "Visa terminada en 4242".
+  if (metodo === 'tarjeta') return tarjetaParaRecibo(numeroTarjeta);
   return modo === 'domicilio' ? 'Efectivo al recibir' : 'Efectivo al retirar';
 };
 

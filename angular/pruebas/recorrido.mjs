@@ -91,20 +91,60 @@ try {
   await pausa(150);
   const numeroVisto = await pagina.locator('#pago-numero').inputValue();
   ok(numeroVisto === '4242 4242 4242 4241', `el número se agrupa de 4 en 4 (${numeroVisto})`);
-  await pagar.click();
+  ok((await pagina.locator('.pago-marca').innerText()).includes('Visa'), 'la marca se ve junto al número');
+  ok(await pagina.locator('#pago-numero-error').isHidden(), 'mientras se escribe no sale el error');
+  await pagina.locator('#pago-numero').press('Tab');
   await pausa(150);
-  ok(await enfocado() === 'pago-numero' && (await pagina.locator('#pago-numero-error').innerText()).includes('no es válido'), 'tarjeta mala: error y foco');
+  ok((await pagina.locator('#pago-numero-error').innerText()).includes('El número de la tarjeta no es válido')
+    && await pagina.locator('#pago-numero').getAttribute('aria-invalid') === 'true', 'al salir del campo: el error y aria-invalid');
+  ok(await pagina.locator('#pago-numero').getAttribute('inputmode') === 'numeric', 'teclado numérico en el teléfono');
+  ok(await pagar.isDisabled() && (await pagina.locator('#pago-falta').innerText()).startsWith('Para pagar, revisa el número'),
+    'con errores el botón está apagado y se dice qué falta');
+  // American Express: 15 dígitos y CVV de 4.
+  await pagina.locator('#pago-numero').fill('');
+  await pagina.locator('#pago-numero').pressSequentially('378282246310005');
+  await pagina.locator('#pago-cvv').pressSequentially('12345');
+  await pausa(150);
+  ok((await pagina.locator('.pago-marca').innerText()).includes('American Express') && await pagina.locator('#pago-cvv').inputValue() === '1234',
+    'American Express: se reconoce y su CVV admite 4 cifras');
   await pagina.locator('#pago-numero').fill('');
   await pagina.locator('#pago-numero').pressSequentially('4242424242424242');
   await pagina.locator('#pago-vence').pressSequentially('1230');
-  await pagina.locator('#pago-cvv').pressSequentially('123');
+  await pagina.locator('#pago-cvv').fill('');
+  await pagina.locator('#pago-cvv').pressSequentially('1234');
   await pagina.locator('#pago-titular').fill('Ana Prueba');
   await pausa(150);
   ok(await pagina.locator('#pago-vence').inputValue() === '12/30', 'el vencimiento sale como MM/AA');
+  ok(await pagina.locator('#pago-cvv').inputValue() === '123', 'con Visa el CVV se corta en 3 cifras');
+  ok(!(await pagar.isDisabled()) && await pagina.locator('#pago-falta').isHidden(), 'todo bien: el botón se enciende');
 
   console.log('== Pagar y el comprobante');
+  // Lo que sale hacia la API y lo que se escribe en la consola, para buscar la tarjeta.
+  const enviados = [];
+  const consola = [];
+  pagina.on('request', (r) => { if (r.method() === 'POST') enviados.push(r.postData() ?? ''); });
+  pagina.on('console', (m) => consola.push(m.text()));
   await pagar.click();
   await enRuta('/comprobante');
+  // El número completo y el CVV no salen: ni a la API, ni al almacenamiento, ni a la consola.
+  const guardado = await pagina.evaluate(async () => {
+    const todo = [JSON.stringify({ ...localStorage }), JSON.stringify({ ...sessionStorage }), document.cookie];
+    const bases = await indexedDB.databases();
+    for (const { name } of bases) {
+      const db = await new Promise((listo) => { const r = indexedDB.open(name); r.onsuccess = () => listo(r.result); });
+      for (const almacen of db.objectStoreNames) {
+        todo.push(JSON.stringify(await new Promise((listo) => { const r = db.transaction(almacen).objectStore(almacen).getAll(); r.onsuccess = () => listo(r.result); })));
+      }
+      db.close();
+    }
+    return todo.join('\n');
+  });
+  const pedidoEnviado = enviados.find((b) => b.includes('"metodo":"tarjeta"')) ?? '';
+  const sinTarjeta = (t) => !/4242\s?4242\s?4242\s?4242/.test(t) && !/"cvv"/i.test(t);
+  ok(pedidoEnviado.includes('"ultimos":"4242"') && enviados.every(sinTarjeta), 'a la API va solo "ultimos": 4242 (ni el número ni el CVV)');
+  ok(sinTarjeta(guardado) && guardado.includes('Visa terminada en 4242'), 'en el navegador queda solo "Visa terminada en 4242"');
+  ok(consola.every(sinTarjeta), 'la consola no muestra la tarjeta');
+  ok((await pagina.locator('main').innerText()).includes('Visa terminada en 4242'), 'el comprobante dice la marca y los 4 últimos');
   // Lo que se mandó va limpio: la dirección sin espacios de más.
   ok((await pagina.locator('main').innerText()).includes('Av. 15 de Noviembre y Tarqui'), 'la dirección llega limpia al comprobante');
   const numero = await pagina.locator('.recibo-numero').innerText();

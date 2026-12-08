@@ -9,10 +9,12 @@ import { dinero, idDe } from '../../../core/catalogo/producto';
 import { buzonListo, enviarCorreo } from '../../../core/correo';
 import { horarioDeHoy, textoRetiro } from '../../../core/horario';
 import {
-  CAMPOS_FACTURA, CAMPOS_TARJETA, ENVIO, TARJETA_VACIA, Tarjeta, armarRecibo, asuntoComprobante, avisoAprobado,
-  avisoFactura, avisoTarjeta, cuerpoComprobante, fallosFactura, fallosTarjeta, grupos4, mmaa, reciboParaGuardar,
-  reformatear, sumasDe, textoBotonPagar, textoEfectivo, textoEnvio, tresCifras,
+  CAMPOS_FACTURA, CAMPOS_TARJETA, ENVIO, armarRecibo, asuntoComprobante, avisoAprobado,
+  avisoFactura, avisoTarjeta, cuerpoComprobante, fallosFactura, reciboParaGuardar,
+  reformatear, sumasDe, textoBotonPagar, textoEfectivo, textoEnvio,
 } from '../../../core/pedido/cobro';
+import { Tarjeta, grupos4, largoCvv, marcaDe, mmaa } from '../../../core/pedido/tarjeta';
+import { grupoTarjeta } from '../../../shared/formularios/tarjeta';
 import { Entrega, Factura, ParLinea, productos } from '../../../core/pedido/pedido';
 import { PedidoService } from '../../../core/pedido/pedido.service';
 import { PedidosService } from '../../../core/pedido/pedidos.service';
@@ -40,7 +42,8 @@ import { CampoPago } from '../comun/campo-pago';
 const MAPA = 'https://www.google.com/maps/dir/?api=1&destination=-1.004033,-77.812690';
 const ESPERA_COBRO = 1500;
 // Cómo se escribe cada campo de la tarjeta mientras se teclea.
-const FORMAS: Partial<Record<keyof Tarjeta, (d: string) => string>> = { numero: grupos4, vence: mmaa, cvv: tresCifras };
+// (El CVV se corta en 3 o 4 cifras según la marca: ver alTarjeta.)
+const FORMAS: Partial<Record<keyof Tarjeta, (d: string) => string>> = { numero: grupos4, vence: mmaa };
 // Enter recorre los campos en el orden en que se ven; del último lleva al
 // botón de confirmar, sin pulsarlo: un Enter de más no basta para pedir.
 const ORDEN = ['canasta-dir', 'canasta-piso', 'canasta-ref', 'pago-numero', 'pago-vence', 'pago-cvv', 'pago-titular',
@@ -48,7 +51,6 @@ const ORDEN = ['canasta-dir', 'canasta-piso', 'canasta-ref', 'pago-numero', 'pag
 
 // Cada campo con la regla de cobro.ts que le toca (las reglas miran el bloque
 // entero; aquí se les da solo este campo y se toma su texto).
-const deTarjeta = (c: keyof Tarjeta) => regla((v) => fallosTarjeta({ ...TARJETA_VACIA, [c]: v })[c] ?? '', false);
 const deFactura = (c: keyof Factura) =>
   regla((v) => fallosFactura({ aOtro: true, nombre: '', ident: '', correo: '', direccion: '', [c]: v })[c] ?? '');
 const texto = (valor: string, validador?: ReturnType<typeof regla>) =>
@@ -90,12 +92,8 @@ export class Confirmar {
     // Empieza en la forma de pago preferida de la cuenta.
     metodo: new FormControl<'efectivo' | 'tarjeta'>(this.auth.cuenta()?.metodo ?? 'efectivo', { nonNullable: true }),
     // La tarjeta vive solo aquí: no va al PedidoService ni a ningún almacén.
-    tarjeta: new FormGroup({
-      numero: texto('', deTarjeta('numero')),
-      vence: texto('', deTarjeta('vence')),
-      cvv: texto('', deTarjeta('cvv')),
-      titular: texto('', deTarjeta('titular')),
-    }),
+    // Sus validadores (Luhn, marca, largo, vencimiento, CVV) en shared/formularios/tarjeta.ts.
+    tarjeta: grupoTarjeta(),
     factura: new FormGroup({
       aOtro: new FormControl(this.antes.factura.aOtro, { nonNullable: true }),
       nombre: texto(this.antes.factura.nombre, deFactura('nombre')),
@@ -125,6 +123,19 @@ export class Confirmar {
   protected readonly vacia = computed(() => this.pedido.lineas().length === 0);
   protected readonly textoPagar = computed(() => textoBotonPagar(this.metodo(), this.sumas().total, this.vacia()));
   protected readonly efectivo = computed(() => textoEfectivo(this.pedido.entrega().modo));
+  // La marca se ve junto al número en cuanto los primeros dígitos la dicen.
+  protected readonly marca = computed(() => marcaDe(this.valores().tarjeta?.numero ?? ''));
+  protected readonly largoCvv = computed(() => largoCvv(this.valores().tarjeta?.numero ?? ''));
+  // Con tarjeta, el botón de pagar se apaga mientras algún campo falle, y
+  // debajo se dice cuáles faltan (el botón apagado no explica nada solo).
+  protected readonly faltaTarjeta = computed(() => {
+    this.valores();
+    if (this.metodo() !== 'tarjeta') return '';
+    const falta = CAMPOS_TARJETA.map(([c]) => c).filter((c) => this.t[c].invalid);
+    if (!falta.length) return '';
+    const aviso = avisoTarjeta(falta); // "Revisa el número y el CVV de la tarjeta."
+    return `Para pagar, ${aviso[0].toLowerCase()}${aviso.slice(1)}`;
+  });
 
   // Solo se enseña el error de un campo ya tocado, o de todos si ya se
   // intentó confirmar: avisar antes de escribir nada no ayuda a nadie.
@@ -213,7 +224,7 @@ export class Confirmar {
   // Lo tecleado se reescribe con su forma y el cursor vuelve a su sitio.
   // (setValue escribe la entrada; luego se devuelve el cursor.)
   protected alTarjeta(clave: keyof Tarjeta, campo: HTMLInputElement): void {
-    const forma = FORMAS[clave];
+    const forma = clave === 'cvv' ? (d: string) => d.slice(0, this.largoCvv()) : FORMAS[clave];
     if (!forma) return;
     const nuevo = reformatear(campo.value, campo.selectionStart, forma);
     if (nuevo.valor !== this.t[clave].value) this.t[clave].setValue(nuevo.valor);

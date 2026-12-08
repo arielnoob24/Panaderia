@@ -106,11 +106,12 @@ for (const [ancho, alto] of [[1280, 900], [390, 844]]) {
   await medir('confirmar (retiro, efectivo)');
   await pagina.getByLabel(/A domicilio/).check();
   await pagina.locator('#canasta-dir').fill('');
-  await pagina.getByLabel('Tarjeta', { exact: true }).check();
   await pagina.getByLabel('A nombre de otra persona').check();
   await pagina.locator('button.canasta-pagar').click();
   await pagina.locator('#canasta-dir').fill('Av. 15 de Noviembre');
   await pagina.locator('button.canasta-pagar').click();
+  // Con tarjeta y errores el botón se apaga: se elige después de los clics.
+  await pagina.getByLabel('Tarjeta', { exact: true }).check();
   await pagina.locator('#pago-numero').fill('4242');
   await pagina.locator('#pago-numero').blur();
   await medir('confirmar (domicilio, tarjeta y factura con errores)');

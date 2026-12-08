@@ -19,6 +19,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
     <input #entrada [id]="id()" type="text" autocomplete="off" [attr.inputmode]="teclado() || null" [attr.maxlength]="largo()"
            [attr.placeholder]="ayuda()" [attr.aria-describedby]="id() + '-error'" [attr.aria-invalid]="!!error()"
            [class.is-mal]="marcarMal() && !!error()" [formControl]="control()" (input)="cambio.emit($any($event.target))" (blur)="dejar.emit()" />
+    <ng-content />
     <p class="pago-campo-error" [id]="id() + '-error'" [hidden]="!error()">{{ error() }}</p>
   `,
   styles: `:host { display: block; }`,
