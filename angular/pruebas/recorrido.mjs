@@ -233,10 +233,13 @@ try {
 
   console.log('== Al entrar se vuelve a la página que se pidió');
   await pagina.goto(`${SITIO}/tienda`);
+  await pagina.locator('.product-card').first().waitFor();
+  ok(await pagina.locator('.product-card[style*="order"]').count() === 0, 'las fichas van en el orden del documento (Tab sigue lo que se ve)');
   await pagina.getByRole('button', { name: /Tu cuenta/ }).click();
   await pagina.getByRole('button', { name: 'Cerrar sesión' }).click();
   await pagina.goto(`${SITIO}/cuenta/pedidos`);
   await enRuta('/cuenta/entrar');
+  ok((await pagina.locator('.cuenta-motivo').innerText()) === 'Inicia sesión para ver tus pedidos.', 'Entrar dice por qué se pide la sesión');
   await pagina.fill('#cuenta-entrar-correo', correo);
   await pagina.fill('#cuenta-entrar-clave', NUEVA);
   await pagina.click('.cuenta-entrar');

@@ -1,4 +1,4 @@
-import { estadoDelPie, horarioDeHoy } from './horario';
+import { estadoDelPie, horarioDeHoy, proximosFeriados } from './horario';
 import { leerAvisos } from './avisos-local';
 import { limpiarLinea, limpiarTexto } from '../shared/formularios/validadores';
 
@@ -41,5 +41,18 @@ describe('La limpieza de lo escrito en los formularios', () => {
     expect(limpiarLinea('  Av. 15   de\tNoviembre \u0000 ')).toBe('Av. 15 de Noviembre');
     expect(limpiarLinea('abcdef', 3)).toBe('abc');
     expect(limpiarTexto(' Timbre  dañado.\nHay perro. ')).toBe('Timbre dañado.\nHay perro.');
+  });
+});
+
+describe('proximosFeriados', () => {
+  it('da los siguientes, con nombre, y pasa al año que viene', () => {
+    const f = proximosFeriados(3, new Date(2026, 11, 7));
+    expect(f.map((x) => x.nombre)).toEqual(['Navidad', 'Año Nuevo', 'Carnaval']);
+    expect(f[1].fecha.getFullYear()).toBe(2027);
+    // Carnaval 2027: Pascua es el 28 de marzo, Carnaval el 8 de febrero.
+    expect([f[2].fecha.getMonth(), f[2].fecha.getDate()]).toEqual([1, 8]);
+  });
+  it('el día del feriado cuenta', () => {
+    expect(proximosFeriados(1, new Date(2026, 11, 25, 15))[0].nombre).toBe('Navidad');
   });
 });

@@ -17,10 +17,11 @@ import { ResumenPedidos } from './resumen-pedidos';
     <app-marco-cuenta paso="pedidos" titulo="Mis pedidos">
       <div class="cuenta-formulario">
         <div class="cuenta-cuerpo">
+          @if (aviso) { <p class="cuenta-motivo" role="status">{{ aviso }}</p> }
           @if (pedidos(); as lista) {
             @if (!lista.length) {
               <p class="cuenta-historial-vacio">
-                Todavía no has hecho ningún pedido desde este navegador. Cuando pagues uno, aparecerá aquí.
+                Todavía no tienes pedidos. Cuando hagas uno, aparecerá aquí con su número, lo que pediste y cómo pagaste.
               </p>
             } @else {
               <app-resumen-pedidos [pedidos]="lista" />
@@ -40,4 +41,7 @@ import { ResumenPedidos } from './resumen-pedidos';
 })
 export class MisPedidos {
   protected readonly pedidos = pedidosGuardados();
+  // Llegar aquí desde un comprobante que ya no está abierto (se recargó o
+  // se abrió la dirección suelta): se dice por qué.
+  protected readonly aviso = String((history.state as { aviso?: string } | null)?.aviso ?? '');
 }

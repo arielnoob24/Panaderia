@@ -10,6 +10,9 @@ app-marco-cuenta { display: block; }
 .cuenta-maqueta { margin: 0 0 1.1rem; padding: .7rem .85rem; background: rgba(232, 168, 124, .12); border-left: 3px solid var(--ambar); border-radius: 0 var(--r-chip) var(--r-chip) 0; color: var(--horno-suave); font: .76rem/1.5 Arial, sans-serif; }
 /* [styles.css 874] */
 .cuenta-maqueta strong { color: var(--horno); }
+/* Por qué se llegó aquí ("Inicia sesión para ver tus pedidos."): arriba y en
+   negrita, antes que cualquier otra cosa. */
+.cuenta-motivo { margin: 0 0 1rem; color: var(--horno); font: 700 .9rem/1.45 Arial, sans-serif; }
 /* [styles.css 879] */
 /* El +593 no se escribe: va fijo delante del campo, pegado a el, y los dos se
    leen como una sola caja. Asi el numero se teclea como se dice. */

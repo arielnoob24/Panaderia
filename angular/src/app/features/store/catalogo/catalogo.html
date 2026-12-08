@@ -65,15 +65,24 @@
       <h2 class="sr-only">Productos</h2>
     </div>
 
+    @if (sinConexion()) {
+      <div class="catalogo-sin-conexion" role="status">
+        <p><strong>Catálogo sin conexión.</strong> Lo que ves puede no estar al día (algo puede haberse agotado).
+          Puedes armar tu canasta; para pagar hace falta la conexión.</p>
+        <button class="button button-yellow" type="button" [attr.aria-disabled]="reintentando()" (click)="reintentar()">
+          {{ reintentando() ? 'Intentando…' : 'Volver a intentar' }}
+        </button>
+      </div>
+    }
     <p class="catalog-status" role="status" aria-live="polite">{{ dicho() }}</p>
     <div #cuadricula class="product-grid">
       <!-- Todas las fichas están siempre; filtrar las esconde y ordenar
-           les cambia el puesto (order), sin volver a crearlas. -->
-      @for (p of productos(); track p.nombre) {
+           las mueve en el documento (track las conserva, no se vuelven a
+           crear): así Tab recorre el mismo orden que se ve. -->
+      @for (p of cuadro().porOrden; track p.nombre) {
         <article app-ficha-producto
                  [producto]="p"
                  [visible]="cuadro().visibles.has(p)"
-                 [orden]="cuadro().puesto.get(p) ?? 0"
                  [primera]="(cuadro().puesto.get(p) ?? 99) < 4"
                  [entrando]="!!entrada() && cuadro().visibles.has(p)"
                  [retraso]="entrada() && cuadro().visibles.has(p) ? retrasoDiagonal(cuadro().visibles.get(p)!) : undefined"

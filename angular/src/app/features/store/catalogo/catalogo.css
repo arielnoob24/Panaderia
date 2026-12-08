@@ -221,3 +221,7 @@ body.is-vista .catalog { padding-top: 108px; }
 /* Los iconos de "Filtrar por", con relleno ambar (vistas.css 864-865). */
 .chip .ico { color: var(--horno); }
 .chip .ico :is(path, circle) { fill: var(--ambar); }
+
+/* Sin la API: el aviso va antes de las fichas, con su botón para reintentar. */
+.catalogo-sin-conexion { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin: 0 0 1rem; padding: .7rem .85rem; background: rgba(232, 168, 124, .12); border-left: 3px solid var(--ambar); border-radius: 0 var(--r-chip) var(--r-chip) 0; color: var(--horno); font: .85rem/1.45 Arial, sans-serif; }
+.catalogo-sin-conexion p { flex: 1 1 18rem; margin: 0; }

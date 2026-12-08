@@ -15,5 +15,13 @@ export const confirmarGuard: CanActivateFn = () => {
   return ok || aLaPortada(inject(Router));
 };
 
-/** /comprobante: un recibo que enseñar (si se recargó en otra página, no lo hay). */
-export const comprobanteGuard: CanActivateFn = () => !!inject(PedidoService).recibo() || aLaPortada(inject(Router));
+/**
+ * /comprobante: un recibo que enseñar. Si no lo hay (se recargó en otra
+ * página o se abrió la dirección suelta), a Mis pedidos, que dice por qué y
+ * tiene todos los pedidos de la cuenta. Sin sesión, Mis pedidos pide entrar.
+ */
+export const comprobanteGuard: CanActivateFn = () => !!inject(PedidoService).recibo()
+  || new RedirectCommand(inject(Router).parseUrl('/cuenta/pedidos'), {
+    replaceUrl: true,
+    state: { aviso: 'Ese comprobante ya no está abierto. Aquí están todos tus pedidos, con su número y lo que pediste.' },
+  });

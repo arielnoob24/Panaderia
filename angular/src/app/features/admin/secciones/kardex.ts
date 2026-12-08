@@ -6,7 +6,7 @@ import { dinero } from '../../../core/catalogo/producto';
 import { marcaBonita } from '../../../core/pedido/pedido';
 import { AvisosService } from '../../../core/avisos.service';
 import { cargar, dia, numero, textoDeFallo } from '../comun/admin';
-import { conSigno, consultaKardex, costo, cant, metodoTexto } from '../comun/inventario';
+import { conSigno, consultaKardex, costoClaro, cant, documentoClaro, metodoTexto } from '../comun/inventario';
 import { Seccion } from '../comun/seccion';
 
 // ---- Panel, Kárdex: cada movimiento de cada material, con su costo ---------------------------
@@ -81,12 +81,12 @@ const METODOS = ['FEFO', 'FIFO', 'LIFO', 'PROM'];
         </p>
         @if (d.movimientos.length) {
           <div class="admin-tabla-caja" role="region" aria-label="Movimientos del kárdex" tabindex="0">
-            <table class="admin-tabla">
+            <table class="admin-tabla is-tarjetas">
               <thead>
                 <tr>
                   <th scope="col">Fecha</th><th scope="col">Material</th><th scope="col">Tipo</th><th scope="col">Documento</th>
                   <th scope="col">Proveedor</th><th scope="col" class="is-cifra">Cantidad</th>
-                  @if (d.costos) { <th scope="col" class="is-cifra">Costo unitario</th><th scope="col" class="is-cifra">Total</th> }
+                  @if (d.costos) { <th scope="col" class="is-cifra">Costo</th><th scope="col" class="is-cifra">Total</th> }
                   <th scope="col" class="is-cifra">Saldo</th>
                   @if (d.costos) { <th scope="col" class="is-cifra">Saldo en valor</th> }
                 </tr>
@@ -94,15 +94,15 @@ const METODOS = ['FEFO', 'FIFO', 'LIFO', 'PROM'];
               <tbody>
                 @for (m of d.movimientos; track m.documento + m.lote + m.fecha) {
                   <tr>
-                    <td>{{ marca(m.fecha) }}</td>
+                    <td data-etiqueta="Fecha">{{ marca(m.fecha) }}</td>
                     <th scope="row" class="is-texto">{{ m.nombre }}<small>{{ metodoTexto(m.metodo) }}</small></th>
-                    <td>{{ m.tipo }}</td>
-                    <td>{{ m.documento }}@if (m.recepcion) {<small>{{ m.recepcion }}</small>}<small>lote {{ m.lote }}</small></td>
-                    <td class="is-texto">{{ m.proveedor || '—' }}</td>
-                    <td class="is-cifra">{{ +m.cantidad > 0 ? '+' : '' }}{{ cant(m.cantidad, m.unidad) }}</td>
-                    @if (d.costos) { <td class="is-cifra">{{ costo(m.costoUnitario) }}</td><td class="is-cifra">{{ conSigno(m.valor) }}</td> }
-                    <td class="is-cifra">{{ cant(m.saldo, m.unidad) }}</td>
-                    @if (d.costos) { <td class="is-cifra">{{ dinero(+m.saldoValor!) }}</td> }
+                    <td data-etiqueta="Tipo">{{ m.tipo }}</td>
+                    <td data-etiqueta="Documento" [title]="m.documento + ' · ' + m.lote">{{ documentoClaro(m.documento) }}@if (m.recepcion) {<small>{{ documentoClaro(m.recepcion) }}</small>}@if (m.lote !== m.documento) {<small>{{ documentoClaro(m.lote) }}</small>}</td>
+                    <td data-etiqueta="Proveedor" class="is-texto">{{ m.proveedor || '—' }}</td>
+                    <td data-etiqueta="Cantidad" class="is-cifra">{{ +m.cantidad > 0 ? '+' : '' }}{{ cant(m.cantidad, m.unidad) }}</td>
+                    @if (d.costos) { <td data-etiqueta="Costo" class="is-cifra" [title]="'Costo por ' + m.unidad + ': ' + m.costoUnitario">{{ costoClaro(m.costoUnitario, m.unidad) }}</td><td data-etiqueta="Total" class="is-cifra">{{ conSigno(m.valor) }}</td> }
+                    <td data-etiqueta="Saldo" class="is-cifra">{{ cant(m.saldo, m.unidad) }}</td>
+                    @if (d.costos) { <td data-etiqueta="Saldo en valor" class="is-cifra">{{ dinero(+m.saldoValor!) }}</td> }
                   </tr>
                 }
               </tbody>
@@ -116,25 +116,25 @@ const METODOS = ['FEFO', 'FIFO', 'LIFO', 'PROM'];
         <p class="admin-nota">Cada compra (lote) que todavía tiene algo, con su costo, y en qué orden se va a gastar (1 se gasta primero). Lo caducado ya no se usa.</p>
         @if (d.capas.length) {
           <div class="admin-tabla-caja" role="region" aria-label="Capas de costo vigentes" tabindex="0">
-            <table class="admin-tabla">
+            <table class="admin-tabla is-tarjetas">
               <thead>
                 <tr>
                   <th scope="col">Material</th><th scope="col" class="is-cifra">Sale</th><th scope="col">Lote</th><th scope="col">Entró</th>
                   <th scope="col">Caduca</th><th scope="col">Proveedor</th><th scope="col" class="is-cifra">Saldo</th>
-                  @if (d.costos) { <th scope="col" class="is-cifra">Costo unitario</th><th scope="col" class="is-cifra">Valor</th> }
+                  @if (d.costos) { <th scope="col" class="is-cifra">Costo</th><th scope="col" class="is-cifra">Valor</th> }
                 </tr>
               </thead>
               <tbody>
                 @for (c of d.capas; track c.lote) {
                   <tr>
                     <th scope="row" class="is-texto">{{ c.nombre }}<small>{{ metodoTexto(c.metodo) }}</small></th>
-                    <td class="is-cifra">{{ c.caducado ? 'Caducado' : c.orden + '.º' }}</td>
-                    <td>{{ c.lote }}</td>
-                    <td>{{ marca(c.ingreso) }}</td>
-                    <td>{{ c.caduca ? dia(c.caduca) : '—' }}</td>
-                    <td class="is-texto">{{ c.proveedor || '—' }}</td>
-                    <td class="is-cifra">{{ cant(c.saldo, c.unidad) }}</td>
-                    @if (d.costos) { <td class="is-cifra">{{ costo(c.costoUnitario) }}</td><td class="is-cifra">{{ dinero(+c.valor!) }}</td> }
+                    <td data-etiqueta="Sale" class="is-cifra">{{ c.caducado ? 'Caducado' : c.orden + '.º' }}</td>
+                    <td data-etiqueta="Lote" [title]="c.lote">{{ documentoClaro(c.lote) }}</td>
+                    <td data-etiqueta="Entró">{{ marca(c.ingreso) }}</td>
+                    <td data-etiqueta="Caduca">{{ c.caduca ? dia(c.caduca) : '—' }}</td>
+                    <td data-etiqueta="Proveedor" class="is-texto">{{ c.proveedor || '—' }}</td>
+                    <td data-etiqueta="Saldo" class="is-cifra">{{ cant(c.saldo, c.unidad) }}</td>
+                    @if (d.costos) { <td data-etiqueta="Costo" class="is-cifra" [title]="'Costo por ' + c.unidad + ': ' + c.costoUnitario">{{ costoClaro(c.costoUnitario, c.unidad) }}</td><td data-etiqueta="Valor" class="is-cifra">{{ dinero(+c.valor!) }}</td> }
                   </tr>
                 }
               </tbody>
@@ -158,7 +158,8 @@ export class KardexAdmin {
   protected readonly cant = cant;
   protected readonly metodoTexto = metodoTexto;
   protected readonly dinero = dinero;
-  protected readonly costo = costo;
+  protected readonly costoClaro = costoClaro;
+  protected readonly documentoClaro = documentoClaro;
   protected readonly conSigno = conSigno;
   protected readonly dia = dia;
   protected readonly marca = (f: string) => marcaBonita(new Date(f));

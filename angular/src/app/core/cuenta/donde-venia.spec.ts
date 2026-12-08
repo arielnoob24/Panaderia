@@ -1,4 +1,4 @@
-import { destinoAlEntrar, recordarPedida, recordarSitio } from './donde-venia';
+import { destinoAlEntrar, motivoDeEntrar, recordarPedida, recordarSitio } from './donde-venia';
 
 // Adónde se va al terminar de entrar.
 describe('destinoAlEntrar', () => {
@@ -19,5 +19,15 @@ describe('destinoAlEntrar', () => {
     recordarPedida('/admin/kardex');
     recordarSitio('/nosotros');
     expect(destinoAlEntrar()).toBe('/nosotros');
+  });
+});
+
+describe('motivoDeEntrar', () => {
+  it('dice por qué se pide entrar según la página pedida', () => {
+    expect(motivoDeEntrar('/cuenta/pedidos')).toBe('Inicia sesión para ver tus pedidos.');
+    expect(motivoDeEntrar('/confirmar')).toBe('Inicia sesión para confirmar tu pedido.');
+    expect(motivoDeEntrar('/admin/kardex')).toContain('panel');
+    expect(motivoDeEntrar(null)).toBe('');
+    expect(motivoDeEntrar('/nosotros')).toBe('');
   });
 });

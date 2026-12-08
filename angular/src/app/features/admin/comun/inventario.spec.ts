@@ -1,6 +1,6 @@
 import { dinero } from '../../../core/catalogo/producto';
 import {
-  cant, cantidadBuena, cantidadRecetaBuena, claseEstado, metodoTexto, condiciones, consultaKardex, consumoDeTanda, conSigno, costo, diasCreditoBuenos, factorSolo, precioBueno,
+  cant, cantidadBuena, costoClaro, documentoClaro, cantidadRecetaBuena, claseEstado, metodoTexto, condiciones, consultaKardex, consumoDeTanda, conSigno, costo, diasCreditoBuenos, factorSolo, precioBueno,
 } from './inventario';
 
 // Las cuentas del inventario que el panel hace antes de ir a la API.
@@ -130,5 +130,21 @@ describe('palabras del inventario', () => {
     expect(dinero(-0.5)).toBe('-$0.50');
     expect(dinero(-0.001)).toBe('$0.00');
     expect(dinero(3)).toBe('$3.00');
+  });
+});
+
+describe('Los códigos y los costos en palabras', () => {
+  it('dice el documento sin el prefijo de la base', () => {
+    expect(documentoClaro('OCO0000012')).toBe('Orden de compra n.º 12');
+    expect(documentoClaro('ORP0000003')).toBe('Tanda n.º 3');
+    expect(documentoClaro('LMA0000040')).toBe('Lote n.º 40');
+    expect(documentoClaro('XYZ0000001')).toBe('XYZ0000001');
+    expect(documentoClaro(null)).toBe('');
+  });
+  it('el costo por gramo se dice por kilo, el de ml por litro', () => {
+    expect(costoClaro(0.0009, 'g')).toBe('$0.90 el kg');
+    expect(costoClaro(0.0015, 'ml')).toBe('$1.50 el litro');
+    expect(costoClaro(0.25, 'u')).toBe('$0.25 c/u');
+    expect(costoClaro(null, 'g')).toBe('—');
   });
 });

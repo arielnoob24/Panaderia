@@ -3,7 +3,7 @@ import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { AvisosService } from '../../../core/avisos.service';
-import { vieneDePagar } from '../../../core/cuenta/donde-venia';
+import { motivoDeEntrar, vieneDePagar } from '../../../core/cuenta/donde-venia';
 import { fallaCorreo } from '../../../core/cuenta/reglas-cuenta';
 import { enterAvanza } from '../../../shared/formularios/enter-avanza';
 import { limpiarLinea, regla, textoDe } from '../../../shared/formularios/validadores';
@@ -29,6 +29,7 @@ import { terminarEntrada } from '../comun/terminar-entrada';
     <app-marco-cuenta paso="entrar" titulo="Iniciar sesión">
       <div #caja class="cuenta-formulario" (keydown)="alTeclear($event)">
         <div class="cuenta-cuerpo">
+          @if (motivo) { <p class="cuenta-motivo" role="status">{{ motivo }}</p> }
           <p class="cuenta-maqueta">Puedes entrar con tu cuenta desde cualquier navegador o teléfono.</p>
           <app-campo-cuenta #campoCorreo id="entrar-correo" etiqueta="Correo" tipo="email" autocompletar="email" [largo]="80"
                             ayuda="tu@correo.com" [control]="form.controls.correo" [error]="errorCorreo()" (dejar)="alDejarCorreo()" />
@@ -56,6 +57,8 @@ export class Entrar {
   private readonly router = inject(Router);
   private readonly terminar = terminarEntrada();
   protected readonly pagar = vieneDePagar();
+  // La página que obligó a entrar, dicha arriba del formulario.
+  protected readonly motivo = motivoDeEntrar();
 
   protected readonly form = new FormGroup({
     correo: new FormControl('', { nonNullable: true, validators: regla(fallaCorreo) }),

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, ViewEncapsulation, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { PanelService } from '../../core/admin/panel.service';
+import { PanelService, SECCIONES } from '../../core/admin/panel.service';
 import { MarcoCuenta } from '../cuenta/comun/marco-cuenta';
 import { AvisoSinPanel } from './sin-panel';
 import { ResumenAdmin } from './secciones/resumen';
@@ -50,6 +50,8 @@ export class Panel {
   protected readonly menu = MENU;
   private readonly router = inject(Router);
   protected readonly actual = computed(() => this.panel.secciones().find((s) => s.id === this.seccion()));
+  // /admin/otra: una sección que no existe en el panel (no una que el rol no tiene).
+  protected readonly noExiste = computed(() => !!this.seccion() && !SECCIONES.some((x) => x.id === this.seccion()));
   protected readonly ayuda = computed(() => AYUDA[this.actual()?.id ?? ''] ?? null);
   // El paso siguiente, solo si esta cuenta puede abrir esa sección.
   protected readonly siguiente = computed(() => {
@@ -61,6 +63,7 @@ export class Panel {
   protected readonly ayudaAbierta = signal(typeof matchMedia === 'undefined' || !matchMedia('(max-width: 899px)').matches);
   protected readonly pestana = computed(() => {
     const s = this.actual();
+    if (this.noExiste()) return 'Sección no encontrada | Panel';
     return this.panel.listo() && s ? `${s.nombre} | Panel` : 'Panel de administración';
   });
 
@@ -106,7 +109,7 @@ export class Panel {
     // dejar rastro en Atrás.
     effect(() => {
       const secciones = this.panel.secciones();
-      if (this.panel.listo() && secciones.length && !this.actual()) {
+      if (this.panel.listo() && secciones.length && !this.actual() && !this.noExiste()) {
         void this.router.navigate(['/admin', secciones[0].id], { replaceUrl: true });
       }
     });

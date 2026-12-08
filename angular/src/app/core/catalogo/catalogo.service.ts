@@ -33,6 +33,14 @@ export class CatalogoService {
     return this.carga;
   }
 
+  // Con el respaldo puesto, se vuelve a pedir a la API (el botón del aviso
+  // "catálogo sin conexión" y la página de confirmar).
+  reintentar(): Promise<void> {
+    if (this.origen() !== 'respaldo') return this.cargar();
+    this.carga = this.pedir();
+    return this.carga;
+  }
+
   // La foto pequeña de una línea de la canasta. La línea guarda el nombre con
   // el tamaño ("Pan de yuca grande"), así que vale el producto cuyo nombre es
   // el más largo que lo empieza. Sin catálogo todavía, ninguna.

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { documentoClaro } from '../comun/inventario';
 import { dinero } from '../../../core/catalogo/producto';
 import { marcaBonita } from '../../../core/pedido/pedido';
 import { AvisosService } from '../../../core/avisos.service';
@@ -36,7 +37,7 @@ const ABIERTOS = ['Abierto', 'Pendiente', 'Con error'];
       <span [class]="a().estado === 'Anulado' || a().estado === 'Con error' ? 'admin-agotado' : 'admin-estado' + (abierto() ? ' is-abierto' : '')">{{ a().estado }}</span>
     </div>
     <p class="admin-material-datos">
-      {{ a().codigo }} · {{ a().origen }} · <span class="admin-fecha">{{ fecha() }}</span>
+      <span [title]="a().codigo">{{ documentoClaro(a().codigo) }}</span> · {{ a().origen }} · <span class="admin-fecha">{{ fecha() }}</span>
       @if (a().aprobo) { <br />Aprobó {{ a().aprobo }} }
     </p>
     <ul class="admin-lista admin-orden-lineas" [attr.aria-label]="'Líneas del asiento ' + a().codigo">
@@ -76,6 +77,7 @@ export class AsientoItem {
   protected readonly abierto = computed(() => ABIERTOS.includes(this.a().estado));
   protected readonly fecha = computed(() => marcaBonita(new Date(this.a().fecha)));
   protected readonly dinero = dinero;
+  protected readonly documentoClaro = documentoClaro;
   private readonly avisos = inject(AvisosService);
   private readonly injector = inject(Injector);
   private readonly aprobar = viewChild<ElementRef<HTMLElement>>('aprobar');

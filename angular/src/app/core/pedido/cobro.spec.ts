@@ -18,6 +18,14 @@ describe('Las reglas del pago (copia de cobro.js)', () => {
     expect(avisoFactura(['nombre', 'ident'])).toBe('Para la factura, revisa el nombre y la cédula o el RUC.');
   });
 
+  it('el correo de la factura es opcional, pero si se escribe debe servir', () => {
+    const f = { ...FACTURA_VACIA, aOtro: true, nombre: 'Ana', ident: '1710034065' };
+    expect(fallosFactura(f).correo).toBeUndefined();
+    expect(fallosFactura({ ...f, correo: 'ana@correo.com' }).correo).toBeUndefined();
+    expect(fallosFactura({ ...f, correo: 'ana.correo.com' }).correo).toContain('@');
+    expect(avisoFactura(['correo'])).toBe('Para la factura, revisa el correo de la factura.');
+  });
+
   it('revisa la tarjeta de prueba y el vencimiento', () => {
     expect(luhn('4242424242424242')).toBe(true);
     expect(luhn('4242424242424241')).toBe(false);

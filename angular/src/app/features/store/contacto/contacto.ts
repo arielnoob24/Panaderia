@@ -3,6 +3,7 @@ import {
   effect, inject, signal, viewChild,
 } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
+import { fechaFeriado, proximosFeriados } from '../../../core/horario';
 import { HorarioService } from '../../../core/horario.service';
 import { VistaService } from '../../../core/vista.service';
 import { AvisosLocal } from '../../../shared/avisos-local/avisos-local';
@@ -50,6 +51,15 @@ export class Contacto implements AfterViewInit {
   // hasta hacer clic en el marco, y se suelta al salir el puntero (ratón o
   // lápiz), al tocar fuera o al desplazar la página.
   protected readonly mapaActivo = signal(false);
+  // El iframe no existe hasta el primer toque: no se descarga Google al abrir.
+  protected readonly mapaCargado = signal(false);
+  protected readonly feriados = proximosFeriados(3);
+  protected readonly fechaFeriado = fechaFeriado;
+
+  protected activarMapa(): void {
+    this.mapaCargado.set(true);
+    this.mapaActivo.set(true);
+  }
 
   constructor() {
     const fuera = (e: PointerEvent) => {

@@ -5,13 +5,13 @@
         @case ('correo') {
           <div #caja class="cuenta-formulario recuperar-paso recuperar-paso-correo" (keydown)="alTeclear($event)">
             <div class="cuenta-cuerpo">
+              <p class="recuperar-dicho">Escribe el correo de tu cuenta y te enviaremos un código para cambiar tu contraseña.</p>
+              <app-campo-cuenta #campoCorreo id="recuperar-correo" etiqueta="Correo" tipo="email" autocompletar="email" [largo]="80"
+                                ayuda="tu@correo.com" [control]="correo" [error]="errorCorreo()" (dejar)="alDejarCorreo()" />
               <p class="cuenta-maqueta recuperar-limite">
                 Si hay una cuenta con ese correo, te llega el código; si no, no llega nada (así nadie puede averiguar qué
                 correos tienen cuenta).
               </p>
-              <p class="recuperar-dicho">Escribe el correo de tu cuenta y te enviaremos un código para cambiar tu contraseña.</p>
-              <app-campo-cuenta #campoCorreo id="recuperar-correo" etiqueta="Correo" tipo="email" autocompletar="email" [largo]="80"
-                                ayuda="tu@correo.com" [control]="correo" [error]="errorCorreo()" (dejar)="alDejarCorreo()" />
             </div>
             <div class="cuenta-pie">
               <p class="cuenta-aviso" role="alert" [hidden]="!aviso()">@if (aviso()) { <span class="texto-suave">{{ aviso() }}</span> }</p>

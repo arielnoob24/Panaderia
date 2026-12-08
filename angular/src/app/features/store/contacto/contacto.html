@@ -17,12 +17,19 @@
         </a>
       </div>
       <div class="contacto-mapa">
-        <!-- loading="lazy": en el teléfono queda más abajo y pesa. -->
+        <!-- El mapa de Google pesa y tardaba segundos: se carga al tocarlo.
+             Antes, un botón que lo dice. -->
         <div #marco class="contacto-mapa-marco" [class.is-activo]="mapaActivo()"
-             (click)="mapaActivo.set(true)" (pointerleave)="salir($event)">
-          <iframe [src]="mapaEmbebido"
-                  title="Mapa de la ubicación de El Tradicional, en Eloy Alfaro y Gabriel Espinosa, Tena"
-                  loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+             (click)="activarMapa()" (pointerleave)="salir($event)">
+          @if (mapaCargado()) {
+            <iframe [src]="mapaEmbebido"
+                    title="Mapa de la ubicación de El Tradicional, en Eloy Alfaro y Gabriel Espinosa, Tena"
+                    referrerpolicy="no-referrer-when-downgrade"></iframe>
+          } @else {
+            <button class="contacto-mapa-cargar" type="button">
+              <app-icono nombre="pin" grosor="1.8" /> Ver el mapa aquí
+            </button>
+          }
         </div>
         <!-- Arriba a la derecha, donde Google no pone mandos ni créditos. -->
         <app-sello texto="Eloy Alfaro · Gabriel Espinosa · " clase="contacto-sello" />
@@ -43,7 +50,12 @@
             </div>
           }
         </dl>
-        <p class="contacto-horario-nota">En feriados nacionales cerramos.</p>
+        <p class="contacto-horario-nota">En feriados nacionales cerramos. Los próximos:</p>
+        <ul class="contacto-feriados">
+          @for (f of feriados; track f.fecha.getTime()) {
+            <li><span class="contacto-feriado-dia">{{ fechaFeriado(f.fecha) }}</span> · {{ f.nombre }}</li>
+          }
+        </ul>
         <app-avisos-local />
       </div>
       <!-- Después del horario: primero se busca dónde y si está abierto. -->

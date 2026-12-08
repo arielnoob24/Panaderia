@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { PanelService } from '../../../core/admin/panel.service';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { dinero } from '../../../core/catalogo/producto';
 import { AvisosService } from '../../../core/avisos.service';
@@ -246,12 +248,15 @@ export class ProveedorItem {
 @Component({
   selector: 'app-admin-compras',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Seccion, NuevoProveedor, ProveedorItem, Ordenes],
+  imports: [Seccion, NuevoProveedor, ProveedorItem, Ordenes, RouterLink],
   template: `
     <app-seccion id="admin-compras" titulo="Compras" que="los proveedores" [carga]="carga">
       @if (carga.datos(); as d) {
         <h3 class="admin-subtitulo">Proveedores</h3>
         <p class="admin-nota">A un proveedor solo se le puede pedir lo que tiene en «Lo que vende», con su precio de referencia.</p>
+        <!-- La base pide la ficha de empleado al crear la orden: se dice antes. -->
+        <p class="admin-nota">Para crear o recibir una orden, tu cuenta tiene que estar ligada a tu ficha de empleado.
+          Si no lo está, @if (puedeEquipo()) { <a routerLink="/admin/equipo">lígala en Equipo</a> } @else { pide a quien administra que la ligue en Equipo }.</p>
         @if (nuevo()) {
           <app-nuevo-proveedor [cantones]="d.cantones" (creado)="agregado($event)" (cerrar)="cerrar()" />
         } @else {
@@ -272,6 +277,8 @@ export class ProveedorItem {
 })
 export class ComprasAdmin {
   protected readonly carga = cargar<DatosCompras>('/admin/proveedores');
+  private readonly panel = inject(PanelService);
+  protected readonly puedeEquipo = computed(() => this.panel.secciones().some((x) => x.id === 'equipo'));
   protected readonly nuevo = signal(false);
   private readonly boton = viewChild<ElementRef<HTMLElement>>('boton');
   private readonly injector = inject(Injector);

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, OnInit, afterNextRender, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, FormRecord, ReactiveFormsModule } from '@angular/forms';
@@ -47,7 +48,7 @@ function fechaEn(n: number): string {
 @Component({
   selector: 'app-nueva-orden',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, NuevoProveedor],
+  imports: [ReactiveFormsModule, NuevoProveedor, RouterLink],
   template: `
     @if (otroProveedor()) {
       <app-nuevo-proveedor lugar="orden" [cantones]="cantones()" (creado)="proveedorNuevo($event)" (cerrar)="cerrarProveedor()" />
@@ -97,7 +98,11 @@ function fechaEn(n: number): string {
         </div>
       }
       <p class="admin-nota">Subtotal sin IVA: <strong>{{ dinero(subtotal()) }}</strong>. El IVA de cada material se suma al crear la orden.</p>
-      @if (api.error()) { <p class="admin-error" role="alert">{{ api.error() }}</p> }
+      @if (api.error()) {
+        <p class="admin-error" role="alert">{{ api.error() }}
+          @if (api.error().includes('ligada')) { <a routerLink="/admin/equipo">Ligar mi cuenta en Equipo</a> }
+        </p>
+      }
       <div class="admin-acciones">
         <button class="cuenta-pedido-otra admin-guardar" type="submit" [attr.aria-disabled]="api.trabajando() || null">{{ api.trabajando() ? 'Creando…' : 'Crear orden' }}</button>
         <button class="admin-ver-mov" type="button" [attr.aria-expanded]="otroProveedor()" (click)="otroProveedor.set(true)">Proveedor nuevo</button>

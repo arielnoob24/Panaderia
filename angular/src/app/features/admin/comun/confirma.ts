@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, inject, input, output, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, inject, input, output, viewChild } from '@angular/core';
 
 // ---- "¿Seguro?" antes de lo que no se deshace -----------------------------------------
 // Lo que en React repetía cada sección (entregar o cancelar un pedido,
@@ -6,7 +6,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRe
 // dejarlo". Al aparecer, el foco va al "Sí". Escape o "No" lo dejan como
 // estaba y avisan con dejar(true), para que el foco vuelva al botón que lo
 // armó; salir del grupo con el Tab lo deja sin mover el foco (dejar(false)).
-// Con "espera" se retira solo a los tantos milisegundos. Lo que se le pone
+// No se retira sola (WCAG 2.2.1): todas las secciones igual. Lo que se le pone
 // dentro (un campo, como el motivo de anular) va entre la pregunta y los
 // botones, dentro del grupo; si lleva data-primero, el foco va ahí.
 @Component({
@@ -34,7 +34,6 @@ export class Confirma {
   readonly no = input('No, dejarlo');
   readonly peligro = input(false);
   readonly trabajando = input(false);
-  readonly espera = input(0);
   readonly confirmar = output();
   readonly dejar = output<boolean>();
 
@@ -45,15 +44,8 @@ export class Confirma {
     afterNextRender(() => {
       const primero = this.host.nativeElement.querySelector<HTMLElement>('[data-primero]');
       (primero ?? this.boton().nativeElement).focus();
-      if (this.espera()) {
-        const id = setTimeout(() => this.dejar.emit(true), this.espera());
-        this.parar = () => clearTimeout(id);
-      }
     });
-    inject(DestroyRef).onDestroy(() => this.parar());
   }
-
-  private parar = () => undefined as void;
 
   protected alEscape(e: Event): void {
     e.stopPropagation();

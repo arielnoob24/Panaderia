@@ -11,7 +11,8 @@ import { Confirma } from '../comun/confirma';
 // "Todos". Cada pedido enseña quién lo hizo, qué lleva y cómo se entrega, y
 // un botón que lo pasa al estado siguiente: Pendiente de pago -> Pagado ->
 // En preparación -> Listo para retirar (o En camino) -> Entregado. Entregar y
-// cancelar no se deshacen: piden confirmar, y a los 8 s se retira solo. Las
+// cancelar no se deshacen: piden confirmar, y la pregunta se queda hasta que se responda (como en
+// las demás secciones: nada se retira solo mientras alguien lo lee). Las
 // reglas las vuelve a poner la base: aquí solo se ofrece lo que tiene sentido.
 // Lo ocupado es aria-disabled y no disabled, para que el foco no se pierda.
 
@@ -82,7 +83,7 @@ function claseDeEstado(estado: string): string {
       </div>
     }
     @if (pregunta(); as estado) {
-      <app-confirma [etiqueta]="'Confirmar el pedido ' + p().numero" [espera]="8000" [peligro]="estado === 'Cancelado'"
+      <app-confirma [etiqueta]="'Confirmar el pedido ' + p().numero" [peligro]="estado === 'Cancelado'"
                     [trabajando]="api.trabajando()" (confirmar)="cambiar(estado)" (dejar)="dejar($event)"
                     [texto]="estado === 'Cancelado' ? '¿Cancelar el pedido ' + p().numero + '? No se puede deshacer.' : '¿Marcar el pedido ' + p().numero + ' como entregado? No se puede deshacer.'"
                     [si]="estado === 'Cancelado' ? 'Sí, cancelar el ' + p().numero : 'Sí, entregado'" />

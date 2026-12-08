@@ -14,8 +14,11 @@ describe('rutaAdmin', () => {
     expect(coincide('/admin/contabilidad')).not.toBeNull();
   });
 
-  it('no coincide con una sección que no existe ni con más partes (va a la 404)', () => {
-    expect(coincide('/admin/otra')).toBeNull();
+  it('una sección que no existe coincide: el panel dice que no existe', () => {
+    expect(coincide('/admin/otra')?.posParams?.['seccion'].path).toBe('otra');
+  });
+
+  it('no coincide con más partes ni fuera del panel (va a la 404)', () => {
     expect(coincide('/admin/pedidos/1')).toBeNull();
     expect(coincide('/tienda')).toBeNull();
   });

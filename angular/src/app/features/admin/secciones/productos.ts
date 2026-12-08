@@ -131,7 +131,7 @@ export class ProductoAdminItem implements OnInit {
   imports: [Seccion, ProductoAdminItem],
   template: `
     <app-seccion id="admin-productos" titulo="Productos" que="los productos" [carga]="carga">
-      <p class="admin-nota">Un producto sin «Disponible» sale agotado en la tienda y no se puede pedir. Un cambio tarda hasta un minuto en verse allí.</p>
+      <p class="admin-nota">Un producto sin «Disponible» sale agotado en la tienda y no se puede pedir. Un cambio se ve en la tienda al abrir o recargar la página, a más tardar 20 segundos después de guardarlo (lo que tarda el navegador en volver a pedir el catálogo).</p>
       <ul class="admin-productos">
         @for (p of carga.datos() ?? []; track p.codigo) { <li app-producto-admin [p]="p" (guardado)="guardado($event)"></li> }
       </ul>

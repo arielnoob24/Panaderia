@@ -16,6 +16,7 @@ import {
 import { Tarjeta, grupos4, largoCvv, marcaDe, mmaa } from '../../../core/pedido/tarjeta';
 import { grupoTarjeta } from '../../../shared/formularios/tarjeta';
 import { Entrega, Factura, ParLinea, productos } from '../../../core/pedido/pedido';
+import { CatalogoService } from '../../../core/catalogo/catalogo.service';
 import { PedidoService } from '../../../core/pedido/pedido.service';
 import { PedidosService } from '../../../core/pedido/pedidos.service';
 import { limpiarLinea, limpiarTexto, regla, textoDe } from '../../../shared/formularios/validadores';
@@ -98,7 +99,7 @@ export class Confirmar {
       aOtro: new FormControl(this.antes.factura.aOtro, { nonNullable: true }),
       nombre: texto(this.antes.factura.nombre, deFactura('nombre')),
       ident: texto(this.antes.factura.ident, deFactura('ident')),
-      correo: texto(this.antes.factura.correo),
+      correo: texto(this.antes.factura.correo, deFactura('correo')),
       direccion: texto(this.antes.factura.direccion),
     }),
   });
@@ -136,6 +137,11 @@ export class Confirmar {
     const aviso = avisoTarjeta(falta); // "Revisa el número y el CVV de la tarjeta."
     return `Para pagar, ${aviso[0].toLowerCase()}${aviso.slice(1)}`;
   });
+  // Con el catálogo del respaldo no se sabe qué queda: no se deja pagar.
+  private readonly catalogo = inject(CatalogoService);
+  protected readonly faltaParaPagar = computed(() => (this.catalogo.origen() === 'respaldo'
+    ? 'Para pagar hace falta la conexión con el catálogo: vuelve a intentarlo en un momento.'
+    : this.faltaTarjeta()));
 
   // Solo se enseña el error de un campo ya tocado, o de todos si ya se
   // intentó confirmar: avisar antes de escribir nada no ayuda a nadie.
@@ -146,7 +152,7 @@ export class Confirmar {
   });
   protected readonly erroresF = computed(() => {
     this.valores();
-    return (c: 'nombre' | 'ident') => (this.intentadoF() || this.tocadosF().has(c) ? textoDe(this.f[c]) : '');
+    return (c: 'nombre' | 'ident' | 'correo') => (this.intentadoF() || this.tocadosF().has(c) ? textoDe(this.f[c]) : '');
   });
 
   private readonly cabeza = viewChild.required(CabezaPedido);
@@ -158,6 +164,8 @@ export class Confirmar {
 
   constructor() {
     const destruir = inject(DestroyRef);
+    // Si la tienda quedó con el respaldo, se prueba otra vez la API al llegar.
+    void this.catalogo.reintentar();
     destruir.onDestroy(() => window.clearTimeout(this.reloj));
     // Las suscripciones se cierran solas al salir de la vista.
     const hasta = <T>() => takeUntilDestroyed<T>(destruir);
@@ -282,7 +290,7 @@ export class Confirmar {
     if (faltaF.length) {
       this.intentadoF.set(true);
       this.errorPago.set(avisoFactura(faltaF));
-      this.enfocar(faltaF[0] === 'nombre' ? 'factura-nombre' : 'factura-ident');
+      this.enfocar(`factura-${faltaF[0]}`);
       return;
     }
     if (this.metodo() === 'tarjeta') {

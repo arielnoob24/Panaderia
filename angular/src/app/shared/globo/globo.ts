@@ -72,7 +72,13 @@ export class Globo {
       // bajo un cursor quieto saltan mouseover y mouseout solos).
       const mandaElTeclado = () => !!conTip && document.activeElement === conTip;
 
+      // Con el dedo no hay "dejar el cursor quieto": el toque dispara un
+      // mouseover de imitación y el globo tapaba lo de al lado (el corazón
+      // de la ficha). Se mira el tipo de puntero, no (hover: hover), que en
+      // portátiles táctiles miente.
+      let ultimoToque = -Infinity;
       const alEntrar = (e: MouseEvent) => {
+        if (performance.now() - ultimoToque < 800) return;
         if (dentro(e.target)) return; // leerlo con el cursor encima no lo cierra
         const quien = tipDe(e.target);
         if (quien === conTip || mandaElTeclado()) return;
@@ -87,7 +93,10 @@ export class Globo {
       };
       // Al tabular sí sale; al pulsar con el ratón no (taparía lo que se usa).
       let llegoConRaton = false;
-      const alApuntar = () => { llegoConRaton = true; };
+      const alApuntar = (e: PointerEvent) => {
+        llegoConRaton = true;
+        if (e.pointerType === 'touch' || e.pointerType === 'pen') { ultimoToque = performance.now(); esconderTip(); }
+      };
       // Escape solo lo esconde: se ataja en la captura, antes de que cierre
       // también la canasta.
       const alTeclear = (e: KeyboardEvent) => {

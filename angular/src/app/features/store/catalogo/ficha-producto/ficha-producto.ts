@@ -12,8 +12,9 @@ const SIZES = '(max-width: 680px) calc(50vw - 23px), (max-width: 900px) calc(33v
 // clases y el mismo HTML. La ficha no decide si se ve ni en qué puesto va:
 // eso lo calcula el catálogo y se lo pasa. Ella pinta y avisa del tamaño
 // elegido (ordenar por precio usa el del tamaño que se está viendo).
-// El propio <article> es el componente: así la cuadrícula lo ordena (order)
-// y lo esconde (hidden) como en React.
+// El propio <article> es el componente: así la cuadrícula lo esconde
+// (hidden) como en React. El puesto lo da el orden del documento (el
+// catálogo las pinta ya ordenadas), para que Tab siga al orden que se ve.
 @Component({
   selector: 'article[app-ficha-producto]',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -26,7 +27,6 @@ const SIZES = '(max-width: 680px) calc(50vw - 23px), (max-width: 900px) calc(33v
     class: 'product-card',
     '[class.catalog-enter]': 'entrando()',
     '[hidden]': '!visible()',
-    '[style.order]': 'orden()',
     '[style.--catalog-delay]': "retraso() === undefined ? null : retraso() + 'ms'",
     '[attr.data-available]': "producto().disponible ? null : 'false'",
     '[attr.data-category]': 'producto().categoria',
@@ -35,7 +35,6 @@ const SIZES = '(max-width: 680px) calc(50vw - 23px), (max-width: 900px) calc(33v
 export class FichaProducto {
   readonly producto = input.required<Producto>();
   readonly visible = input(true);
-  readonly orden = input(0);
   // Las primeras fichas de la lista se ven sin bajar: su foto no espera.
   readonly primera = input(false);
   readonly retraso = input<number>();

@@ -33,6 +33,22 @@ export function destinoAlEntrar(): string {
 
 export const sitioDeAntes = (): string => ultima;
 
+// Por qué se pide entrar: la página que se quiso abrir lo dice en Entrar
+// ("Inicia sesión para ver tu canasta predeterminada."). Sin página pedida, nada.
+const MOTIVOS: [RegExp, string][] = [
+  [/^\/cuenta\/pedidos/, 'ver tus pedidos'],
+  [/^\/cuenta\/favoritos/, 'ver tus favoritos'],
+  [/^\/cuenta\/canasta/, 'ver tu canasta predeterminada'],
+  [/^\/cuenta\/pago/, 'ver tu forma de pago'],
+  [/^\/cuenta\/?$/, 'ver tus datos'],
+  [/^\/confirmar/, 'confirmar tu pedido'],
+  [/^\/admin/, 'abrir el panel (con una cuenta del equipo)'],
+];
+export function motivoDeEntrar(ruta: string | null = pedida): string {
+  const motivo = ruta ? MOTIVOS.find(([re]) => re.test(ruta.split(/[?#]/)[0]))?.[1] : undefined;
+  return motivo ? `Inicia sesión para ${motivo}.` : '';
+}
+
 // "Ir a pagar" sin sesión lleva a la cuenta con { pagar: true } en el
 // estado de la navegación; al terminar de entrar se vuelve a pagar.
 export const vieneDePagar = (): boolean => !!(history.state as { pagar?: boolean } | null)?.pagar;

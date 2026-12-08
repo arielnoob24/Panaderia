@@ -1,6 +1,7 @@
 import { dinero } from '../catalogo/producto';
 import { Entrega, Factura, ParLinea } from './pedido';
 import { Tarjeta, tarjetaParaRecibo } from './tarjeta';
+import { fallaCorreo } from '../cuenta/reglas-cuenta';
 
 // ---- Las reglas del pago, sin pantalla ----------------------------------------
 // Copia de frontend/src/servicios/cobro.js: lo que decide si un pedido se
@@ -26,7 +27,9 @@ export const direccionDe = (e: Entrega): string => [e.direccion, e.piso, e.refer
 
 // ---- Datos para la factura ----
 // Cédula o RUC con la misma regla que la base (FN_CEDULA_VALIDA y FN_RUC_VALIDO).
-export const CAMPOS_FACTURA: [keyof Factura, string][] = [['nombre', 'el nombre'], ['ident', 'la cédula o el RUC']];
+export const CAMPOS_FACTURA: [keyof Factura, string][] = [
+  ['nombre', 'el nombre'], ['ident', 'la cédula o el RUC'], ['correo', 'el correo de la factura'],
+];
 
 // Los dos primeros dígitos son la provincia, del 01 al 24.
 const provinciaValida = (d: string) => Number(d.slice(0, 2)) >= 1 && Number(d.slice(0, 2)) <= 24;
@@ -62,6 +65,10 @@ export function fallosFactura(f: Factura): Partial<Record<keyof Factura, string>
   else if (!provinciaValida(d)) fallos.ident = 'Los dos primeros dígitos no son de una provincia del Ecuador.';
   else if (d.length === 10 && !cedulaValida(d)) fallos.ident = 'Esta cédula no es válida: revisa los números.';
   else if (d.length === 13 && !rucValido(d)) fallos.ident = 'Este RUC no es válido: revisa los números.';
+  // El correo es opcional, pero si se escribe tiene que servir: uno mal
+  // escrito se descubría cuando la factura no llegaba.
+  const correo = String(f.correo ?? '').trim();
+  if (correo) { const mal = fallaCorreo(correo); if (mal) fallos.correo = mal; }
   return fallos;
 }
 

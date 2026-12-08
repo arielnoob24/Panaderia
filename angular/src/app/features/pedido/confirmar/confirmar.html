@@ -104,11 +104,10 @@
               <app-campo-pago id="factura-ident" etiqueta="Cédula o RUC" teclado="numeric" ayuda="10 dígitos, o 13 si es RUC" [largo]="13"
                               [control]="f.ident" [error]="erroresF()('ident')"
                               (dejar)="tocarF('ident')" />
-              <div class="pago-campo">
-                <label for="factura-correo">Correo para enviarle la factura <small>(opcional)</small></label>
-                <input id="factura-correo" type="email" autocomplete="off" maxlength="120" placeholder="Si se la quieres hacer llegar a esa persona"
-                       [formControl]="f.correo" />
-              </div>
+              <app-campo-pago id="factura-correo" etiqueta="Correo para enviarle la factura (opcional)" teclado="email"
+                              ayuda="Si se la quieres hacer llegar a esa persona" [largo]="120"
+                              [control]="f.correo" [error]="erroresF()('correo')"
+                              (dejar)="tocarF('correo')" />
               <div class="pago-campo">
                 <label for="factura-dir">Dirección <small>(opcional)</small></label>
                 <input id="factura-dir" type="text" autocomplete="off" maxlength="160" placeholder="La que debe constar en la factura"
@@ -146,12 +145,12 @@
           </div>
           <div class="canasta-pie">
             <p class="canasta-aviso pago-error" role="alert" [hidden]="!errorPago()">{{ errorPago() }}</p>
-            <button #pagar class="button button-pagar canasta-pagar" type="button" [disabled]="procesando() || vacia() || !!faltaTarjeta()"
-                    [attr.aria-disabled]="procesando() || vacia() || !!faltaTarjeta()"
-                    [attr.aria-describedby]="faltaTarjeta() ? 'pago-falta' : null" (click)="alPagar()">
+            <button #pagar class="button button-pagar canasta-pagar" type="button" [disabled]="procesando() || vacia() || !!faltaParaPagar()"
+                    [attr.aria-disabled]="procesando() || vacia() || !!faltaParaPagar()"
+                    [attr.aria-describedby]="faltaParaPagar() ? 'pago-falta' : null" (click)="alPagar()">
               @if (procesando()) { <span class="pago-girando" aria-hidden="true"></span> Procesando el pago… } @else { {{ textoPagar() }} }
             </button>
-            <p class="canasta-nota pago-falta" id="pago-falta" [hidden]="!faltaTarjeta()">{{ faltaTarjeta() }}</p>
+            <p class="canasta-nota pago-falta" id="pago-falta" [hidden]="!faltaParaPagar()">{{ faltaParaPagar() }}</p>
             <p class="canasta-nota">No se cobra ni un centavo.</p>
           </div>
         </div>

@@ -235,3 +235,17 @@ app-seccion { display: block; }
 .admin-tabla small { display: block; color: var(--horno-suave); font-weight: 400; font-size: .78rem; }
 .admin-tabla .is-cifra { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .admin-tabla tbody tr:last-child > * { border-bottom: 0; }
+
+/* En el teléfono, una tabla con is-tarjetas se lee como tarjetas: cada fila
+   es una ficha, el nombre arriba y cada dato con su rótulo (data-etiqueta)
+   a la izquierda. Nada de desplazarse de lado para ver el saldo. */
+@media (max-width: 680px) {
+  .admin-tabla.is-tarjetas, .admin-tabla.is-tarjetas tbody, .admin-tabla.is-tarjetas tr { display: block; }
+  .admin-tabla.is-tarjetas thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .admin-tabla.is-tarjetas tr { padding: .55rem .7rem; border-bottom: 1px solid var(--masa-linea); }
+  .admin-tabla.is-tarjetas tbody tr:last-child { border-bottom: 0; }
+  .admin-tabla.is-tarjetas th, .admin-tabla.is-tarjetas td { display: flex; justify-content: space-between; gap: 1rem; padding: .18rem 0; border: 0; white-space: normal; text-align: right; }
+  .admin-tabla.is-tarjetas tbody th { display: block; padding-bottom: .3rem; font-size: .95rem; text-align: left; }
+  .admin-tabla.is-tarjetas td::before { flex: none; color: var(--horno-suave); content: attr(data-etiqueta); font-weight: 700; text-align: left; }
+  .admin-tabla.is-tarjetas td small { display: inline; margin-left: .35rem; }
+}

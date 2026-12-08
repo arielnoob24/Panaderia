@@ -165,8 +165,21 @@ try {
   ok(despues !== antesDePagar, `pagada, el estado de Pagos cambia: "${antesDePagar}" → "${despues}"`);
   await pagina.getByLabel('Tipo').selectOption('Compra');
   await pagina.getByRole('button', { name: 'Filtrar' }).click();
-  await pagina.locator('.admin-tabla tbody tr', { hasText: codigoOrden }).first().waitFor();
-  ok(true, `el kárdex tiene la entrada de ${codigoOrden}`);
+  // El kárdex dice el documento en palabras: OCO0000012 -> "Orden de compra n.º 12".
+  const enPalabras = `Orden de compra n.º ${Number(codigoOrden.replace(/\D/g, ''))}`;
+  await pagina.locator('.admin-tabla tbody tr', { hasText: enPalabras }).first().waitFor();
+  ok(true, `el kárdex tiene la entrada de ${codigoOrden}, dicha "${enPalabras}"`);
+  ok(!(await pagina.locator('.admin-tabla tbody').first().innerText()).match(/\bOCO\d{7}\b/), 'el kárdex no enseña códigos internos');
+  const costoFila = await pagina.locator('.admin-tabla tbody tr td[data-etiqueta="Costo"]').first().innerText().catch(() => '');
+  ok(!costoFila || /el kg|el litro|c\/u|por /.test(costoFila), `el costo se dice por kg, litro o unidad: "${costoFila}"`);
+
+  console.log('== Una sección que no existe');
+  await pagina.goto(`${SITIO}/admin/otra`);
+  await pagina.getByRole('heading', { name: 'Esa sección no existe' }).waitFor();
+  ok(pagina.url().endsWith('/admin/otra'), '/admin/otra se queda y dice que no existe');
+  ok(await pagina.locator('.admin-no-existe a').count() > 0, 'y ofrece las secciones que sí hay');
+  await pagina.locator('.admin-no-existe a', { hasText: 'Kárdex' }).click();
+  await seccionLista('Kárdex');
 
   console.log('== Pedidos: mover uno y dejar la cancelación con Escape');
   await pagina.locator('a.admin-seccion[href="/admin/pedidos"]').click();

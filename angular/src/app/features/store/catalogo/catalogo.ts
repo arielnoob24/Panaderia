@@ -64,6 +64,16 @@ export class Catalogo implements AfterViewInit {
   readonly categoria = input<string>();
 
   private readonly catalogo = inject(CatalogoService);
+  // Sin la API, el catálogo sale del respaldo: puede decir "disponible" a
+  // algo agotado. Se avisa, y pagar espera a que vuelva (ver confirmar).
+  protected readonly sinConexion = computed(() => this.catalogo.origen() === 'respaldo');
+  protected readonly reintentando = signal(false);
+  protected async reintentar(): Promise<void> {
+    this.reintentando.set(true);
+    await this.catalogo.reintentar();
+    this.reintentando.set(false);
+    this.avisos.avisar(this.sinConexion() ? 'Todavía sin conexión con el catálogo.' : 'Catálogo al día.');
+  }
   private readonly avisos = inject(AvisosService);
   private readonly almacen = inject(StorageService);
   private readonly vista = inject(VistaService);
@@ -103,7 +113,7 @@ export class Catalogo implements AfterViewInit {
     // visibles: cada producto que se ve, con su número entre los que se ven.
     const visibles = new Map<Producto, number>();
     let agotados = 0;
-    for (const p of productos) {
+    for (const p of porOrden) {
       const pasa = (!this.soloDisponibles() || p.disponible)
         && (sub === 'todas' || p.categoria === sub)
         && (!buscado || plano(p.nombre).includes(buscado));
@@ -111,7 +121,7 @@ export class Catalogo implements AfterViewInit {
       visibles.set(p, visibles.size);
       if (!p.disponible) agotados += 1;
     }
-    return { total: productos.length, puesto, visibles, agotados };
+    return { total: productos.length, porOrden, puesto, visibles, agotados };
   });
 
   // ---- Lo que se dice --------------------------------------------------------

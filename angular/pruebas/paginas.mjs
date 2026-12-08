@@ -51,10 +51,13 @@ for (const [ancho, alto] of [[1440, 900], [1024, 768], [800, 1000], [390, 844]])
   const marco = pagina.locator('.contacto-mapa-marco');
   await marco.scrollIntoViewIfNeeded();
   ok(!(await marco.getAttribute('class')).includes('is-activo'), 'contacto: el mapa empieza quieto');
+  ok(await marco.locator('iframe').count() === 0, 'contacto: el mapa de Google no se carga hasta tocarlo');
+  ok(await pagina.locator('.contacto-feriados li').count() === 3, 'contacto: dice los próximos 3 feriados');
   const caja = await marco.boundingBox();
   await pagina.mouse.click(caja.x + 20, caja.y + caja.height - 20);
   await pausa(150); // sin zone.js, la vista se pinta en la tarea siguiente
   ok((await marco.getAttribute('class')).includes('is-activo'), 'contacto: con un clic el mapa se activa');
+  ok(await marco.locator('iframe').count() === 1, 'contacto: y entonces se carga');
   await pagina.mouse.move(2, 2);
   await pagina.mouse.down(); await pagina.mouse.up();
   await pausa(150);

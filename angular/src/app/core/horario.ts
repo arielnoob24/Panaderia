@@ -33,19 +33,42 @@ function domingoDePascua(anio: number): Date {
 
 const claveDia = (f: Date) => `${f.getFullYear()}-${f.getMonth() + 1}-${f.getDate()}`;
 
-// Los feriados de Ecuador de ese año.
-function feriados(anio: number): Set<string> {
+export interface Feriado { fecha: Date; nombre: string }
+
+// Los feriados de Ecuador de ese año, con su nombre y en orden.
+function feriadosDelAnio(anio: number): Feriado[] {
   const pascua = domingoDePascua(anio);
-  const carnaval = new Date(pascua);
-  carnaval.setDate(pascua.getDate() - 48);
-  const viernesSanto = new Date(pascua);
-  viernesSanto.setDate(pascua.getDate() - 2);
-  const martesCarnaval = new Date(carnaval.getFullYear(), carnaval.getMonth(), carnaval.getDate() + 1);
-  return new Set([
-    `${anio}-1-1`, `${anio}-5-1`, `${anio}-8-10`, `${anio}-10-9`, `${anio}-11-2`, `${anio}-11-3`, `${anio}-12-25`,
-    claveDia(carnaval), claveDia(martesCarnaval), claveDia(viernesSanto),
-  ]);
+  const dia = (mes: number, d: number) => new Date(anio, mes - 1, d);
+  const desdePascua = (dias: number) => new Date(anio, pascua.getMonth(), pascua.getDate() + dias);
+  return [
+    { fecha: dia(1, 1), nombre: 'Año Nuevo' },
+    { fecha: desdePascua(-48), nombre: 'Carnaval' },
+    { fecha: desdePascua(-47), nombre: 'Carnaval' },
+    { fecha: desdePascua(-2), nombre: 'Viernes Santo' },
+    { fecha: dia(5, 1), nombre: 'Día del Trabajo' },
+    { fecha: dia(8, 10), nombre: 'Primer Grito de Independencia' },
+    { fecha: dia(10, 9), nombre: 'Independencia de Guayaquil' },
+    { fecha: dia(11, 2), nombre: 'Día de Difuntos' },
+    { fecha: dia(11, 3), nombre: 'Independencia de Cuenca' },
+    { fecha: dia(12, 25), nombre: 'Navidad' },
+  ].sort((a, b) => a.fecha.getTime() - b.fecha.getTime());
 }
+
+function feriados(anio: number): Set<string> {
+  return new Set(feriadosDelAnio(anio).map((f) => claveDia(f.fecha)));
+}
+
+/** Los próximos feriados desde hoy (incluido), para avisar en Contacto. */
+export function proximosFeriados(cuantos = 3, ahora = new Date()): Feriado[] {
+  const hoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+  return [...feriadosDelAnio(hoy.getFullYear()), ...feriadosDelAnio(hoy.getFullYear() + 1)]
+    .filter((f) => f.fecha >= hoy)
+    .slice(0, cuantos);
+}
+
+/** "jueves 25 de diciembre". */
+export const fechaFeriado = (f: Date): string =>
+  f.toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long' });
 
 const aMinutos = (hora: string) => {
   const [h, m] = hora.split(':').map(Number);

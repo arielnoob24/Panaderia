@@ -97,3 +97,34 @@ const METODOS: Record<string, string> = {
 
 /** El método en palabras (FEFO -> "Sale primero lo que caduca antes"). */
 export const metodoTexto = (sigla: string): string => METODOS[sigla] ?? sigla;
+
+// ---- Los códigos y los costos en palabras ----------------------------------------------
+// La base numera todo con un prefijo y siete cifras (OCO0000012, ORP0000003).
+// Quien lleva la panadería no tiene por qué saber qué es OCO: se dice
+// "Orden de compra n.º 12". El código tal cual queda en el title para buscarlo.
+const DOCUMENTOS: Record<string, string> = {
+  OCO: 'Orden de compra', ORP: 'Tanda', AJU: 'Ajuste', LMA: 'Lote', RCP: 'Recepción', OPA: 'Orden de pago',
+  PAG: 'Pago', ABO: 'Abono', FAC: 'Factura', ASI: 'Asiento', NOM: 'Nómina', PED: 'Pedido', APR: 'Ajuste de producto',
+};
+/** "OCO0000012" -> "Orden de compra n.º 12"; lo que no es un código, tal cual. */
+export function documentoClaro(codigo: string | null | undefined): string {
+  const c = String(codigo ?? '').trim();
+  const m = /^([A-Z]{3})0*(\d+)$/.exec(c);
+  if (!m || !DOCUMENTOS[m[1]]) return c;
+  return `${DOCUMENTOS[m[1]]} n.º ${m[2]}`;
+}
+
+/**
+ * El costo de un insumo en la unidad en que se piensa: en gramos sale
+ * $0.0009 el gramo, que no se lee; se dice "$0.90 el kg". Igual con ml
+ * ("el litro"). Lo que va por unidad, "c/u".
+ */
+export function costoClaro(n: unknown, unidad: string): string {
+  if (n === null || n === undefined || n === '') return '—';
+  const x = Number(n);
+  if (unidad === 'g') return `${dinero2(x * 1000)} el kg`;
+  if (unidad === 'ml') return `${dinero2(x * 1000)} el litro`;
+  if (unidad === 'u') return `${costo(x)} c/u`;
+  return `${costo(x)} por ${unidad}`;
+}
+const dinero2 = (x: number) => '$' + (Math.abs(x) < 0.01 && x !== 0 ? x.toFixed(4) : x.toFixed(2));

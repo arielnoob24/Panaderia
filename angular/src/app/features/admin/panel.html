@@ -3,6 +3,14 @@
     <div class="cuenta-formulario"><p class="admin-vacio" role="status">Mirando qué puedes ver…</p></div>
   } @else if (!panel.secciones().length) {
     <app-aviso-sin-panel />
+  } @else if (noExiste()) {
+    <div class="cuenta-formulario admin-no-existe">
+      <h2 class="admin-subtitulo">Esa sección no existe</h2>
+      <p class="admin-nota">«{{ seccion() }}» no es una sección del panel. Puede que la dirección esté mal escrita. Estas son las que puedes abrir:</p>
+      <ul class="admin-lista">
+        @for (x of panel.secciones(); track x.id) { <li><a [routerLink]="['/admin', x.id]">{{ x.nombre }}</a></li> }
+      </ul>
+    </div>
   } @else if (actual(); as s) {
     <div class="admin-marco">
       <!-- En el teléfono la tarjeta no flota: este botón la abre encima. -->

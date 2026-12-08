@@ -70,6 +70,13 @@ app-marco-tienda > main:has(.vista-contacto) { padding-bottom: 0; }
 .carta-horario .is-today dt { color: var(--horno); font-weight: 600; }
 /* [vistas.css 563] */
 .contacto-horario-nota { margin: clamp(.2rem, .8svh, .6rem) 0 0; color: var(--horno-suave); font: italic 400 1rem/1.4 var(--letra-titulo); }
+/* Los próximos feriados, uno por línea, en letra pequeña. */
+.contacto-feriados { margin: .25rem 0 0; padding: 0; list-style: none; color: var(--horno-suave); font: 400 .82rem/1.5 Arial, sans-serif; }
+.contacto-feriado-dia { color: var(--horno); font-weight: 700; }
+/* Antes de cargar el mapa: un botón del tamaño del marco. */
+.contacto-mapa-cargar { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; height: 100%; min-height: 44px; border: 0; background: var(--masa-honda); color: var(--horno); cursor: pointer; font: 700 .95rem/1.2 Arial, sans-serif; }
+.contacto-mapa-cargar:hover { text-decoration: underline; }
+.contacto-mapa-cargar svg { width: 1.2em; height: 1.2em; }
 /* [vistas.css 565] */
 .contacto-lista { display: flex; flex-wrap: wrap; gap: .8rem 2.2rem; }
 /* [vistas.css 566] */
