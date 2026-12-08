@@ -3,6 +3,14 @@
     <div class="cuenta-formulario"><p class="admin-vacio" role="status">Mirando qué puedes ver…</p></div>
   } @else if (!panel.secciones().length) {
     <app-aviso-sin-panel />
+  } @else if (sinPermiso(); as x) {
+    <div class="cuenta-formulario admin-no-existe">
+      <h2 class="admin-subtitulo">{{ x.nombre }} no es para tu rol</h2>
+      <p class="admin-nota">Tu cuenta ({{ panel.rol() }}) no tiene permiso para abrir {{ x.nombre }}. Si lo necesitas, pídelo a quien administra el panel. Estas son las secciones que puedes abrir:</p>
+      <ul class="admin-lista">
+        @for (s of panel.secciones(); track s.id) { <li><a [routerLink]="['/admin', s.id]">{{ s.nombre }}</a></li> }
+      </ul>
+    </div>
   } @else if (noExiste()) {
     <div class="cuenta-formulario admin-no-existe">
       <h2 class="admin-subtitulo">Esa sección no existe</h2>
@@ -33,7 +41,6 @@
                 @let e = estados.estados()[x.id];
                 <li>
                   <a class="admin-seccion" [routerLink]="'/admin/' + x.id" [attr.aria-current]="x.id === s.id ? 'page' : null"
-                     [attr.aria-label]="x.nombre + (e ? ', ' + e.texto : '')" [attr.aria-describedby]="'admin-que-' + x.id"
                      (click)="cerrar(false)">
                     <span class="admin-seccion-icono" [attr.data-grupo]="i">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path [attr.d]="menu[x.id].icono" /></svg>

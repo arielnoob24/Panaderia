@@ -16,6 +16,9 @@ describe('Las reglas del pago (copia de cobro.js)', () => {
     const f = { ...FACTURA_VACIA, aOtro: true, nombre: '', ident: '123' };
     expect(fallosFactura(f)).toEqual({ nombre: 'Escribe a nombre de quién va la factura.', ident: 'La cédula tiene 10 dígitos y el RUC 13.' });
     expect(avisoFactura(['nombre', 'ident'])).toBe('Para la factura, revisa el nombre y la cédula o el RUC.');
+    // Una sola letra no es un nombre; una razón social con cifras sí.
+    expect(fallosFactura({ ...f, nombre: 'x' }).nombre).toBe('Escribe el nombre o la razón social completa.');
+    expect(fallosFactura({ ...f, nombre: 'Comercial 2000 S.A.' }).nombre).toBeUndefined();
   });
 
   it('el correo de la factura es opcional, pero si se escribe debe servir', () => {

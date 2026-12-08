@@ -28,7 +28,11 @@ const pedidoParaApi = (d: DatosPedido) => ({
   clave: d.clave,
   lineas: d.lineas.map(([, l]) => ({ nombre: l.nombre, cantidad: l.cantidad })),
   modo: d.entrega.modo === 'domicilio' ? 'domicilio' : 'retiro',
-  direccion: d.entrega.direccion, piso: d.entrega.piso, referencia: d.entrega.referencia, notas: d.entrega.notas,
+  // Para retirar no hay dirección: se mandaba la que quedó escrita.
+  ...(d.entrega.modo === 'domicilio'
+    ? { direccion: d.entrega.direccion, piso: d.entrega.piso, referencia: d.entrega.referencia }
+    : { direccion: '', piso: '', referencia: '' }),
+  notas: d.entrega.notas,
   metodo: d.metodo,
   ultimos: d.metodo === 'tarjeta' ? String(d.numeroTarjeta).replace(/\D/g, '').slice(-4) : '',
   factura: d.factura.aOtro

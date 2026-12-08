@@ -139,9 +139,18 @@ export class Confirmar {
   });
   // Con el catálogo del respaldo no se sabe qué queda: no se deja pagar.
   private readonly catalogo = inject(CatalogoService);
+  // La factura a nombre de otra persona, igual que la tarjeta: mientras
+  // falte algo, el botón se apaga y se dice qué.
+  protected readonly faltaFactura = computed(() => {
+    this.valores();
+    const falta = CAMPOS_FACTURA.map(([c]) => c).filter((c) => this.f[c].enabled && this.f[c].invalid);
+    if (!falta.length) return '';
+    const aviso = avisoFactura(falta); // "Para la factura, revisa el nombre."
+    return `Para pagar, completa la factura: ${aviso.replace(/^Para la factura, /, '')}`;
+  });
   protected readonly faltaParaPagar = computed(() => (this.catalogo.origen() === 'respaldo'
     ? 'Para pagar hace falta la conexión con el catálogo: vuelve a intentarlo en un momento.'
-    : this.faltaTarjeta()));
+    : this.faltaFactura() || this.faltaTarjeta()));
 
   // Solo se enseña el error de un campo ya tocado, o de todos si ya se
   // intentó confirmar: avisar antes de escribir nada no ayuda a nadie.

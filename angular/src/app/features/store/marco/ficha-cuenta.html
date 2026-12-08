@@ -1,10 +1,12 @@
 <button #boton class="nav-cuenta" [class.is-dentro]="auth.dentro()" type="button" [attr.aria-expanded]="abierta()" aria-controls="cuenta-menu"
-        [attr.aria-label]="auth.dentro() ? 'Tu cuenta, ' + auth.cuenta()?.nombre : 'Cuenta: iniciar sesión o crear cuenta'"
+        [attr.aria-label]="auth.dentro() ? null : 'Cuenta: iniciar sesión o crear cuenta'"
         [attr.data-vista-cuenta]="ruta().startsWith('/cuenta') ? 'true' : null"
         [attr.data-tip]="auth.dentro() ? 'Tu cuenta' : 'Iniciar sesión / Crear cuenta'"
         (click)="alPulsar()" (keydown)="alTeclearBoton($event)">
   @if (auth.dentro()) {
     <span class="nav-cuenta-iniciales" aria-hidden="true">{{ iniciales() }}</span>
+    <!-- El nombre sale del texto, no de un aria-label que chocaba con las iniciales a la vista. -->
+    <span class="sr-only">Tu cuenta, {{ auth.cuenta()?.nombre }}</span>
   } @else {
     <app-icono nombre="persona" clase="nav-cuenta-icono" grosor="1.5" />
   }

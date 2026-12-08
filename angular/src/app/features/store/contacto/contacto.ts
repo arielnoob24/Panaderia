@@ -1,6 +1,6 @@
 import {
   AfterViewInit, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, ViewEncapsulation,
-  effect, inject, signal, viewChild,
+  Injector, afterNextRender, effect, inject, signal, viewChild,
 } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { fechaFeriado, proximosFeriados } from '../../../core/horario';
@@ -38,6 +38,7 @@ const MAPA_EMBEBIDO = 'https://maps.google.com/maps?q=-1.004033,-77.812690&z=17&
 })
 export class Contacto implements AfterViewInit {
   private readonly vista = inject(VistaService);
+  private readonly injector = inject(Injector);
   private readonly titulo = viewChild.required<ElementRef<HTMLElement>>('titulo');
   private readonly marco = viewChild.required<ElementRef<HTMLElement>>('marco');
 
@@ -57,8 +58,11 @@ export class Contacto implements AfterViewInit {
   protected readonly fechaFeriado = fechaFeriado;
 
   protected activarMapa(): void {
+    const recien = !this.mapaCargado();
     this.mapaCargado.set(true);
     this.mapaActivo.set(true);
+    // El botón que se tocó ya no existe: el foco va al mapa, no al inicio.
+    if (recien) afterNextRender(() => this.marco().nativeElement.querySelector('iframe')?.focus(), { injector: this.injector });
   }
 
   constructor() {

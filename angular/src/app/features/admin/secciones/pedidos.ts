@@ -5,6 +5,8 @@ import { AvisosService } from '../../../core/avisos.service';
 import { Llamada, cargar, enfocarLuego } from '../comun/admin';
 import { Seccion } from '../comun/seccion';
 import { Confirma } from '../comun/confirma';
+import { EstadosPanel } from '../comun/menu';
+import { PanelService } from '../../../core/admin/panel.service';
 
 // ---- Panel, Pedidos: los de todos los clientes ---------------------------------------
 // Como frontend/src/admin/Pedidos.jsx: el más nuevo arriba, "Por atender" o
@@ -68,7 +70,7 @@ function claseDeEstado(estado: string): string {
     <p class="admin-pedido-entrega">
       {{ p().modo === 'domicilio' ? 'A domicilio: ' + (p().direccion || 'sin dirección') : 'Para retirar en el local' }} · {{ p().metodo }}
     </p>
-    <ul class="admin-pedido-lineas" [attr.aria-label]="'Lo que lleva el pedido ' + p().numero + ', ' + unidades() + ' unidades'">
+    <ul class="admin-pedido-lineas" [attr.aria-label]="'Lo que lleva el pedido ' + p().numero + ', ' + unidades() + (unidades() === 1 ? ' unidad' : ' unidades')">
       @for (l of p().lineas; track l.nombre) {
         <li><span>{{ l.cantidad }} × {{ l.nombre }}</span><span>{{ dinero(+l.precio * l.cantidad) }}</span></li>
       }
@@ -83,7 +85,7 @@ function claseDeEstado(estado: string): string {
       </div>
     }
     @if (pregunta(); as estado) {
-      <app-confirma [etiqueta]="'Confirmar el pedido ' + p().numero" [peligro]="estado === 'Cancelado'"
+      <app-confirma [etiqueta]="(estado === 'Cancelado' ? 'Confirmar la cancelación del pedido ' : 'Confirmar la entrega del pedido ') + p().numero" [peligro]="estado === 'Cancelado'"
                     [trabajando]="api.trabajando()" (confirmar)="cambiar(estado)" (dejar)="dejar($event)"
                     [texto]="estado === 'Cancelado' ? '¿Cancelar el pedido ' + p().numero + '? No se puede deshacer.' : '¿Marcar el pedido ' + p().numero + ' como entregado? No se puede deshacer.'"
                     [si]="estado === 'Cancelado' ? 'Sí, cancelar el ' + p().numero : 'Sí, entregado'" />
@@ -144,6 +146,14 @@ export class PedidoAdminItem {
         <button type="button" class="admin-filtro" [attr.aria-pressed]="ver() === 'atender'" (click)="elegir('atender')">Por atender</button>
         <button type="button" class="admin-filtro" [attr.aria-pressed]="ver() === 'todos'" (click)="elegir('todos')">Todos (últimos 100)</button>
       </div>
+      <!-- Lo último que se hizo queda a la vista hasta cerrarlo o hacer otra
+           cosa: un pedido entregado o cancelado sale de "Por atender" y, sin
+           esto, solo desaparecía. -->
+      @if (hecho()) {
+        <p class="admin-hecho" role="status">{{ hecho() }}
+          <button type="button" class="admin-no" (click)="hecho.set('')">Cerrar</button>
+        </p>
+      }
       @if (lista().length) {
         <ul class="admin-pedidos">
           @for (p of lista(); track p.numero) { <li app-pedido-admin [p]="p" (cambio)="cambiado($event)"></li> }
@@ -164,6 +174,9 @@ export class PedidosAdmin {
   private readonly avisos = inject(AvisosService);
   private readonly injector = inject(Injector);
   private readonly seccion = viewChild.required(Seccion);
+  private readonly estados = inject(EstadosPanel);
+  private readonly panel = inject(PanelService);
+  protected readonly hecho = signal('');
 
   protected elegir(cual: 'atender' | 'todos'): void {
     this.ver.set(cual);
@@ -175,6 +188,9 @@ export class PedidosAdmin {
   // está): el foco va al título de la sección.
   protected cambiado(nuevo: PedidoAdmin): void {
     this.carga.ponerDatos(this.todos().map((p) => (p.numero === nuevo.numero ? nuevo : p)));
+    this.hecho.set(`El pedido ${nuevo.numero} pasó a ${nuevo.estado}.${FINALES.includes(nuevo.estado) ? ' Está en «Todos».' : ''}`);
+    // Los números del menú ("13 por entregar") se ponen al día.
+    void this.estados.cargar(this.panel.secciones().map((x) => x.id));
     if (FINALES.includes(nuevo.estado)) afterNextRender(() => this.seccion().enfocar(), { injector: this.injector });
   }
 }

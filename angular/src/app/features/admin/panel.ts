@@ -52,6 +52,9 @@ export class Panel {
   protected readonly actual = computed(() => this.panel.secciones().find((s) => s.id === this.seccion()));
   // /admin/otra: una sección que no existe en el panel (no una que el rol no tiene).
   protected readonly noExiste = computed(() => !!this.seccion() && !SECCIONES.some((x) => x.id === this.seccion()));
+  // Una sección que existe pero este rol no tiene (Mateo en Contabilidad):
+  // se dice por qué, en vez de llevarlo a otra sin explicar.
+  protected readonly sinPermiso = computed(() => SECCIONES.find((x) => x.id === this.seccion() && !this.actual()) ?? null);
   protected readonly ayuda = computed(() => AYUDA[this.actual()?.id ?? ''] ?? null);
   // El paso siguiente, solo si esta cuenta puede abrir esa sección.
   protected readonly siguiente = computed(() => {
@@ -64,6 +67,7 @@ export class Panel {
   protected readonly pestana = computed(() => {
     const s = this.actual();
     if (this.noExiste()) return 'Sección no encontrada | Panel';
+    if (this.sinPermiso()) return 'Sin permiso | Panel';
     return this.panel.listo() && s ? `${s.nombre} | Panel` : 'Panel de administración';
   });
 
@@ -109,7 +113,7 @@ export class Panel {
     // dejar rastro en Atrás.
     effect(() => {
       const secciones = this.panel.secciones();
-      if (this.panel.listo() && secciones.length && !this.actual() && !this.noExiste()) {
+      if (this.panel.listo() && secciones.length && !this.actual() && !this.noExiste() && !this.sinPermiso()) {
         void this.router.navigate(['/admin', secciones[0].id], { replaceUrl: true });
       }
     });

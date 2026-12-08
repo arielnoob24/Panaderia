@@ -87,6 +87,10 @@ describe('La tarjeta: vencimiento, CVV y titular', () => {
   it('el titular no puede quedar vacío', () => {
     expect(falloTitular('Ana Pérez')).toBe('');
     expect(falloTitular('   ')).toBe('Escribe el nombre del titular.');
+    // "1234" o "A" no son un nombre.
+    expect(falloTitular('1234')).toContain('sin números');
+    expect(falloTitular('A')).toContain('como está en la tarjeta');
+    expect(falloTitular('Ñu Ríos')).toBe('');
   });
 
   it('todo junto: solo los campos que fallan', () => {

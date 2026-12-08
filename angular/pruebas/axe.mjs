@@ -106,10 +106,13 @@ for (const [ancho, alto] of [[1280, 900], [390, 844]]) {
   await medir('confirmar (retiro, efectivo)');
   await pagina.getByLabel(/A domicilio/).check();
   await pagina.locator('#canasta-dir').fill('');
-  await pagina.getByLabel('A nombre de otra persona').check();
   await pagina.locator('button.canasta-pagar').click();
   await pagina.locator('#canasta-dir').fill('Av. 15 de Noviembre');
-  await pagina.locator('button.canasta-pagar').click();
+  // La factura incompleta apaga Pagar: sus errores salen al dejar cada campo.
+  await pagina.getByLabel('A nombre de otra persona').check();
+  for (const id of ['#factura-nombre', '#factura-ident']) { await pagina.locator(id).focus(); await pagina.locator(id).blur(); }
+  await pagina.locator('#factura-correo').fill('ana.correo.com');
+  await pagina.locator('#factura-correo').blur();
   // Con tarjeta y errores el botón se apaga: se elige después de los clics.
   await pagina.getByLabel('Tarjeta', { exact: true }).check();
   await pagina.locator('#pago-numero').fill('4242');

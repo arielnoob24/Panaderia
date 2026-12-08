@@ -9,7 +9,7 @@ import { AvisosService } from '../../../core/avisos.service';
 import { Llamada, aNumero, cargar, dia, enfocarLuego, numero } from '../comun/admin';
 import { Cargando } from '../comun/seccion';
 import { Confirma } from '../comun/confirma';
-import { cantidadBuena, claseEstado, condiciones, precioBueno, cant, costo } from '../comun/inventario';
+import { cantidadBuena, claseEstado, condiciones, precioBueno, cant, costo, documentoClaro, numeroDe } from '../comun/inventario';
 import { limpiarLinea } from '../../../shared/formularios/validadores';
 import { NuevoProveedor } from './nuevo-proveedor';
 
@@ -229,7 +229,7 @@ export class NuevaOrden implements OnInit {
       return;
     }
     this.creada.emit(hecho.datos);
-    this.avisos.avisar(`Creaste la orden ${hecho.datos.codigo}. Falta aprobarla.`);
+    this.avisos.avisar(`Creaste la orden ${numeroDe(hecho.datos.codigo)}. Falta aprobarla.`);
   }
 }
 
@@ -240,7 +240,7 @@ export class NuevaOrden implements OnInit {
   host: { class: 'admin-material' },
   template: `
     <div class="admin-material-cabeza">
-      <h4 class="admin-proveedor-nombre">{{ o().codigo }}</h4>
+      <h4 class="admin-proveedor-nombre" [title]="o().codigo">{{ documentoClaro(o().codigo) }}</h4>
       <span [class]="'admin-estado ' + claseEstado(o().estadoCompra || o().estado)">{{ o().estadoCompra || o().estado }}</span>
       <span class="admin-pedido-total">{{ dinero(+o().total) }}</span>
     </div>
@@ -248,7 +248,7 @@ export class NuevaOrden implements OnInit {
       {{ o().proveedor }} · entrega el {{ dia(o().entrega) }} · paga: {{ condiciones(o().diasCredito).toLowerCase() }}{{ o().pendiente ? ' · falta recibir' : '' }}
       @if (o().observacion) { <br />{{ o().observacion }} }
     </p>
-    <ul class="admin-lista admin-orden-lineas" [attr.aria-label]="'Lo que pide la orden ' + o().codigo">
+    <ul class="admin-lista admin-orden-lineas" [attr.aria-label]="'Lo que pide la orden ' + numeroDe(o().codigo)">
       @for (l of o().lineas; track l.codigo) {
         <li>
           <span>{{ l.nombre }}
@@ -260,10 +260,10 @@ export class NuevaOrden implements OnInit {
     </ul>
     <p class="admin-nota">Subtotal {{ dinero(+o().subtotal) }} + IVA {{ dinero(+o().iva) }} = {{ dinero(+o().total) }}</p>
     @if (o().pagos.length) {
-      <ul class="admin-lista admin-orden-pagos" [attr.aria-label]="'Órdenes de pago de ' + o().codigo">
+      <ul class="admin-lista admin-orden-pagos" [attr.aria-label]="'Órdenes de pago de la orden ' + numeroDe(o().codigo)">
         @for (p of o().pagos; track p.codigo) {
           <li>
-            <span>Orden de pago {{ p.codigo }}<small>vence el {{ dia(p.vence) }}{{ +p.saldo > 0 && +p.saldo < +p.total ? ' · falta ' + dinero(+p.saldo) : '' }}</small></span>
+            <span [title]="p.codigo">{{ documentoClaro(p.codigo) }}<small>vence el {{ dia(p.vence) }}{{ +p.saldo > 0 && +p.saldo < +p.total ? ' · falta ' + dinero(+p.saldo) : '' }}</small></span>
             <span [class]="'admin-estado ' + claseEstado(p.estado)">{{ p.estado }}</span>
             <strong>{{ dinero(+p.total) }}</strong>
           </li>
@@ -272,14 +272,14 @@ export class NuevaOrden implements OnInit {
     }
     @if (o().pendiente && !cancelando()) {
       <div class="admin-acciones">
-        <button #cancelar class="admin-cancelar" type="button" [attr.aria-label]="'Ya no llega lo que falta de ' + o().codigo"
+        <button #cancelar class="admin-cancelar" type="button" [attr.aria-label]="'Ya no llega lo que falta de la orden ' + numeroDe(o().codigo)"
                 (click)="cancelando.set(true)">Ya no llega lo que falta</button>
       </div>
     }
     @if (cancelando()) {
       <form class="admin-confirma" (ngSubmit)="cancelarPendiente()" (keydown.escape)="dejarCancelar()" novalidate
-            [attr.aria-label]="'Cancelar lo que falta de ' + o().codigo">
-        <label class="admin-campo admin-ancho"><span>¿Por qué ya no llega? Lo que falta de {{ o().codigo }} se cancela y no se paga.</span>
+            [attr.aria-label]="'Cancelar lo que falta de la orden ' + numeroDe(o().codigo)">
+        <label class="admin-campo admin-ancho"><span>¿Por qué ya no llega? Lo que falta de la orden {{ numeroDe(o().codigo) }} se cancela y no se paga.</span>
           <input #motivo type="text" autocomplete="off" [formControl]="motivoCancelar" />
         </label>
         <button class="admin-confirmar is-cancelar" type="submit" [attr.aria-disabled]="api.trabajando() || null">Sí, cancelar lo que falta</button>
@@ -289,16 +289,16 @@ export class NuevaOrden implements OnInit {
     @if (o().estado === 'Abierta' && !pregunta()) {
       <div class="admin-acciones">
         <button #aprobar class="cuenta-pedido-otra admin-guardar" type="button" [attr.aria-disabled]="api.trabajando() || null"
-                [attr.aria-label]="'Aprobar la orden ' + o().codigo" (click)="armar('Aprobada')">Aprobar</button>
+                [attr.aria-label]="'Aprobar la orden ' + numeroDe(o().codigo)" (click)="armar('Aprobada')">Aprobar</button>
         <button #anular class="admin-cancelar" type="button" [attr.aria-disabled]="api.trabajando() || null"
-                [attr.aria-label]="'Anular la orden ' + o().codigo" (click)="armar('Anulada')">Anular</button>
+                [attr.aria-label]="'Anular la orden ' + numeroDe(o().codigo)" (click)="armar('Anulada')">Anular</button>
       </div>
     }
     @if (pregunta(); as estado) {
-      <app-confirma [etiqueta]="'Confirmar la orden ' + o().codigo" [peligro]="estado === 'Anulada'" no="No, dejarla"
+      <app-confirma [etiqueta]="'Confirmar la orden ' + numeroDe(o().codigo)" [peligro]="estado === 'Anulada'" no="No, dejarla"
                     [trabajando]="api.trabajando()" (confirmar)="cambiar(estado)" (dejar)="dejar($event)"
-                    [texto]="estado === 'Aprobada' ? '¿Aprobar la orden ' + o().codigo + '? Pasa a bodega (el inventario, el asiento y la orden de pago se hacen al recibir) y ya no se anula.' : '¿Anular la orden ' + o().codigo + '? No se puede deshacer.'"
-                    [si]="(estado === 'Aprobada' ? 'Sí, aprobar la ' : 'Sí, anular la ') + o().codigo" />
+                    [texto]="estado === 'Aprobada' ? '¿Aprobar la orden ' + numeroDe(o().codigo) + '? Pasa a bodega (el inventario, el asiento y la orden de pago se hacen al recibir) y ya no se anula.' : '¿Anular la orden ' + numeroDe(o().codigo) + '? No se puede deshacer.'"
+                    [si]="(estado === 'Aprobada' ? 'Sí, aprobar la orden ' : 'Sí, anular la orden ') + numeroDe(o().codigo)" />
     }
     @if (api.error()) { <p class="admin-error" role="alert">{{ api.error() }}</p> }
   `,
@@ -306,6 +306,8 @@ export class NuevaOrden implements OnInit {
 export class OrdenItem {
   readonly o = input.required<Orden>();
   readonly cambio = output<Orden>();
+  protected readonly documentoClaro = documentoClaro;
+  protected readonly numeroDe = numeroDe;
 
   protected readonly api = new Llamada();
   protected readonly pregunta = signal<'Aprobada' | 'Anulada' | null>(null);
@@ -343,13 +345,13 @@ export class OrdenItem {
     if (!hecho) return;
     this.cancelando.set(false);
     this.cambio.emit(hecho.datos);
-    this.avisos.avisar(`Lo que faltaba de la orden ${this.o().codigo} quedó cancelado.`);
+    this.avisos.avisar(`Lo que faltaba de la orden ${numeroDe(this.o().codigo)} quedó cancelado.`);
   }
 
   protected armar(estado: 'Aprobada' | 'Anulada'): void {
     if (this.api.trabajando()) return;
     this.pregunta.set(estado);
-    this.avisos.avisar(`¿${estado === 'Aprobada' ? 'Aprobar' : 'Anular'} la orden ${this.o().codigo}? Pulsa «Sí» para confirmar o Escape para dejarla.`);
+    this.avisos.avisar(`¿${estado === 'Aprobada' ? 'Aprobar' : 'Anular'} la orden ${numeroDe(this.o().codigo)}? Pulsa «Sí» para confirmar o Escape para dejarla.`);
   }
 
   protected dejar(volver: boolean): void {
@@ -364,7 +366,7 @@ export class OrdenItem {
     const hecho = await this.api.hacer<Orden>(`/admin/ordenes/${this.o().codigo}`, 'PUT', { estado });
     if (!hecho) return;
     this.cambio.emit(hecho.datos);
-    this.avisos.avisar(`La orden ${this.o().codigo} quedó ${estado.toLowerCase()}.`);
+    this.avisos.avisar(`La orden ${numeroDe(this.o().codigo)} quedó ${estado.toLowerCase()}.`);
   }
 }
 

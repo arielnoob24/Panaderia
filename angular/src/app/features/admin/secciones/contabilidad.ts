@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
-import { documentoClaro } from '../comun/inventario';
+import { documentoClaro, numeroDe } from '../comun/inventario';
 import { dinero } from '../../../core/catalogo/producto';
 import { marcaBonita } from '../../../core/pedido/pedido';
 import { AvisosService } from '../../../core/avisos.service';
@@ -62,13 +62,14 @@ const ABIERTOS = ['Abierto', 'Pendiente', 'Con error'];
     @if (pregunta(); as estado) {
       <app-confirma [etiqueta]="'Confirmar sobre el asiento ' + a().codigo" [peligro]="estado === 'Anulado'"
                     [trabajando]="api.trabajando()" (confirmar)="cambiar(estado)" (dejar)="dejar($event)"
-                    [texto]="estado === 'Aprobado' ? '¿Aprobar el asiento ' + a().codigo + '? Entra a los saldos y ya no se puede cambiar.' : '¿Anular el asiento ' + a().codigo + '? No se puede deshacer.'"
+                    [texto]="estado === 'Aprobado' ? '¿Aprobar el asiento ' + numeroDe(a().codigo) + '? Entra a los saldos y ya no se puede cambiar.' : '¿Anular el asiento ' + numeroDe(a().codigo) + '? No se puede deshacer.'"
                     [si]="estado === 'Aprobado' ? 'Sí, aprobar' : 'Sí, anular'" />
     }
     @if (api.error()) { <p class="admin-error" role="alert">{{ api.error() }}</p> }
   `,
 })
 export class AsientoItem {
+  protected readonly numeroDe = numeroDe;
   readonly a = input.required<Asiento>();
   readonly cambio = output<Asiento>();
 

@@ -24,6 +24,15 @@ interface DatosRecetas {
   materiales: MaterialReceta[];
 }
 
+// Lo que va por unidad (huevos) en fracción no se imagina: "0,05 u de
+// Huevos" se acompaña de cuántos lleva una tanda de 20 ("1 por tanda de 20").
+const TANDA = 20;
+const porTanda = (l: LineaReceta): string => {
+  const n = Number(l.cantidad);
+  if (l.unidad !== 'u' || Number.isInteger(n)) return '';
+  return ` (${numero(n * TANDA)} por tanda de ${TANDA})`;
+};
+
 const fila = (material = '', cantidad = '') => new FormGroup({
   material: new FormControl(material, { nonNullable: true }),
   cantidad: new FormControl(cantidad, { nonNullable: true }),
@@ -81,7 +90,10 @@ export class EditarReceta implements OnInit {
 
   ngOnInit(): void {
     for (const l of this.r().lineas) this.lineas.push(fila(l.material, String(Number(l.cantidad))));
-    if (!this.lineas.length) this.lineas.push(fila(this.materiales()[0]?.codigo ?? ''));
+    // Un pan sin receta empieza por la harina (antes salía el primero por
+    // orden alfabético, un agua de reventa).
+    const harina = this.materiales().find((m) => /^harina de trigo/i.test(m.nombre)) ?? this.materiales()[0];
+    if (!this.lineas.length) this.lineas.push(fila(harina?.codigo ?? ''));
     afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>('select')?.focus(), { injector: this.injector });
   }
 
@@ -139,7 +151,7 @@ export class EditarReceta implements OnInit {
     @if (editando()) {
       <app-editar-receta [r]="r()" [materiales]="materiales()" (guardada)="guardada($event)" (cerrar)="cerrar()" />
     } @else {
-      <button #editar class="admin-ver-mov" type="button" [attr.aria-label]="'Editar la receta de ' + r().nombre" (click)="editando.set(true)">Editar receta</button>
+      <button #editar class="admin-ver-mov" type="button" [attr.aria-label]="'Editar receta de ' + r().nombre" (click)="editando.set(true)">Editar receta</button>
     }
   `,
 })
@@ -153,7 +165,7 @@ export class RecetaItem {
   private readonly injector = inject(Injector);
 
   protected resumen(): string {
-    return this.r().lineas.map((l) => `${numero(l.cantidad)} ${l.unidad} de ${l.nombre}`).join(' · ');
+    return this.r().lineas.map((l) => `${numero(l.cantidad)} ${l.unidad} de ${l.nombre}${porTanda(l)}`).join(' · ');
   }
 
   protected cerrar(): void {

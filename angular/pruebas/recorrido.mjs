@@ -76,13 +76,19 @@ try {
   await pagina.locator('#factura-ident').fill('17-1003 4064');
   await pausa(150);
   ok(await pagina.locator('#factura-ident').inputValue() === '1710034064', 'la cédula se queda en cifras');
-  await pagar.click();
-  await pausa(150);
-  ok(await enfocado() === 'factura-nombre', 'sin nombre en la factura: el foco va al nombre');
+  // Como con la tarjeta: con la factura incompleta Pagar se apaga y dice qué falta.
+  ok(await pagar.isDisabled() && (await pagina.locator('#pago-falta').innerText()).includes('el nombre'),
+    'sin nombre en la factura: Pagar se apaga y dice qué falta');
   await pagina.locator('#factura-nombre').fill('Comercial La Esquina');
-  await pagar.click();
+  await pagina.locator('#factura-ident').focus();
+  await pagina.locator('#factura-ident').blur();
   await pausa(150);
-  ok((await pagina.locator('#factura-ident-error').innerText()).includes('no es válida'), 'la cédula mal hecha se dice');
+  ok((await pagina.locator('#factura-ident-error').innerText()).includes('no es válida'), 'la cédula mal hecha se dice al salir del campo');
+  await pagina.locator('#factura-correo').fill('ana.correo.com');
+  await pagina.locator('#factura-correo').blur();
+  await pausa(150);
+  ok((await pagina.locator('#factura-correo-error').innerText()).includes('@'), 'el correo de la factura mal escrito se dice');
+  await pagina.locator('#factura-correo').fill('');
   await pagina.locator('#factura-ident').fill('1710034065');
   // La tarjeta: el número se agrupa al teclear y se valida.
   await pagina.getByLabel('Tarjeta', { exact: true }).check();

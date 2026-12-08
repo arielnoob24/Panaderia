@@ -5,7 +5,7 @@ import { marcaBonita } from '../../../core/pedido/pedido';
 import { AvisosService } from '../../../core/avisos.service';
 import { Llamada, aNumero, cargar, dia, enfocarLuego } from '../comun/admin';
 import { Confirma } from '../comun/confirma';
-import { claseEstado } from '../comun/inventario';
+import { claseEstado, documentoClaro, numeroDe } from '../comun/inventario';
 import { Seccion } from '../comun/seccion';
 import { limpiarLinea } from '../../../shared/formularios/validadores';
 
@@ -34,30 +34,30 @@ const montoBueno = (t: string) => /^\d{1,8}([.,]\d{1,2})?$/.test(t.trim()) && aN
   host: { class: 'admin-material' },
   template: `
     <div class="admin-material-cabeza">
-      <h3 class="admin-proveedor-nombre">{{ p().codigo }}</h3>
+      <h3 class="admin-proveedor-nombre" [title]="p().codigo">{{ documentoClaro(p().codigo) }}</h3>
       <span [class]="'admin-estado ' + claseEstado(p().estado)">{{ p().estado }}</span>
       @if (p().vencida) { <span class="admin-agotado">Vencida</span> }
       <span class="admin-pedido-total">{{ dinero(+p().total) }}</span>
     </div>
     <p class="admin-material-datos">
-      {{ p().proveedor }} · orden de compra {{ p().orden }} · recepción {{ p().recepcion }}
+      {{ p().proveedor }} · orden de compra {{ numeroDe(p().orden) }} · recepción {{ numeroDe(p().recepcion) }}
       <br />Subtotal {{ dinero(+p().subtotal) }} + IVA {{ dinero(+p().iva) }} · vence el {{ dia(p().vence) }}
       @if (+p().pagado > 0) { <br />Pagado {{ dinero(+p().pagado) }} · falta {{ dinero(+p().saldo) }} }
     </p>
     @if (p().abonos.length) {
-      <ul class="admin-lista admin-abonos" [attr.aria-label]="'Pagos de ' + p().codigo">
+      <ul class="admin-lista admin-abonos" [attr.aria-label]="'Pagos de la orden de pago ' + numeroDe(p().codigo)">
         @for (a of p().abonos; track a.codigo) {
-          <li><span>{{ a.cuenta }}{{ a.referencia ? ' · ' + a.referencia : '' }}<small>{{ a.codigo }} · {{ a.hizo }} · {{ marca(a.fecha) }}</small></span>
+          <li><span>{{ a.cuenta }}{{ a.referencia ? ' · ' + a.referencia : '' }}<small><span [title]="a.codigo">{{ documentoClaro(a.codigo) }}</span> · {{ a.hizo }} · {{ marca(a.fecha) }}</small></span>
             <strong>{{ dinero(+a.monto) }}</strong></li>
         }
       </ul>
     }
     @if (+p().saldo > 0) {
       @if (!abierto()) {
-        <button #pagar class="cuenta-pedido-otra admin-guardar" type="button" [attr.aria-label]="'Registrar un pago de ' + p().codigo" (click)="abrir()">Registrar pago</button>
+        <button #pagar class="cuenta-pedido-otra admin-guardar" type="button" [attr.aria-label]="'Registrar un pago de la orden de pago ' + numeroDe(p().codigo)" (click)="abrir()">Registrar pago</button>
       } @else {
         <form class="admin-campos admin-vende-form" [formGroup]="form" (ngSubmit)="armar()" (input)="api.error.set('')" (change)="api.error.set('')" novalidate
-              [attr.aria-label]="'Pago de ' + p().codigo">
+              [attr.aria-label]="'Pago de la orden de pago ' + numeroDe(p().codigo)">
           <label class="admin-campo"><span>Monto</span>
             <span class="admin-precio-caja"><span aria-hidden="true">$</span>
               <input #monto type="text" inputmode="decimal" autocomplete="off" formControlName="monto"
@@ -75,8 +75,8 @@ const montoBueno = (t: string) => /^\d{1,8}([.,]\d{1,2})?$/.test(t.trim()) && aN
           }
         </form>
         @if (pregunta()) {
-          <app-confirma [etiqueta]="'Confirmar el pago de ' + p().codigo" no="No, dejarlo" [trabajando]="api.trabajando()"
-                        [texto]="'¿Pagar ' + dinero(aNumero(form.controls.monto.value)) + ' de ' + p().codigo + ' desde ' + nombreCuenta() + '? No se deshace.'"
+          <app-confirma [etiqueta]="'Confirmar el pago de la orden de pago ' + numeroDe(p().codigo)" no="No, dejarlo" [trabajando]="api.trabajando()"
+                        [texto]="'¿Pagar ' + dinero(aNumero(form.controls.monto.value)) + ' de la orden de pago ' + numeroDe(p().codigo) + ' desde ' + nombreCuenta() + '? No se deshace.'"
                         [si]="'Sí, pagar ' + dinero(aNumero(form.controls.monto.value))" (confirmar)="pagar()" (dejar)="dejar($event)" />
         }
       }
@@ -85,6 +85,8 @@ const montoBueno = (t: string) => /^\d{1,8}([.,]\d{1,2})?$/.test(t.trim()) && aN
   `,
 })
 export class OrdenPagoItem implements OnInit {
+  protected readonly documentoClaro = documentoClaro;
+  protected readonly numeroDe = numeroDe;
   readonly p = input.required<OrdenPago>();
   readonly cuentas = input.required<Cuenta[]>();
   readonly pagada = output<OrdenPago>();
@@ -147,7 +149,7 @@ export class OrdenPagoItem implements OnInit {
     this.abierto.set(false);
     this.form.controls.referencia.setValue('');
     this.pagada.emit(hecho.datos);
-    this.avisos.avisar(`Pagaste ${dinero(aNumero(v.monto))} de ${this.p().codigo}: queda ${hecho.datos.estado.toLowerCase()}.`);
+    this.avisos.avisar(`Pagaste ${dinero(aNumero(v.monto))} de la orden de pago ${numeroDe(this.p().codigo)}: queda ${hecho.datos.estado.toLowerCase()}.`);
   }
 }
 

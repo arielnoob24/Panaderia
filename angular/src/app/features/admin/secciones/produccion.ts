@@ -5,7 +5,7 @@ import { dinero } from '../../../core/catalogo/producto';
 import { marcaBonita } from '../../../core/pedido/pedido';
 import { AvisosService } from '../../../core/avisos.service';
 import { Llamada, cargar, numero } from '../comun/admin';
-import { LineaReceta, consumoDeTanda, cant } from '../comun/inventario';
+import { LineaReceta, consumoDeTanda, cant, documentoClaro, numeroDe } from '../comun/inventario';
 import { Seccion } from '../comun/seccion';
 
 // ---- Panel, Producción: las tandas que se hornean -----------------------------------------
@@ -155,7 +155,7 @@ export class RegistrarTanda implements OnInit {
             @for (o of d.ordenes; track o.codigo) {
               <li>
                 <span>{{ o.producto }}{{ o.tamano === 'Único' ? '' : ' ' + o.tamano }}
-                  <small>{{ o.codigo }} · {{ o.hizo }} · {{ marca(o.fecha) }}{{ d.costos && o.costoTotal !== null ? ' · costó ' + dinero(+o.costoTotal) : '' }}</small>
+                  <small><span [title]="o.codigo">{{ documentoClaro(o.codigo) }}</span> · {{ o.hizo }} · {{ marca(o.fecha) }}{{ d.costos && o.costoTotal !== null ? ' · costó ' + dinero(+o.costoTotal) : '' }}</small>
                 </span>
                 <strong>{{ o.cantidad }} u · {{ o.estado }}</strong>
               </li>
@@ -169,6 +169,8 @@ export class RegistrarTanda implements OnInit {
   `,
 })
 export class ProduccionAdmin {
+  protected readonly documentoClaro = documentoClaro;
+  protected readonly numeroDe = numeroDe;
   protected readonly carga = cargar<DatosProduccion>('/admin/produccion');
   protected readonly dinero = dinero;
   protected readonly marca = (f: string) => marcaBonita(new Date(f));

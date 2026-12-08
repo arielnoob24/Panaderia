@@ -26,7 +26,7 @@ const conFecha = (base: string, ext: string) => `${base}-${new Date().toISOStrin
       @if (resumen() === null) { <p class="cuenta-resumen-nota" role="status">No se pudo calcular el resumen ahora. Tus pedidos siguen abajo.</p> }
       @if (resumen(); as r) {
         <dl class="cuenta-pedido-cuentas cuenta-resumen-cifras">
-          <div><dt>Pedidos</dt><dd>{{ r.pedidos }}</dd></div>
+          <div><dt>Pedidos (sin los cancelados)</dt><dd>{{ r.pedidos }}</dd></div>
           <div><dt>En total</dt><dd>{{ dinero(r.gastado) }}</dd></div>
           <div><dt>Por pedido, en promedio</dt><dd>{{ dinero(r.promedio) }}</dd></div>
         </dl>
@@ -56,7 +56,7 @@ export class ResumenPedidos {
 
   constructor() {
     effect((alLimpiar) => {
-      const pedidos = this.pedidos();
+      const pedidos = this.pedidos().filter((p) => p.estado !== 'Cancelado');
       let vigente = true;
       alLimpiar(() => { vigente = false; });
       this.resumen.set(undefined);

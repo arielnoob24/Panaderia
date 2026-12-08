@@ -58,7 +58,7 @@ export class Entrar {
   private readonly terminar = terminarEntrada();
   protected readonly pagar = vieneDePagar();
   // La página que obligó a entrar, dicha arriba del formulario.
-  protected readonly motivo = motivoDeEntrar();
+  protected readonly motivo = vieneDePagar() ? 'Inicia sesión para pagar tu pedido.' : motivoDeEntrar();
 
   protected readonly form = new FormGroup({
     correo: new FormControl('', { nonNullable: true, validators: regla(fallaCorreo) }),

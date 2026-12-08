@@ -94,7 +94,12 @@ export function falloCvv(cvv: string, numero: string): string {
   return largo === 4 ? 'Son los 4 dígitos del frente de la tarjeta.' : 'Son los 3 dígitos del reverso.';
 }
 
-export const falloTitular = (titular: string): string => (titular.trim() ? '' : 'Escribe el nombre del titular.');
+export function falloTitular(titular: string): string {
+  const t = titular.trim();
+  if (!t) return 'Escribe el nombre del titular.';
+  if (/\d/.test(t) || (t.match(/\p{L}/gu) ?? []).length < 2) return 'Escribe el nombre del titular como está en la tarjeta, sin números.';
+  return '';
+}
 
 // Todo junto: { campo: mensaje } solo de los campos que fallan.
 export function fallosTarjeta(t: Tarjeta, hoy = new Date()): Partial<Record<keyof Tarjeta, string>> {

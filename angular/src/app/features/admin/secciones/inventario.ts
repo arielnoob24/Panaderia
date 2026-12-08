@@ -1,4 +1,5 @@
 import { HttpClient } from '@angular/common/http';
+import { documentoClaro, numeroDe } from '../comun/inventario';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { PanelService } from '../../../core/admin/panel.service';
@@ -201,7 +202,7 @@ export class MaterialItem {
           <ul class="admin-lista admin-caducan">
             @for (l of d.caducan; track l.lote) {
               <li>
-                <span>{{ l.material }}<small>{{ con(l.saldo, l.unidad) }} · lote {{ l.lote }}</small></span>
+                <span>{{ l.material }}<small>{{ con(l.saldo, l.unidad) }} · <span [title]="l.lote">{{ documentoClaro(l.lote) }}</span></small></span>
                 <strong>{{ l.caducado ? 'Caducó el ' : 'Caduca el ' }}{{ dia(l.caduca) }}</strong>
               </li>
             }
@@ -223,6 +224,8 @@ export class MaterialItem {
   `,
 })
 export class InventarioAdmin {
+  protected readonly documentoClaro = documentoClaro;
+  protected readonly numeroDe = numeroDe;
   protected readonly carga = cargar<Inventario>('/admin/inventario');
   protected readonly puedeAjustar = computed(() => this.panel.permisos().includes('inventario.ajustar'));
   private readonly panel = inject(PanelService);

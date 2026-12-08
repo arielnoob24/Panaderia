@@ -66,8 +66,10 @@ try {
   ok(await pagina.locator('.admin-seccion .admin-seccion-que').count() === 16, 'cada sección dice qué se hace ahí');
   ok(await pagina.locator('[role="tab"]').count() === 0, 'sin role="tab"');
   ok(await pagina.locator('a.admin-seccion[href="/admin/pagos"] .admin-seccion-estado').waitFor().then(() => true, () => false), 'Pagos lleva su línea de estado');
-  const etiquetaPedidos = await pagina.locator('a.admin-seccion[href="/admin/pedidos"]').getAttribute('aria-label');
-  ok(/^Pedidos(, \d+ por entregar)?$/.test(etiquetaPedidos), `el estado se lee junto al nombre: "${etiquetaPedidos}"`);
+  // El nombre del enlace es su texto (nombre, qué se hace y estado), sin un aria-label que lo contradiga.
+  const pedidosLink = pagina.locator('a.admin-seccion[href="/admin/pedidos"]');
+  const etiquetaPedidos = (await pedidosLink.innerText()).replace(/\s+/g, ' ');
+  ok(await pedidosLink.getAttribute('aria-label') === null && /^Pedidos /.test(etiquetaPedidos), `el estado se lee junto al nombre: "${etiquetaPedidos}"`);
 
   console.log('== Cada pestaña carga');
   for (const [id, titulo] of [['resumen', 'Cómo va el día'], ['pedidos', 'Pedidos'], ['productos', 'Productos'], ['inventario', 'Inventario'],
@@ -108,17 +110,20 @@ try {
   // La orden nueva sale arriba de la lista de órdenes.
   const primera = pagina.locator('app-ordenes li.admin-material').first();
   await primera.locator('.admin-estado', { hasText: 'Borrador' }).waitFor();
-  const codigoOrden = await primera.locator('h4').innerText();
-  const orden = pagina.locator('app-ordenes li.admin-material', { has: pagina.locator('h4', { hasText: codigoOrden }) });
-  await orden.getByRole('button', { name: `Aprobar la orden ${codigoOrden}` }).click();
+  // El título dice "Orden de compra n.º 12"; el código (OCO0000012) va en su title.
+  const codigoOrden = await primera.locator('h4').getAttribute('title');
+  const nro = `n.º ${Number(codigoOrden.replace(/\D/g, ''))}`;
+  ok((await primera.locator('h4').innerText()) === `Orden de compra ${nro}`, 'la orden se titula en palabras, no con su código');
+  const orden = pagina.locator(`app-ordenes li.admin-material:has(h4[title="${codigoOrden}"])`);
+  await orden.getByRole('button', { name: `Aprobar la orden ${nro}` }).click();
   // El foco se mueve cuando Angular termina de pintar: se espera un momento.
   await pagina.waitForTimeout(200);
-  ok(await foco() === `Sí, aprobar la ${codigoOrden}`, 'al preguntar, el foco va al "Sí"');
+  ok(await foco() === `Sí, aprobar la orden ${nro}`, 'al preguntar, el foco va al "Sí"');
   await pagina.keyboard.press('Escape');
   await pagina.waitForTimeout(100);
-  ok(await foco() === `Aprobar la orden ${codigoOrden}`, 'Escape lo deja y el foco vuelve a "Aprobar"');
-  await orden.getByRole('button', { name: `Aprobar la orden ${codigoOrden}` }).click();
-  await pagina.getByRole('button', { name: `Sí, aprobar la ${codigoOrden}` }).click();
+  ok(await foco() === `Aprobar la orden ${nro}`, 'Escape lo deja y el foco vuelve a "Aprobar"');
+  await orden.getByRole('button', { name: `Aprobar la orden ${nro}` }).click();
+  await pagina.getByRole('button', { name: `Sí, aprobar la orden ${nro}` }).click();
   await orden.locator('.admin-estado', { hasText: 'Emitida' }).waitFor();
   ok(true, `la orden ${codigoOrden} quedó aprobada (Emitida)`);
   const totalOrden = await orden.locator('.admin-pedido-total').innerText();
@@ -130,10 +135,10 @@ try {
     'con la orden aprobada, Compras dice cuántas hay por recibir');
   ok(await pagina.locator('a.admin-seccion[href="/admin/bodega"] .admin-seccion-estado', { hasText: /por recibir$/ }).waitFor().then(() => true, () => false),
     'y Bodega también');
-  const recibir = pagina.getByRole('button', { name: new RegExp(`Confirmar la recepción de ${codigoOrden}`) });
+  const recibir = pagina.getByRole('button', { name: `Confirmar la recepción de la orden ${nro}`, exact: true });
   await recibir.click();
   await recibir.waitFor({ state: 'detached' });
-  ok(await pagina.locator('.admin-recibidas li', { hasText: codigoOrden }).count() === 1, 'pasa a "Recibido hace poco"');
+  ok(await pagina.locator('.admin-recibidas li', { hasText: `Orden de compra ${nro}` }).count() === 1, 'pasa a "Recibido hace poco"');
   ok(await pagina.evaluate(() => document.activeElement?.id) === 'admin-bodega-titulo', 'el foco va al título de Bodega');
 
   console.log('== Pagos: la orden de pago que dejó la recepción, y pagarla');
@@ -143,10 +148,10 @@ try {
   await pagina.waitForFunction(() => !/Al día/.test(document.querySelector('a.admin-seccion[href="/admin/pagos"] .admin-seccion-estado')?.textContent ?? 'Al día'));
   const antesDePagar = await estadoPagos.innerText();
   ok(/^\d+ (por vencer|por pagar|vencidas?)$/.test(antesDePagar) && await estadoPagos.getAttribute('data-tono') !== 'bien', `con la recepción, Pagos avisa: "${antesDePagar}"`);
-  const op = pagina.locator('li.admin-material', { hasText: codigoOrden });
+  const op = pagina.locator('li.admin-material', { hasText: `orden de compra ${nro} ·` });
   ok(await op.locator('.admin-estado', { hasText: 'Pendiente' }).count() === 1, 'la recepción dejó su orden de pago, Pendiente');
   ok((await op.locator('.admin-pedido-total').innerText()) === totalOrden, `por el total de la orden con su IVA (${totalOrden})`);
-  await op.getByRole('button', { name: /Registrar un pago de OPA/ }).click();
+  await op.getByRole('button', { name: /Registrar un pago de la orden de pago n\.º \d+/ }).click();
   await op.getByRole('button', { name: 'Pagar' }).click();
   await pagina.waitForTimeout(200);
   ok(await foco() === `Sí, pagar ${totalOrden}`, 'pide confirmar y el foco va al "Sí"');
@@ -154,7 +159,7 @@ try {
   await op.waitFor({ state: 'detached' });
   ok(await pagina.evaluate(() => document.activeElement?.id) === 'admin-pagos-titulo', 'pagada sale de "Por pagar" y el foco va al título');
   await pagina.locator('.admin-filtro', { hasText: 'Todas' }).click();
-  const pagada = pagina.locator('li.admin-material', { hasText: codigoOrden }).locator('.admin-estado', { hasText: 'Pagado' });
+  const pagada = pagina.locator('li.admin-material', { hasText: `orden de compra ${nro} ·` }).locator('.admin-estado', { hasText: 'Pagado' });
   ok(await pagada.waitFor().then(() => true, () => false), 'en "Todas" está Pagado');
 
   console.log('== Kárdex: la entrada de la compra');
@@ -162,7 +167,9 @@ try {
   await seccionLista('Kárdex');
   await pagina.waitForFunction((a) => document.querySelector('a.admin-seccion[href="/admin/pagos"] .admin-seccion-estado')?.textContent !== a, antesDePagar).catch(() => {});
   const despues = await estadoPagos.innerText();
-  ok(despues !== antesDePagar, `pagada, el estado de Pagos cambia: "${antesDePagar}" → "${despues}"`);
+  // El estado dice primero las vencidas: si ya había vencidas (de otras
+  // corridas), pagar una nueva, que no vencía, no lo cambia.
+  ok(despues !== antesDePagar || /vencidas?$/.test(antesDePagar), `pagada, el estado de Pagos cambia (o siguen las vencidas de antes): "${antesDePagar}" → "${despues}"`);
   await pagina.getByLabel('Tipo').selectOption('Compra');
   await pagina.getByRole('button', { name: 'Filtrar' }).click();
   // El kárdex dice el documento en palabras: OCO0000012 -> "Orden de compra n.º 12".
@@ -256,6 +263,9 @@ try {
   ok(suyas.includes('Pedidos') && suyas.includes('Producción'), `ve Pedidos y Producción (${suyas.join(', ')})`);
   for (const n of ['Compras', 'Pagos', 'Nómina', 'Contabilidad']) ok(!suyas.includes(n), `no ve ${n}`);
   ok(!(await pagina.locator('.admin-grupo-titulo').allInnerTexts()).includes('ADMINISTRACIÓN'), 'un grupo sin secciones no muestra su título');
+  await pagina.goto(`${SITIO}/admin/contabilidad`);
+  await pagina.getByRole('heading', { name: 'Contabilidad no es para tu rol' }).waitFor();
+  ok(pagina.url().endsWith('/admin/contabilidad'), 'abrir una sección sin permiso dice por qué, sin llevarlo a otra');
 
   console.log('== Una cuenta de cliente en /admin');
   await pagina.getByRole('button', { name: /Tu cuenta/ }).click();

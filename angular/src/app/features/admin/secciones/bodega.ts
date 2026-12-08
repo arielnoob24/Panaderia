@@ -3,7 +3,7 @@ import { FormControl, FormGroup, FormRecord, ReactiveFormsModule } from '@angula
 import { marcaBonita } from '../../../core/pedido/pedido';
 import { AvisosService } from '../../../core/avisos.service';
 import { Llamada, aNumero, cargar, dia, numero } from '../comun/admin';
-import { cant } from '../comun/inventario';
+import { cant, documentoClaro, numeroDe } from '../comun/inventario';
 import { Seccion } from '../comun/seccion';
 import { limpiarLinea } from '../../../shared/formularios/validadores';
 
@@ -34,12 +34,12 @@ interface DatosBodega { pendientes: Recepcion[]; recibidas: Recibida[]; }
   host: { class: 'admin-material' },
   template: `
     <form [formGroup]="form" (ngSubmit)="recibir()" (input)="api.error.set('')" novalidate
-          [attr.aria-label]="'Recibir la orden ' + r().orden + ' de ' + r().proveedor">
+          [attr.aria-label]="'Recibir la orden ' + numeroDe(r().orden) + ' de ' + r().proveedor">
       <div class="admin-material-cabeza">
         <h4 class="admin-proveedor-nombre">{{ r().proveedor }}</h4>
         <span class="admin-estado is-abierto">Por recibir</span>
       </div>
-      <p class="admin-material-datos">Orden {{ r().orden }} · se espera el {{ dia(r().entrega) }}</p>
+      <p class="admin-material-datos"><span [title]="r().orden">{{ documentoClaro(r().orden) }}</span> · se espera el {{ dia(r().entrega) }}</p>
       <div class="admin-lineas-recibir">
         @for (l of r().lineas; track l.codigo) {
           <div class="admin-campos admin-linea-recibir">
@@ -61,7 +61,7 @@ interface DatosBodega { pendientes: Recepcion[]; recibidas: Recibida[]; }
       </div>
       @if (corto()) {
         <label class="admin-casilla">
-          <input type="checkbox" formControlName="esperar" /> Esperar el resto: lo que falta queda pendiente<span class="sr-only"> de {{ r().orden }}</span>
+          <input type="checkbox" formControlName="esperar" /> Esperar el resto: lo que falta queda pendiente<span class="sr-only"> de la orden {{ numeroDe(r().orden) }}</span>
         </label>
       }
       <label class="admin-campo admin-ancho">
@@ -72,12 +72,14 @@ interface DatosBodega { pendientes: Recepcion[]; recibidas: Recibida[]; }
       @if (api.error()) { <p [id]="idError()" class="admin-error" role="alert">{{ api.error() }}</p> }
       <div class="admin-acciones">
         <button class="cuenta-pedido-otra admin-guardar" type="submit" [attr.aria-disabled]="api.trabajando() || null"
-                [attr.aria-label]="'Confirmar la recepción de ' + r().orden">{{ api.trabajando() ? 'Guardando…' : 'Confirmar recepción' }}</button>
+                [attr.aria-label]="'Confirmar la recepción de la orden ' + numeroDe(r().orden)">{{ api.trabajando() ? 'Guardando…' : 'Confirmar recepción' }}</button>
       </div>
     </form>
   `,
 })
 export class PorRecibir implements OnInit {
+  protected readonly documentoClaro = documentoClaro;
+  protected readonly numeroDe = numeroDe;
   readonly r = input.required<Recepcion>();
   readonly recibida = output();
 
@@ -130,7 +132,7 @@ export class PorRecibir implements OnInit {
       if (this.api.error()) this.host.nativeElement.querySelector('input')?.focus();
       return;
     }
-    this.avisos.avisar(`Recibiste la compra de ${r.proveedor} (${r.orden}).${hecho.datos.pendiente ? ' Lo que falta sigue pendiente.' : ''}`);
+    this.avisos.avisar(`Recibiste la compra de ${r.proveedor} (orden ${numeroDe(r.orden)}).${hecho.datos.pendiente ? ' Lo que falta sigue pendiente.' : ''}`);
     this.recibida.emit();
   }
 }
@@ -155,7 +157,7 @@ export class PorRecibir implements OnInit {
           <ul class="admin-lista admin-recibidas">
             @for (r of d.recibidas; track r.codigo) {
               <li>
-                <span>{{ r.proveedor }} · {{ r.orden }}
+                <span>{{ r.proveedor }} · <span [title]="r.orden">{{ documentoClaro(r.orden) }}</span>
                   <small>{{ lotes(r) }}</small>
                   @if (r.observacion) { <small>Motivo: {{ r.observacion }}</small> }
                 </span>
@@ -171,9 +173,11 @@ export class PorRecibir implements OnInit {
   `,
 })
 export class BodegaAdmin {
+  protected readonly documentoClaro = documentoClaro;
+  protected readonly numeroDe = numeroDe;
   protected readonly carga = cargar<DatosBodega>('/admin/recepciones');
   protected readonly marca = (f: string) => marcaBonita(new Date(f));
-  protected readonly lotes = (r: Recibida) => r.lotes.map((l) => `${numero(l.cantidad)} ${l.unidad} de ${l.nombre}`).join(', ');
+  protected readonly lotes = (r: Recibida) => r.lotes.map((l) => `${cant(l.cantidad, l.unidad)} de ${l.nombre}`).join(', ');
   private readonly seccion = viewChild.required(Seccion);
   private readonly injector = inject(Injector);
 

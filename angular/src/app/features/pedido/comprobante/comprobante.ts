@@ -38,7 +38,7 @@ function copiarAMano(texto: string): boolean {
             <div class="checkout-recibo">
               <div class="recibo-cuerpo">
                 <p class="recibo-sello"><span aria-hidden="true">✓</span> Pedido registrado</p>
-                <p class="recibo-simulado">No se realizó ningún cobro y la panadería todavía no ha recibido este pedido.</p>
+                <p class="recibo-simulado">El pedido quedó registrado en la panadería. Es una tienda de práctica: no se cobró nada de verdad.</p>
                 <dl class="recibo-datos">
                   <div>
                     <dt>Número de pedido</dt>

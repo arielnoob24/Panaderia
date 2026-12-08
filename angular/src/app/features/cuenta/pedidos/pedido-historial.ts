@@ -29,7 +29,7 @@ import { CanastaService } from '../../store/canasta/canasta.service';
         <strong>{{ dinero(+p().total || 0) }}</strong>
         <span class="cuenta-pedido-fecha">{{ fecha() }}</span>
         <span class="cuenta-pedido-detalle">
-          {{ cuantos() }} {{ cuantos() === 1 ? 'unidad' : 'unidades' }}{{ p().modo === 'domicilio' ? ' · a domicilio' : ' · para retirar' }}
+          {{ cuantos() }} {{ cuantos() === 1 ? 'unidad' : 'unidades' }}{{ p().modo === 'domicilio' ? ' · a domicilio' : ' · para retirar' }}{{ p().estado === 'Cancelado' ? ' · cancelado' : '' }}
         </span>
       </summary>
       <div class="cuenta-pedido-despliegue">

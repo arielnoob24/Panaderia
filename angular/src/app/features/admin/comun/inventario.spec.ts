@@ -1,6 +1,6 @@
 import { dinero } from '../../../core/catalogo/producto';
 import {
-  cant, cantidadBuena, costoClaro, documentoClaro, cantidadRecetaBuena, claseEstado, metodoTexto, condiciones, consultaKardex, consumoDeTanda, conSigno, costo, diasCreditoBuenos, factorSolo, precioBueno,
+  cant, cantidadBuena, costoClaro, documentoClaro, numeroDe, cantidadRecetaBuena, claseEstado, metodoTexto, condiciones, consultaKardex, consumoDeTanda, conSigno, costo, diasCreditoBuenos, factorSolo, precioBueno,
 } from './inventario';
 
 // Las cuentas del inventario que el panel hace antes de ir a la API.
@@ -110,6 +110,9 @@ describe('conSigno', () => {
   it('pone el signo antes del dólar', () => {
     expect(conSigno(-3.6)).toBe('-$3.60');
     expect(conSigno(86.4)).toBe('$86.40');
+    // Las filas de una tanda: con sus 4 decimales suman lo que costó.
+    expect(conSigno(-0.3045)).toBe('-$0.3045');
+    expect(conSigno(1.25)).toBe('$1.25');
   });
 });
 
@@ -136,6 +139,8 @@ describe('palabras del inventario', () => {
 describe('Los códigos y los costos en palabras', () => {
   it('dice el documento sin el prefijo de la base', () => {
     expect(documentoClaro('OCO0000012')).toBe('Orden de compra n.º 12');
+    expect(numeroDe('OPA0000007')).toBe('n.º 7');
+    expect(numeroDe('raro')).toBe('raro');
     expect(documentoClaro('ORP0000003')).toBe('Tanda n.º 3');
     expect(documentoClaro('LMA0000040')).toBe('Lote n.º 40');
     expect(documentoClaro('XYZ0000001')).toBe('XYZ0000001');

@@ -55,10 +55,14 @@ export function rucValido(d: string): boolean {
   return tercero === 6 || tercero === 9;
 }
 
+// Cuántas letras tiene un nombre: "x" o "1234" no son un nombre.
+export const letras = (s: unknown): number => (String(s ?? '').match(/\p{L}/gu) ?? []).length;
+
 export function fallosFactura(f: Factura): Partial<Record<keyof Factura, string>> {
   const fallos: Partial<Record<keyof Factura, string>> = {};
   if (!f.aOtro) return fallos;
   if (!String(f.nombre).trim()) fallos.nombre = 'Escribe a nombre de quién va la factura.';
+  else if (letras(f.nombre) < 2) fallos.nombre = 'Escribe el nombre o la razón social completa.';
   const d = String(f.ident).replace(/\D/g, '');
   if (!d) fallos.ident = 'Escribe la cédula o el RUC.';
   else if (d.length !== 10 && d.length !== 13) fallos.ident = 'La cédula tiene 10 dígitos y el RUC 13.';
@@ -72,7 +76,7 @@ export function fallosFactura(f: Factura): Partial<Record<keyof Factura, string>
   return fallos;
 }
 
-export const facturaTexto = (f: Factura): string => (f.aOtro ? `${f.nombre} · ${String(f.ident).replace(/\D/g, '')}` : 'A tu nombre');
+export const facturaTexto = (f: Factura): string => (f.aOtro ? `${f.nombre} · ${String(f.ident).replace(/\D/g, '')}` : 'Consumidor final');
 
 // ---- La tarjeta ----
 // Las reglas (Luhn, la marca, el largo, el vencimiento y el CVV) están en

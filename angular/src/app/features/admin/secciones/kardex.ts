@@ -77,7 +77,7 @@ const METODOS = ['FEFO', 'FIFO', 'LIFO', 'PROM'];
         <h3 class="admin-subtitulo">Movimientos</h3>
         <p class="admin-nota" role="status">
           {{ d.total === 1 ? '1 movimiento' : d.total + ' movimientos' }}{{ d.total > d.movimientos.length ? ', se ven los ' + d.movimientos.length + ' más recientes' : '' }}.
-          Cantidades en la unidad de producción de cada material.
+          Cantidades en la unidad de producción de cada material. El total de cada fila va con hasta 4 decimales: sumados, dan lo que costó la tanda.
         </p>
         @if (d.movimientos.length) {
           <div class="admin-tabla-caja" role="region" aria-label="Movimientos del kárdex" tabindex="0">
@@ -92,7 +92,7 @@ const METODOS = ['FEFO', 'FIFO', 'LIFO', 'PROM'];
                 </tr>
               </thead>
               <tbody>
-                @for (m of d.movimientos; track m.documento + m.lote + m.fecha) {
+                @for (m of d.movimientos.slice(0, cuantos()); track m.documento + m.lote + m.fecha) {
                   <tr>
                     <td data-etiqueta="Fecha">{{ marca(m.fecha) }}</td>
                     <th scope="row" class="is-texto">{{ m.nombre }}<small>{{ metodoTexto(m.metodo) }}</small></th>
@@ -108,6 +108,11 @@ const METODOS = ['FEFO', 'FIFO', 'LIFO', 'PROM'];
               </tbody>
             </table>
           </div>
+          @if (d.movimientos.length > cuantos()) {
+            <button class="admin-ver-mov" type="button" (click)="cuantos.set(cuantos() + 50)">
+              Ver 50 más (se ven {{ cuantos() }} de {{ d.movimientos.length }})
+            </button>
+          }
         } @else {
           <p class="admin-vacio">No hay movimientos con esos filtros.</p>
         }
@@ -151,6 +156,8 @@ export class KardexAdmin {
   protected readonly carga = cargar<Kardex>('/admin/kardex');
   protected readonly form = new FormGroup({ desde: texto(), hasta: texto(), material: texto(), tipo: texto(), proveedor: texto(), metodo: texto() });
   protected readonly trabajando = signal(false);
+  // Los movimientos se ven de 50 en 50: con cientos, la página medía metros.
+  protected readonly cuantos = signal(50);
   protected readonly error = signal('');
   protected readonly tipos = TIPOS;
   protected readonly metodos = METODOS;
@@ -175,6 +182,7 @@ export class KardexAdmin {
     try {
       const d = await pedirApi<Kardex>(this.http, '/admin/kardex' + consultaKardex(v), { espera: 10000 });
       this.carga.ponerDatos(d);
+      this.cuantos.set(50);
       this.avisos.avisar(`${d.total === 1 ? 'Un movimiento' : d.total + ' movimientos'} y ${d.capas.length} ${d.capas.length === 1 ? 'capa' : 'capas'} vigentes.`);
     } catch (e) {
       this.error.set(textoDeFallo(e));

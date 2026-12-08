@@ -70,8 +70,17 @@ export function costo(n: unknown): string {
   return '$' + ((corto.split('.')[1] ?? '').length > 2 ? corto : x.toFixed(2));
 }
 
-/** Un valor que puede ser negativo (una salida del kárdex): -3.6 -> "-$3.60". */
-export const conSigno = (n: unknown): string => (Number(n) < 0 ? '-' : '') + '$' + Math.abs(Number(n)).toFixed(2);
+/**
+ * Un valor que puede ser negativo (una salida del kárdex): -3.6 -> "-$3.60".
+ * Con hasta 4 decimales cuando los tiene (-0.3045 -> "-$0.3045"): la base da
+ * cada movimiento con 4, y así las filas de una tanda suman lo que costó.
+ */
+export function conSigno(n: unknown): string {
+  const x = Math.abs(Number(n));
+  const corto = x.toFixed(4).replace(/0+$/, '');
+  const decimales = Math.max(2, (corto.split('.')[1] ?? '').length);
+  return (Number(n) < 0 ? '-' : '') + '$' + x.toFixed(decimales);
+}
 
 // ---- Palabras para quien lleva la panadería --------------------------------------------
 // Las unidades de compra tienen abreviaturas cortas (saco, paca12, bot20) que
@@ -128,3 +137,9 @@ export function costoClaro(n: unknown, unidad: string): string {
   return `${costo(x)} por ${unidad}`;
 }
 const dinero2 = (x: number) => '$' + (Math.abs(x) < 0.01 && x !== 0 ? x.toFixed(4) : x.toFixed(2));
+
+/** "OCO0000009" -> "n.º 9", para decirlo dentro de una frase ("la orden n.º 9"). */
+export function numeroDe(codigo: string | null | undefined): string {
+  const m = /^[A-Z]{3}0*(\d+)$/.exec(String(codigo ?? '').trim());
+  return m ? `n.º ${m[1]}` : String(codigo ?? '');
+}
