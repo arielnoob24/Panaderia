@@ -96,6 +96,37 @@ para mirarla o para `prisma db pull` sin Supabase.
 - Cada escritura de productos fija `app.usuario` en su transacción: el
   trigger de `AUDITORIAS` anota quién hizo el cambio.
 
+### Comparado con la base real (8 de diciembre de 2026)
+
+- Producción y la base local de `supabase/` tienen las mismas 25 migraciones
+  (`supabase migration list --linked`). La comparación se hizo contra la
+  local, sin tocar producción.
+- `prisma migrate diff` no corre contra Supabase: `usuarios` tiene una
+  llave foránea a `auth.users` (otro esquema). Por eso se copió solo el
+  esquema `public` a una base temporal local, sin esa llave, y se hizo
+  `prisma db pull --print` (no escribe nada).
+- Resultado: la base tiene **56 tablas** y `schema.prisma` modela **50**.
+  Faltan `abonos`, `ordenes_pago`, `ajustes_productos`, `guardados_cuenta`,
+  `credenciales` y `usuarios_roles`, y columnas nuevas como
+  `productos.pro_reventa` y `categorias.cat_conreceta` (todas de las
+  migraciones del 1, 7 y 8 de diciembre).
+- **No se cambió `schema.prisma`**: con el esquema nuevo fallan 11 de las 24
+  pruebas, porque la base de prueba (PGlite) se arma con
+  `bd/BD_EL_TRADICIONAL.sql`, que no tiene esas migraciones, y las
+  migraciones piden piezas de Supabase (`auth`, roles) que PGlite no tiene.
+  La API no las necesita: usa `categorias`, `productos` con sus tamaños y
+  `usuarios`, y las columnas nuevas tienen valor por defecto (Prisma no lee
+  las que no modela).
+- Comprobado: con `DATABASE_URL` apuntando a la base local con todas las
+  migraciones, `GET /api/productos` da los 30 productos de la base,
+  `/api/productos/PRO001`, `/api/categorias` y el filtro por categoría
+  responden 200.
+- Para tenerlo al día: armar la base de prueba con las migraciones (con
+  unos roles y un esquema `auth` de mentira) y entonces sí `db pull`.
+- `npm audit`: un aviso crítico de `cross-spawn` 7.0.6 (lo trae el CLI de
+  Prisma, solo en desarrollo, y solo afecta a Windows). `npm audit fix` lo
+  subió a 7.1.2; las 24 pruebas siguen bien y quedan 0 avisos.
+
 ## Desplegar en Render
 
 `render.yaml` (en la raíz) describe el servicio: plan gratis, carpeta
