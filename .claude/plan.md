@@ -1700,5 +1700,6 @@ Pendiente de la fase 7:
 
 - **Auditoría cerrada** (`e1c4eae`, `2a00527`): los errores abiertos de la tienda y del panel, sin cambios de base, y lo que encontró el agente auditor en el sitio publicado (cliente, Administrador y Empleado, a 1280 y 390 px, con el pago con tarjeta). El panel dice los documentos en palabras («Orden de compra n.º 12»), con el código en el `title`.
 - **Backend** (`2cd7c0d`): Prisma comparado con la base real sin escribir en producción; el esquema no cambió porque rompía las pruebas (explicado en `backend/README.md`). `npm audit` en cero.
-- **Verificado:** `ng build` sin avisos, `ng test` 133 de 133, y en Chrome `recorrido` (49), `panel` (79), `paginas` (85), `axe` (0 hallazgos) y `css-orden`, todos en "Todo bien.". CI verde y Netlify con el build nuevo.
+- **Verificado:** `ng build` sin avisos, `ng test` 133 de 133 (138 con el punto 8), y en Chrome `recorrido` (49), `panel` (79), `paginas` (85), `axe` (0 hallazgos) y `css-orden`, todos en "Todo bien.". CI verde y Netlify con el build nuevo.
+- **Punto 8** (`4961747`): la sesión se comparte entre pestañas (`BroadcastChannel`, el token sigue cifrado en cada una), y la canasta, la predeterminada y los favoritos se copian en la cuenta. `ng test` 138 y `pruebas/sesion.mjs` (14).
 - **Documentos:** `README.md` (los códigos de la presentación), `PENDIENTES.md` (solo lo abierto) y `MIGRACION_ANGULAR.md` 10.4 (i).

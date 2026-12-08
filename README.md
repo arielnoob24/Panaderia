@@ -98,10 +98,11 @@ npm run instalar && npm run dev    # desde la raíz (trabaja en frontend/)
 
 | Qué | Cómo | Cuántas |
 |---|---|---|
-| Angular, unitarias | `cd angular && npx ng test --watch=false` | 133 |
+| Angular, unitarias | `cd angular && npx ng test --watch=false` | 138 |
 | Angular en Chrome: recorrido del cliente | `node angular/pruebas/recorrido.mjs` (con todo local levantado) | 49 comprobaciones |
 | Angular en Chrome: el panel | `node angular/pruebas/panel.mjs` (después del recorrido) | 79 |
 | Angular en Chrome: las páginas | `node angular/pruebas/paginas.mjs` | 85 |
+| Angular en Chrome: sesión entre pestañas y lo guardado en la cuenta | `node angular/pruebas/sesion.mjs` | 14 |
 | El CSS que depende del orden de carga | `node angular/pruebas/css-orden.mjs` | sin choques |
 | Accesibilidad (WCAG 2.2 AA, axe) | `node angular/pruebas/axe.mjs` | 0 hallazgos |
 | Base y API local | `npm run probar`, `probar-fase3`, `probar-inventario`, `probar-ligar`, `probar-produccion` en `supabase/pruebas-locales` | 18, 61, 35, 7 y 10 |

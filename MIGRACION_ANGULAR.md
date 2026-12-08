@@ -792,6 +792,10 @@ npx supabase functions deploy api --no-verify-jwt --project-ref ugscqizansixnsuz
   - para retirar no se manda la dirección;
   - el resumen del cliente no cuenta los cancelados;
   - los nombres accesibles contienen el texto visible.
+- **Punto 8** (`4961747`), probado antes de publicarlo:
+  - **Sesión entre pestañas:** las pestañas se hablan por `BroadcastChannel`. Una pestaña nueva toma la sesión de otra y la guarda cifrada. Entrar en una abre las demás y salir en una las cierra todas.
+  - **Canasta, predeterminada y favoritos en la cuenta:** se guardan en `/cuenta/guardado`, con la regla para juntarlos en `core/cuenta/guardado-cuenta.ts`.
+  - **Pruebas:** `ng test` 138 y `pruebas/sesion.mjs` (14).
 - **Paso 6:** `README.md` (los conteos de pruebas y los códigos de la presentación: tarjetas de prueba, Suspiros agotado a propósito, las 8 facturas anuladas) y `PENDIENTES.md` (solo lo abierto).
 
 ### 10.5 Lo que NO debe hacerse
