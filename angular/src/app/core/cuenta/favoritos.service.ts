@@ -46,6 +46,14 @@ export class FavoritosService {
     return this.lista().includes(nombre);
   }
 
+  /** La reemplaza entera, sin avisos (lo que llega de la cuenta). Sin sesión no hace nada. */
+  poner(lista: string[]): void {
+    const correo = this.correo();
+    if (!correo) return;
+    this.almacen.guardar(claveDe(correo), limpiarFavoritos(lista));
+    this.cambios.update((n) => n + 1);
+  }
+
   alternar(nombre: string, origen: HTMLElement | null = null): void {
     const correo = this.correo();
     if (!correo) {

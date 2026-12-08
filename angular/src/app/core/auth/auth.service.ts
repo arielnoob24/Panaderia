@@ -23,6 +23,11 @@ import { leerToken, tokenVigente } from './jwt';
 // - Una copia de los datos de la última cuenta (sin token ni contraseña) se
 //   queda en localStorage, como en React: así la hoja de "Inicia sesión para
 //   pagar" ofrece entrar y no crear.
+// - Entre pestañas (BroadcastChannel, solo el mismo sitio): una pestaña nueva
+//   pregunta si otra tiene la sesión y la toma (la guarda cifrada en la suya);
+//   entrar en una abre las demás que estaban fuera, y salir en una cierra
+//   todas. Solo pregunta si este navegador ya tuvo una cuenta: quien nunca
+//   entró no espera nada.
 
 export interface Cuenta {
   nombre: string;
@@ -64,6 +69,16 @@ const CLAVE_CUENTA = 'eltradicional-cuenta';
 const CLAVE_PENDIENTE = 'eltradicional-pendiente';
 const CLAVE_ENVIO = 'eltradicional-envio-clave';
 const TOKEN = 'token';
+const CANAL = 'el-tradicional-sesion';
+// Lo que espera una pestaña nueva a que otra le pase la sesión.
+const ESPERA_PESTANA = 300;
+// Las páginas con sesionGuard (cuenta.routes.ts, admin y confirmar).
+const PIDE_SESION = /^\/(cuenta(\/(pedidos|favoritos|canasta|pago))?|admin(\/[^?#]*)?|confirmar)\/?([?#].*)?$/;
+
+// Lo que se dicen las pestañas. El token viaja solo dentro del navegador.
+type MensajeSesion = { tipo: 'pide' } | { tipo: 'tiene' | 'entro'; token: string } | { tipo: 'salio' };
+const esMensaje = (m: unknown): m is MensajeSesion =>
+  !!m && typeof m === 'object' && typeof (m as { tipo?: unknown }).tipo === 'string';
 
 const CODIGO_MAL = 'Ese código no es el que enviamos o ya caducó. Míralo otra vez o pide otro.';
 
@@ -106,8 +121,10 @@ export class AuthService {
   // memoria (10 minutos).
   private permisoRecuperar = '';
   private envioClave = 0;
+  private readonly canal: BroadcastChannel | null = typeof BroadcastChannel === 'function' ? new BroadcastChannel(CANAL) : null;
 
   constructor() {
+    this.canal?.addEventListener('message', (e: MessageEvent) => { if (esMensaje(e.data)) void this.alOirOtraPestana(e.data); });
     // Al navegar se mira si el token venció (sección 4 de MIGRACION_ANGULAR.md).
     this.router.events.pipe(filter((e) => e instanceof NavigationStart)).subscribe(() => {
       if (this.token() && !tokenVigente(this.token())) void this.salir();
@@ -127,9 +144,17 @@ export class AuthService {
     const copia = leerCopia(this.almacen.leer(CLAVE_CUENTA));
     this.hayCuenta.set(!!copia);
     this.envioClave = Number(this.almacen.leerPestana(CLAVE_ENVIO)) || 0;
-    const token = await this.almacen.leerSeguro(TOKEN);
-    if (!token || !tokenVigente(token)) {
-      if (token) await this.almacen.vaciarSeguro();
+    let token = await this.almacen.leerSeguro(TOKEN);
+    if (token && !tokenVigente(token)) {
+      await this.almacen.vaciarSeguro();
+      token = null;
+    }
+    // Una pestaña nueva no tiene nada guardado: si otra tiene la sesión, la toma.
+    if (!token && copia) {
+      token = await this.pedirAOtraPestana();
+      if (token) await this.almacen.guardarSeguro(TOKEN, token);
+    }
+    if (!token) {
       this.pendiente.set(this.almacen.leerPestana<Pendiente>(CLAVE_PENDIENTE));
       return;
     }
@@ -142,6 +167,45 @@ export class AuthService {
       return;
     }
     await this.refrescarCuenta(null);
+  }
+
+  // ---- Entre pestañas ---------------------------------------------------------
+  private pedirAOtraPestana(): Promise<string | null> {
+    const canal = this.canal;
+    if (!canal) return Promise.resolve(null);
+    return new Promise((listo) => {
+      const oir = (e: MessageEvent) => {
+        const m = e.data;
+        if (esMensaje(m) && m.tipo === 'tiene' && typeof m.token === 'string' && tokenVigente(m.token)) fin(m.token);
+      };
+      const fin = (t: string | null) => {
+        clearTimeout(reloj);
+        canal.removeEventListener('message', oir);
+        listo(t);
+      };
+      const reloj = setTimeout(() => fin(null), ESPERA_PESTANA);
+      canal.addEventListener('message', oir);
+      canal.postMessage({ tipo: 'pide' } satisfies MensajeSesion);
+    });
+  }
+
+  private async alOirOtraPestana(m: MensajeSesion): Promise<void> {
+    if (m.tipo === 'pide') {
+      const t = this.tokenActual();
+      if (t) this.canal?.postMessage({ tipo: 'tiene', token: t } satisfies MensajeSesion);
+    } else if (m.tipo === 'salio') {
+      if (!this.token()) return;
+      await this.salir(false);
+      // Una página que pide sesión (Mis datos, el panel…) no se queda a la vista.
+      if (PIDE_SESION.test(this.router.url)) void this.router.navigateByUrl('/cuenta/entrar');
+    } else if (m.tipo === 'entro' && !this.token() && typeof m.token === 'string' && tokenVigente(m.token)) {
+      // Se entró en otra pestaña y esta estaba fuera: entra también.
+      this.token.set(m.token);
+      await this.almacen.guardarSeguro(TOKEN, m.token);
+      this.hayCuenta.set(true);
+      this.olvidarPendiente();
+      await this.refrescarCuenta(leerCopia(this.almacen.leer(CLAVE_CUENTA)));
+    }
   }
 
   private async refrescarCuenta(copia: Cuenta | null): Promise<void> {
@@ -198,6 +262,7 @@ export class AuthService {
     this.olvidarPendiente();
     this.recuperacion.set(null);
     this.permisoRecuperar = '';
+    this.canal?.postMessage({ tipo: 'entro', token } satisfies MensajeSesion);
     return { hecho: 'dentro', nombre: cuenta.nombre, direccion: cuenta.direccion };
   }
 
@@ -267,13 +332,16 @@ export class AuthService {
   }
 
   // Se sale al momento, sin red también: se borran el token cifrado y su
-  // clave. La copia de los datos se queda para ofrecer entrar otra vez.
-  async salir(): Promise<void> {
+  // clave. La copia de los datos se queda para ofrecer entrar otra vez. Las
+  // demás pestañas salen también (avisar = false es cuando otra ya avisó).
+  async salir(avisar = true): Promise<void> {
+    const habia = !!this.token();
     this.token.set(null);
     this.cuenta.set(null);
     this.olvidarPendiente();
     this.recuperacion.set(null);
     await this.almacen.vaciarSeguro();
+    if (avisar && habia) this.canal?.postMessage({ tipo: 'salio' } satisfies MensajeSesion);
   }
 
   // ---- Recuperar la contraseña ----------------------------------------------------

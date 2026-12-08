@@ -5,6 +5,7 @@ import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { AuthService } from './core/auth/auth.service';
 import { CatalogoService } from './core/catalogo/catalogo.service';
+import { GuardadoCuentaService } from './core/cuenta/guardado-cuenta.service';
 import { Precarga } from './core/precarga';
 
 export const appConfig: ApplicationConfig = {
@@ -18,8 +19,10 @@ export const appConfig: ApplicationConfig = {
     // los guards ya sepan si hay alguien dentro.
     // El catálogo se pide ya, sin esperarlo: cuando se abre la tienda ya viene
     // en camino (o ya llegó), en vez de pedirse después de bajar su código.
+    // La canasta y los favoritos se copian en la cuenta con la sesión abierta.
     provideAppInitializer(() => {
       void inject(CatalogoService).cargar();
+      inject(GuardadoCuentaService);
       return inject(AuthService).restaurar();
     }),
   ],
